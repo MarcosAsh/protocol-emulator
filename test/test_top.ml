@@ -300,6 +300,111 @@ let%expect_test "the frame receiver takes the pin the host names" =
     |}]
 ;;
 
+(* Cyclesim never moves [rst_n], so the polarity is read from the circuit: the flops
+   [rst_n] resets, which are the synchroniser's, reset while it is low. *)
+let%expect_test "the reset synchroniser resets while rst_n is low" =
+  let module Top_circuit = Circuit.With_interface (Top.I) (Top.O) in
+  let circuit =
+    Top_circuit.create_exn
+      ~name:"top"
+      (Top.hierarchical ~memory:Flops ~engines:1 (Scope.create ~flatten_design:true ()))
+  in
+  let rec source (s : Signal.t) =
+    match s with
+    | Not { arg; _ } -> "not " ^ source arg
+    | Wire { driver = Some driver; _ } -> source driver
+    | _ -> String.concat ~sep:" " (Signal.names s)
+  in
+  Signal_graph.iter (Circuit.signal_graph circuit) ~f:(fun s ->
+    match s with
+    | Reg { register = { reset = Some { reset; reset_level; _ }; _ }; _ }
+      when String.is_suffix (source reset) ~suffix:"rst_n" ->
+      print_s
+        [%message
+          ""
+            ~flop:(Signal.names s : string list)
+            ~resets_while:(source reset : string)
+            ~is:(reset_level : Level.t)]
+    | _ -> ());
+  [%expect
+    {|
+    ((flop (top$reset_done)) (resets_while "not rst_n") (is High))
+    ((flop (top$reset_meta)) (resets_while "not rst_n") (is High))
+    |}]
+;;
+
+(* A USB data packet with D+ on the pin the host names and D- on the pin after it, four
+   cycles a bit. *)
+let%expect_test "the usb receiver takes D- from the pin after the named one" =
+  let packet = Usb.data ~pid:Usb.data0 [ 0x12; 0x34; 0x56; 0x78 ] in
+  let idle = List.init 4 ~f:(fun _ -> Usb_ls.Line.J) in
+  Harness.run
+    ~random_initial_state:`Mems
+    ~create:(Top.hierarchical ~memory:Flops ~engines:1)
+    (fun (h @ local) ~inputs ~outputs ->
+       let cycle ?n () = Lws.step ?n h in
+       let o = Before_and_after_edge.after_edge outputs in
+       let pins = ref 0
+       and sck = ref Bits.gnd
+       and mosi = ref Bits.gnd
+       and cs_n = ref Bits.vdd
+       and miso = ref Bits.gnd in
+       let drive () =
+         inputs.ui_in
+         := Bits.concat_msb
+              [ Bits.of_unsigned_int ~width:5 (!pins land 0x1f); !cs_n; !mosi; !sck ];
+         inputs.uio_in := Bits.of_unsigned_int ~width:8 (!pins lsr 12)
+       in
+       let watch n =
+         drive ();
+         cycle ~n ();
+         miso := Bits.lsb !(o.uo_out)
+       in
+       let line pin (state : Usb_ls.Line.t) =
+         let dp, dm =
+           match state with
+           | J -> 1, 0
+           | K -> 0, 1
+           | Se0 -> 0, 0
+         in
+         pins := (dp lsl pin) lor (dm lsl (pin + 1))
+       in
+       inputs.rst_n := Bits.gnd;
+       inputs.ena := Bits.vdd;
+       cycle ~n:3 ();
+       inputs.rst_n := Bits.vdd;
+       cycle ~n:4 ();
+       let m = Spi_master.create ~sck ~mosi ~cs_n ~miso ~half:4 in
+       List.iter [ 0; 3; 12 ] ~f:(fun pin ->
+         line pin J;
+         Spi_master.write
+           m
+           ~watch
+           Reg.frame_control
+           [ (1 lsl (Frame_rx.pin_bits + 2)) lor (pin lsl 2) lor 1 ];
+         List.iter
+           (idle @ Usb_ls.encode packet @ idle)
+           ~f:(fun state ->
+             line pin state;
+             drive ();
+             cycle ~n:4 ());
+         let status = List.hd_exn (Spi_master.read m ~watch Reg.frame_status ~count:1) in
+         print_s
+           [%message
+             ""
+               (pin : int)
+               ~finished:(status land 0x400 <> 0 : bool)
+               ~crc16_ok:(status land 0x800 <> 0 : bool)
+               ~words:(status land 0x3ff : int)])
+       [@nontail]);
+  [%expect
+    {|
+    ((pin 0) (finished true) (crc16_ok true) (words 4))
+    ((pin 3) (finished true) (crc16_ok true) (words 4))
+    ((pin 12) (finished true) (crc16_ok true) (words 4))
+    |}]
+;;
+
 let%expect_test "waveform of reset and the first command" =
   let display_rules =
     [ Display_rule.port_name_is "rst_n" ~wave_format:Bit
