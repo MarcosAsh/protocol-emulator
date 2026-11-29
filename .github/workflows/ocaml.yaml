@@ -421,7 +421,10 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Install sigrok-cli, numpy, which the edge reader needs, matplotlib and ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y sigrok-cli python3-numpy python3-matplotlib ffmpeg
+        # Ubuntu's mirrors drop requests now and then
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y sigrok-cli python3-numpy python3-matplotlib ffmpeg
 
       - name: Fetch the drawn decoders newer than Ubuntu's sigrok
         run: demo/pinned_decoders.sh
