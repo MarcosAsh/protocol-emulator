@@ -331,8 +331,32 @@ def failed_jobs(run_id, name):
     return [c for c in found if c != "success"] if found else ["missing"]
 
 
+LEXEME = re.compile(r'"(?:\\.|[^"\\])*"|\{\|.*?\|\}|\'"\'|\(\*|\*\)', re.S)
+
+
+def code(text):
+    """OCaml without its comments and blank lines."""
+    kept, depth, at = [], 0, 0
+    for m in LEXEME.finditer(text):
+        if depth == 0:
+            kept.append(text[at:m.start()])
+        if m[0] == "(*":
+            depth += 1
+        elif m[0] == "*)":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            kept.append(m[0])
+        at = m.end()
+    kept.append(text[at:] if depth == 0 else "")
+    return [line.rstrip() for line in "".join(kept).splitlines() if line.strip()]
+
+
 def changed_since(sha, paths):
-    return git("diff", "--name-only", sha, "HEAD", "--", *paths).stdout.split()
+    """The paths whose code differs from sha's, as a mutant is made from code alone."""
+    names = git("diff", "--name-only", sha, "HEAD", "--", *paths).stdout.split()
+    return [name for name in names
+            if not name.endswith(".ml")
+            or code(git("show", f"{sha}:{name}").stdout) != code(read(name))]
 
 
 @cache
