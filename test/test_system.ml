@@ -743,3 +743,108 @@ let%expect_test "another engine's host's data write leaves a walk running" =
     ((host 0) (accepted false) (reason 29) (certified false))
     |}]
 ;;
+
+(* Engine 0's certificate goes at a write of its program, its configuration or its line,
+   each alone, and each ends a walk it lands under. A walk begins with its engine's turn,
+   so every accepting verdict lands the same count into one. *)
+let%expect_test "a write of what a walk reads ends it and takes the certificate" =
+  let case =
+    List.find_exn Firmware_inventory.all ~f:(fun c -> String.equal c.name "uart_tx")
+  in
+  let config = Timed_program.config case.timed in
+  let words = Timed_program.words case.timed in
+  let certificate =
+    Load_check.of_table
+      ~config
+      ~words
+      (Kernel.Table.of_analyser (Timed_program.rows case.timed))
+    |> ok_exn
+    |> Load_check.to_words
+  in
+  Harness.run
+    ~create:(Two.hierarchical ~memory:Flops)
+    (fun (h @ local) ~inputs:i ~outputs ->
+       let open Hardcaml in
+       let now = ref 0 in
+       let cycle ?(n = 1) () =
+         for _ = 1 to n do
+           Hardcaml_lws.Lws.cycle h;
+           incr now
+         done
+       in
+       let o = Before_and_after_edge.after_edge outputs in
+       let pulse field =
+         field := Bits.vdd;
+         cycle ();
+         field := Bits.gnd
+       in
+       let host = List.hd_exn i.hosts in
+       let write (port : _ Engine.Program_write.t) words =
+         port.valid := Bits.vdd;
+         List.iter words ~f:(fun (addr, word) ->
+           Bits.(port.addr <--. addr);
+           Bits.(port.data <--. word);
+           cycle ());
+         port.valid := Bits.gnd
+       in
+       pulse i.clocking.clear;
+       now := 0;
+       Bits.(i.check_setup.base <--. 0);
+       i.check_setup.floor := Bits.of_bool case.floor;
+       i.check_setup.single_edge := Bits.of_bool case.single_capture_edge;
+       i.check_setup.loaded.valid := Bits.of_bool (Option.is_some case.period);
+       Bits.(i.check_setup.loaded.value <--. Option.value case.period ~default:0);
+       write host.data_write (List.mapi certificate ~f:Tuple2.create);
+       Engine.Config.iter2 host.config (Engine.Config.of_program_config config) ~f:( := );
+       write host.program_write (List.mapi words ~f:Tuple2.create);
+       let verdict = List.hd_exn o.check.verdicts in
+       let certified () = Bits.to_bool !(List.hd_exn o.check.certified) in
+       let turns = 2 * Two.turn_cycles in
+       let await () =
+         let asked = !now in
+         while Bits.to_bool !(verdict.busy) do
+           cycle ();
+           if !now > asked + (2 * turns) then raise_s [%message "no verdict"]
+         done;
+         cycle ()
+       in
+       let touch = function
+         | `Program -> write host.program_write [ 0, List.hd_exn words ]
+         | `Configuration -> pulse host.config_written
+         | `Line -> pulse host.line_write.valid
+       in
+       List.iter [ `Program; `Configuration; `Line ] ~f:(fun written ->
+         pulse host.check;
+         await ();
+         let landed = !now % turns in
+         let before = certified () in
+         touch written;
+         cycle ();
+         let after = certified () in
+         (* the same write 3,000 cycles into the next walk *)
+         pulse host.check;
+         cycle ~n:((((!now / turns) + 1) * turns) + 3_000 - !now) ();
+         touch written;
+         await ();
+         print_s
+           [%message
+             ""
+               (written : [ `Program | `Configuration | `Line ])
+               (landed : int)
+               ~certified:((before, after) : bool * bool)
+               ~under_a_walk:
+                 (( Bits.to_bool !(verdict.accepted)
+                  , Bits.to_unsigned_int !(verdict.reason)
+                  , certified () )
+                  : bool * int * bool)])
+       [@nontail]);
+  [%expect
+    {|
+    ((written Program) (landed 8430) (certified (true false))
+     (under_a_walk (false 29 false)))
+    ((written Configuration) (landed 8430) (certified (true false))
+     (under_a_walk (false 29 false)))
+    ((written Line) (landed 8430) (certified (true false))
+     (under_a_walk (false 29 false)))
+    |}]
+;;
