@@ -1,5 +1,6 @@
 # Mutants that no test can kill: file ## operator ## the source line ## why
 src/engine.ml ## greater ## (s >:. data_bits) ## both arms of the saturation give data_bits when the sum is exactly data_bits
+src/engine.ml ## constant zero ## (mux2 halted gnd ## seen is read only while holding, which only an arm sets, and the arm clears seen
 src/host_fifo.ml ## int plus one ## let level_bits = Int.ceil_log2 (depth + 1) ## at a depth of 8, ceil_log2 of 9 and of 10 are both 4
 src/host_spi.ml ## constant zero ## @@ mux2 sck_fall (d.:[6, 0] @: gnd) d) ## the filled bit never reaches the msb, as tx_byte reloads at every byte boundary after seven shifts
 src/data_memory.ml ## drop other enable ## let%hw last = reg spec ~enable:mine dout in ## two cycles running that are not an engine's turn come only during writes or after a clear, when every engine is halted, and else the cycle before is its turn and dout then is last
@@ -11,6 +12,7 @@ src/analyser.ml ## int less than ## if next < n then arrive ~from:pc next s))); 
 src/analyser.ml ## int equal ## if Array.for_all slopes ~f:(fun slope -> slope = 0) then entry else fixpoint ~slope_at ## every slope nonzero needs every slot in a counted loop, where nothing anchors the phase, so the second fixpoint finds the same rows
 src/analyser.ml ## int greater ## when config.Program_config.side_set_count > 0 ## side_edge is read only when side_set_count is above zero
 src/analyser.ml ## bool and to or ## if slope <> 0 && List.for_all loop ~f:(fun b -> slopes.(b) = 0) ## a loop that overlaps an earlier one holds that loop's jmp x--, which has no drift, so it never gets a slope
+src/analyser.ml ## int at least ## if b >= 0 && b <> config.wrap_top && slopes.(b) = 0 && Option.is_some (drift_at b) ## a run that reaches word 0 has no set x either way: past it, or at a word with a drift, which a set x has none of
 src/kernel_step.ml ## at least immediate ## let base = mux2 (base >=:. space) (base -:. space) base in ## only a base of 28 differs, and a base is a pin below 28
 src/kernel_step.ml ## less than immediate ## ( offset <: six count &: (offset <:. Isa.data_bits) ## no run is longer than 16 pins, so offset < count keeps it below 16
 src/kernel_step.ml ## constant zero ## let out_hit, _ = run ~base:spacing.out_base ~count:d.shift_count ~value:gnd in ## the value only makes the bit, which is dropped

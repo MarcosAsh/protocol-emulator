@@ -21,6 +21,7 @@ from functools import cache
 from pathlib import Path
 
 import evidence
+import mutate
 
 ROOT = Path(__file__).resolve().parent.parent
 # the README and every page of the site, including info.md
@@ -178,8 +179,9 @@ def engine_scope():
 
 
 def equivalent_mutants():
-    lines = read("test/mutation_allow.txt").splitlines()
-    return sum(1 for line in lines if line.split(" ## ")[0] in engine_scope())
+    """The allowed mutants the engine scope makes. Wide makes more of the same files."""
+    made = mutate.plan("engine", engine_scope(), None, 0)
+    return sum(1 for m in made if (m["file"], m["operator"], m["text"]) in mutate.read_allowed())
 
 
 @cache
