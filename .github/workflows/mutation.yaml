@@ -163,14 +163,15 @@ jobs:
 
       # the unmutated suite takes 51 minutes alone and about 3.1 h beside three others, so
       # one past 14000 s has hung, and so has a proof past 90 minutes. A few mutants chosen
-      # by id get longer proofs, since the slowest pair lemma tasks take 3.6 h
+      # by id get longer proofs, since the slowest pair lemma tasks take 3.6 h. Proofs stop
+      # 20 minutes short of the step's limit, so a slow one is unproved and the shard is kept
       - name: Mutate and run the tests on every mutant
         timeout-minutes: 330
         run: |
           prove=
           if [ "$SCOPE" != engine ]; then
             if [ "$UNTESTED" = true ]; then prove=--prove-only; else prove=--prove; fi
-            prove="$prove --proof-timeout $([ -n "$IDS" ] && echo 18000 || echo 5400) ${PROOFS:+--proofs $PROOFS}"
+            prove="$prove --proof-timeout $([ -n "$IDS" ] && echo 18000 || echo 5400) ${PROOFS:+--proofs $PROOFS} --deadline 18600"
           fi
           opam exec -- python3 test/mutate.py --scope "$SCOPE" ${IDS:+--id $IDS} --shard "${{ matrix.shard }}/$SHARDS" --seed "$SEED" --jobs 4 --timeout "$TIMEOUT" $prove --json "shard_${{ matrix.shard }}.jsonl"
 

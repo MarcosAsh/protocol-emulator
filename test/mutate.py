@@ -398,12 +398,17 @@ def run_logged(command, cwd, log, timeout):
             return None
 
 
-def prove(cwd, m, original, prover, timeout, proof_timeout, untested, only):
+def prove(cwd, m, original, prover, timeout, proof_timeout, untested, only, deadline):
     # Classify a checker survivor by its gates against the original's, under the formula from
     # test/mutation_assume.txt if any. EQUIVALENT or STRICT (accepts only what the original
     # does), else it accepts more: LAX if the SAT lemma or a proof fails, SOUND if all hold,
     # TESTED if only a test fails. OUTSIDE: software the gates leave out, only a test kills.
     spec = PROVED[m["file"]]
+
+    def left():
+        # a proof cut at the deadline is unproved, where the job's own limit would lose the shard
+        return min(proof_timeout, max(1, deadline - time.monotonic())) if deadline else proof_timeout
+
     logs = cwd / "_prove"
     logs.mkdir(exist_ok=True)
     gates = logs / "mutant.aag"
@@ -420,13 +425,16 @@ def prove(cwd, m, original, prover, timeout, proof_timeout, untested, only):
     if against.read_bytes() == gates.read_bytes():
         decided, evidence = "EQUIVALENT", ["its check's gates are the original's, to the byte"]
     else:
-        p = subprocess.run(compare, capture_output=True, text=True, timeout=proof_timeout)
-        evidence = p.stdout.splitlines()
-        assumed = read_assumed().get((m["file"], m["operator"], m["text"]))
-        if p.returncode == 3 and assumed:
-            p = subprocess.run(compare + ["-assume", assumed[0]], capture_output=True, text=True,
-                               timeout=proof_timeout)
-            evidence += [f"assume {assumed[0]}, as {assumed[1]}"] + p.stdout.splitlines()
+        try:
+            p = subprocess.run(compare, capture_output=True, text=True, timeout=left())
+            evidence = p.stdout.splitlines()
+            assumed = read_assumed().get((m["file"], m["operator"], m["text"]))
+            if p.returncode == 3 and assumed:
+                p = subprocess.run(compare + ["-assume", assumed[0]], capture_output=True, text=True,
+                                   timeout=left())
+                evidence += [f"assume {assumed[0]}, as {assumed[1]}"] + p.stdout.splitlines()
+        except subprocess.TimeoutExpired:
+            return {"class": "unproved", "evidence": ["the comparison of the gates timed out"]}
         # rows of another width are a different interface, which only the proofs can judge
         if p.returncode not in (0, 3) and "differ" not in p.stderr:
             return {"class": "unproved", "evidence": evidence + p.stderr.splitlines()[-20:]}
@@ -439,7 +447,10 @@ def prove(cwd, m, original, prover, timeout, proof_timeout, untested, only):
     # case is a run the mutant lets miss (LAX). A failed induction step is only unproved.
     log = logs / "lemma.log"
     tested = False
-    if run_logged(["sh", "test/only.sh", spec["lemma"]], cwd, log, proof_timeout) != 0:
+    code = run_logged(["sh", "test/only.sh", spec["lemma"]], cwd, log, left())
+    if code is None:
+        return {"class": "unproved", "evidence": evidence + [f"{spec['lemma']} timed out"]}
+    if code != 0:
         # LAX only when a QED of the lemma turned into a counterexample
         lines = log.read_text().splitlines()
         lost = {m.group(1) for line in lines if (m := re.match(r'^-.*\(QED "([^"]*)"', line))}
@@ -461,7 +472,7 @@ def prove(cwd, m, original, prover, timeout, proof_timeout, untested, only):
     runs = proof_runs(cwd, spec)
     picked = [(name, args) for name, args in runs if not only or name in only or name.split(":")[0] in only]
     for name, args in picked:
-        code = run_logged(["sby", "-f", *args], formal, logs / f"{name}.log", proof_timeout)
+        code = run_logged(["sby", "-f", *args], formal, logs / f"{name}.log", left())
         if code is None:
             return {"class": "unproved", "evidence": evidence + [f"{name} timed out"]}
         if code != 0:
@@ -593,6 +604,7 @@ def main():
     p.add_argument("--prove", action="store_true", help="take each survivor of the checker to the proofs")
     p.add_argument("--prove-only", action="store_true", help="take every mutant of the checker, untested")
     p.add_argument("--proof-timeout", type=int, default=4 * 3600, help="seconds per proof")
+    p.add_argument("--deadline", type=int, help="seconds from the start after which no proof runs on")
     p.add_argument("--proofs", nargs="+", help="only these of PROVED's sby proofs, by name")
     args = p.parse_args()
     proving = args.prove or args.prove_only
@@ -628,6 +640,7 @@ def main():
     lock = threading.Lock()
     copies = Queue()
     timeout = args.timeout
+    deadline = time.monotonic() + args.deadline if args.deadline else None
 
     def run(m):
         copy = copies.get()
@@ -644,7 +657,7 @@ def main():
                 result, by, verilog, said = verdict(copy, m["file"], args.dune_jobs, timeout)
             if proving and m["file"] in PROVED and result in ("survived", "untested"):
                 proved = prove(copy, m, work / "original", work / "prove_mutant.exe", timeout,
-                               args.proof_timeout, args.prove_only, args.proofs)
+                               args.proof_timeout, args.prove_only, args.proofs, deadline)
         finally:
             (copy / m["file"]).write_text(original)
             copies.put(copy)
