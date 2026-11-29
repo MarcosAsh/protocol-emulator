@@ -321,18 +321,18 @@ COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 def verdict(cwd, file, jobs, timeout):
     # a mutant that doesn't compile, or that Hardcaml refuses to elaborate, isn't a mutant,
     # and one whose generator loops would hang the tests too. A kill comes with the files
-    # of the tests that failed. Each result also carries the digest of the Verilog the
-    # mutant elaborates to, if its file makes any.
+    # of the tests that failed and the end of what dune said. Each result also carries the
+    # digest of the Verilog the mutant elaborates to, if its file makes any.
     verilog = None
     try:
         if dune(cwd, "build", "./bin/generate.exe", jobs=jobs, timeout=timeout)[0] != 0:
-            return "invalid", [], verilog
+            return "invalid", [], verilog, []
         outputs = []
         for args in ELABORATE.get(file, []):
             code, _, out = dune(cwd, "exec", "--", "./bin/generate.exe", *args, jobs=jobs,
                                 timeout=timeout, keep=True)
             if code != 0:
-                return "invalid", [], verilog
+                return "invalid", [], verilog, []
             outputs.append(out)
         verilog = digest(outputs) if outputs else None
         # the first failing test is kill enough, and stopping there keeps a mutant that
@@ -340,10 +340,11 @@ def verdict(cwd, file, jobs, timeout):
         code, err = dune(cwd, "build", "--stop-on-first-error", "@runtest", jobs=jobs,
                          timeout=timeout)
         if code == 0:
-            return "survived", [], verilog
-        return "killed", sorted(set(FAILED.findall(COLOUR.sub("", err)))), verilog
+            return "survived", [], verilog, []
+        err = COLOUR.sub("", err)
+        return "killed", sorted(set(FAILED.findall(err))), verilog, err.splitlines()[-40:]
     except subprocess.TimeoutExpired:
-        return "timeout", [], verilog
+        return "timeout", [], verilog, []
 
 
 def makefile_tasks(root, name):
@@ -562,6 +563,15 @@ def report(results, planned):
                   f" {reason or 'NOT ALLOWED'}\n    - {r['text']}\n    + {r['after']}")
             for line in r.get("evidence", []):
                 print(f"    | {line if len(line) < 400 else line[:400] + ' ...'}")
+    # no test can fail on an equivalent mutant, so a kill of one is a flaky test or a wrong entry
+    for r in valid:
+        reason = allowed.get((r["file"], r["operator"], r["text"]))
+        if r["result"] == "killed" and reason:
+            unexpected.append(r)
+            print(f"killed: {r['operator']} at {r['file']}:{r['line']} [{r['id']}] by"
+                  f" {' '.join(r['by']) or 'no test'}: ALLOWED AS EQUIVALENT ({reason})")
+            for line in r.get("said", []):
+                print(f"    | {line if len(line) < 400 else line[:400] + ' ...'}")
     return 1 if unexpected or len(results) < planned else 0
 
 
@@ -624,14 +634,14 @@ def main():
         start = time.monotonic()
         original = (copy / m["file"]).read_text()
         proved = {}
-        verilog = None
+        verilog, said = None, []
         try:
             (copy / m["file"]).write_text(m["mutated"])
             if args.prove_only:
                 built = dune(copy, "build", "./bin/generate.exe", jobs=args.dune_jobs, timeout=timeout)[0]
                 result, by = ("untested" if built == 0 else "invalid"), []
             else:
-                result, by, verilog = verdict(copy, m["file"], args.dune_jobs, timeout)
+                result, by, verilog, said = verdict(copy, m["file"], args.dune_jobs, timeout)
             if proving and m["file"] in PROVED and result in ("survived", "untested"):
                 proved = prove(copy, m, work / "original", work / "prove_mutant.exe", timeout,
                                args.proof_timeout, args.prove_only, args.proofs)
@@ -640,6 +650,8 @@ def main():
             copies.put(copy)
         row = {k: v for k, v in m.items() if k != "mutated"}
         row |= {"result": result, "by": by, "seconds": round(time.monotonic() - start)} | proved
+        if said:
+            row["said"] = said
         if verilog is not None and verilog == original_verilog.get(m["file"]):
             row["same_verilog"] = True
         with lock:
