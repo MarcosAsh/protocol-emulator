@@ -24,8 +24,8 @@ ALLOW = Path(__file__).with_name("mutation_allow.txt")
 # file ## operator ## line ## formula ## why it holds: the inputs over which a checker
 # survivor is compared with the original, for mutants that differ only outside them
 ASSUME = Path(__file__).with_name("mutation_assume.txt")
-# test_provenance prints counts from the chip's verilog, which any mutant changes, so
-# mutants run without it. The committed verilog is still copied because test/dune needs it
+# test_provenance prints counts from the chip's verilog and the core's gates, which any mutant
+# changes, so mutants run without it. The committed verilog is still copied as test/dune needs it
 COPIED = ["src", "test", "bin", "ppx", "python", "pio", "formal/Makefile", "dune-project", ".ocamlformat",
           "demo/paths.py", "demo/outline.py", "demo/draw.py", "demo/kernel_vs_board.py",
           "demo/glitch_map.py", "demo/clock_sweep.py", "demo/margins.py", "demo/sigrok.py", "demo/corpus_draw.py",
