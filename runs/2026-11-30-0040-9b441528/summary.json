@@ -1,0 +1,84 @@
+{
+ "commit": "9b441528e137680ca806814e80c0dcd088bb62e5",
+ "reason": "tt_ci",
+ "started": 1795999225.189648,
+ "rev": "v1.3",
+ "dir": "2026-11-30-0040-9b441528",
+ "commit_time": 1795983853,
+ "build_seconds": 624.3309602660011,
+ "build_ok": true,
+ "seed": 8,
+ "fmax_mhz": 50.21,
+ "carrier_tries": 2,
+ "carrier_nets": null,
+ "carrier_ok": false,
+ "demos": {
+  "smoke": {
+   "result": "PASS",
+   "expected": "PASS"
+  },
+  "self_timing": {
+   "result": "PASS",
+   "expected": "PASS"
+  },
+  "sweep": {
+   "result": "PASS",
+   "expected": "PASS"
+  },
+  "self_check": {
+   "result": "PASS",
+   "expected": "PASS"
+  },
+  "flash": {
+   "result": "ERROR",
+   "expected": "PASS",
+   "retried": true,
+   "first": "ERROR"
+  },
+  "eeprom": {
+   "result": "ERROR",
+   "expected": "PASS",
+   "retried": true,
+   "first": "ERROR"
+  },
+  "eeprom_stretch": {
+   "result": "ERROR",
+   "expected": "PASS",
+   "retried": true,
+   "first": "ERROR"
+  },
+  "ds18b20": {
+   "result": "ERROR",
+   "expected": "PASS",
+   "retried": true,
+   "first": "ERROR"
+  },
+  "neopixel": {
+   "result": "ERROR",
+   "expected": "PASS",
+   "retried": true,
+   "first": "ERROR"
+  },
+  "swd": {
+   "result": "PASS",
+   "expected": "PASS"
+  },
+  "referee": {
+   "result": "ERROR",
+   "expected": "PASS",
+   "retried": true,
+   "first": "ERROR"
+  },
+  "nec": {
+   "result": "PASS",
+   "expected": "PASS"
+  }
+ },
+ "both_roles_cases": {
+  "ok": 12,
+  "fail": 0
+ },
+ "both_roles_ok": true,
+ "seconds": 906.938422203064,
+ "ok": false
+}
