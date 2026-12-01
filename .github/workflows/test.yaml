@@ -71,9 +71,6 @@ jobs:
           make
           # make succeeds even when a test fails, so we check results.xml
           ! grep failure results.xml
-          make replay
-          make carrier_check
-          python3 test_swd_probe.py
 
       - name: Test Summary
         uses: test-summary/action@v2.4
@@ -90,3 +87,34 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
+
+  # apart from the suite above, which alone takes over half of GitHub's 6 h limit
+  replay:
+    needs: changes
+    if: needs.changes.outputs.rtl == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install iverilog
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        shell: bash
+        run: pip install -r test/requirements.txt
+
+      - name: Replay
+        run: |
+          cd test
+          make replay
+          make carrier_check
+          python3 test_swd_probe.py
