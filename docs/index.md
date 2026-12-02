@@ -61,14 +61,26 @@ releases on the exact cycle of the deadline and moves it on by one period, so a 
 drifts. A UART bit or an I2C hold time is a deadline written in the program, not a count of
 instructions you hope adds up.
 
-A small kernel checks a certificate of each program's timing and refuses anything it can't
-check. The kernel is proved against the RTL. If it accepts a program, that program never
-misses a deadline on the chip, under the assumptions in
-[What is not proved](verification.md#what-is-not-proved). The chip runs that check itself
-and refuses to start an engine whose walk fails. If a deadline is ever missed anyway, the
-engine lets go of its pins and halts, and that is proved too.
+Each program comes with a certificate, a table of timing bounds with a row for each of its
+words. A small kernel checks the certificate and refuses anything it can't check. The kernel
+is proved against the RTL. If it accepts a program, that program never misses a deadline on
+the chip, under the assumptions in [What is not proved](verification.md#what-is-not-proved).
+The chip runs that check itself. Before a start it steps through the program against its
+certificate, and it refuses the start if a word fails. If a deadline is ever missed anyway,
+the engine lets go of its pins and halts, and that is proved too.
 
 Start with [Getting started](getting-started.md), or paste firmware into the playground.
+
+## What has been shown
+
+- One theorem covers every program: if the kernel accepts it, it never misses a deadline
+  ([Verification](verification.md)).
+- 14 protocols we didn't choose, six drawn by a public random beacon and eight sealed in
+  advance, were all certified from their specs ([Flexibility](flexibility.md)).
+- The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
+  runs. Nothing has run on silicon yet ([Hardware](hardware.md)).
+- You can send a job to that board yourself by opening an issue
+  ([Run it on the board](lab.md)).
 
 ## Elsewhere on the site
 

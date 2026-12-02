@@ -45,7 +45,8 @@ under cocotb.
 
 ## Build
 
-Needs the OxCaml switch, and OSS CAD Suite and cocotb for `formal/` and `test/`. Without
+Needs OxCaml, Jane Street's branch of the OCaml compiler, as an opam switch, and OSS CAD
+Suite and cocotb for `formal/` and `test/`. Without
 OCaml, the [latest release](https://github.com/MarcosAsh/protocol-emulator/releases/latest)
 has `generate-linux-x86_64` (Ubuntu 24.04 or newer).
 

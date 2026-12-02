@@ -3,7 +3,21 @@
 What is proved, what is assumed or only tested, and how we tried to break it. Each claim's
 last green run in CI is on the [results page](https://marcosash.github.io/protocol-emulator/results/).
 
+## At a glance
+
+| Claim | How far it goes | Section |
+|---|---|---|
+| A program the kernel accepts never misses a deadline | proved for all time, for every program, under the assumptions listed | [The theorem and its certificates](#the-theorem-and-its-certificates) |
+| The chip refuses firmware it cannot certify | proved for all time | [The chip's own check](#the-chips-own-check) |
+| One engine cannot disturb the other, and a fault lets go of the pins | proved for all time, under the conditions listed | [Isolation and faults](#isolation-and-faults) |
+| USB and 10BASE-T frames reach the data memory as sent | proved for all time, USB packets up to 8 bytes in CI | [Receivers](#receivers) |
+| The hardened netlist equals the RTL | proved for all time | [Down to the gates](#down-to-the-gates) |
+| The protocols do what their specs say | tested against our models and sigrok's decoders | [Tested, not proved](#tested-not-proved) |
+| It runs on hardware | an FPGA board, no silicon yet | [On the board](#on-the-board) |
+
 ## What is proved
+
+### The theorem and its certificates
 
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline.
   The checker is `src/kernel_types.ml`, `kernel_step.ml`, `kernel_accepts.ml` and
@@ -14,20 +28,29 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
   them, each have their own certificate proved an inductive invariant on one engine with the
   firmware's configuration, line code included. So do a stamped transmitter and 5 firmwares with
   claims on their data (the `inductive_certificate` jobs).
-- The hardened netlist equals the RTL for all time from all flops 0, and from any state
-  once reset (`netlist_equiv` job).
+
+### The chip's own check
+
+The chip refuses firmware it cannot certify. Before a start it steps through the loaded
+program once and checks each word against its certificate row, which we call a walk. Three
+proofs cover it:
+
+- A start reaches an engine only while it is certified, and it is certified only by a walk
+  that began after the last program, configuration or line table write, saw no data write
+  land in its engine's data turn or at a word it had read, and accepted (`formal/gate.sby`).
+- An accepted walk checked every pc against the rows at its successor and its target
+  (`formal/certify.sby`).
+- The walk always ends, with the verdict, reject pc and reason of the model in
+  `src/load_check.ml` (`formal/complete.sby`).
+
+Their covers and weakened copies use a short walk and a 32 cycle turn, as a full turn is
+65,536 cycles. A walk takes 8,192 to 30,545 cycles.
+
+### Isolation and faults
+
 - When and how the host talks reaches the pins only through the program's own fifo waits
   and tests, or a fault. Like the other lemmas in `formal/`, it has weakened copies that
   must fail (`make -C formal teeth` and the other `*_teeth` targets, all run in CI).
-- The chip refuses firmware it cannot certify. A start reaches an engine only while it is
-  certified, and it is certified only by a walk that began after the last program,
-  configuration or line table write, saw no data write land in its engine's data turn or at
-  a word it had read, and accepted (`formal/gate.sby`).
-  An accepted walk checked every pc against the rows at its successor and its target
-  (`formal/certify.sby`). The walk always ends, with the verdict, reject pc and reason of
-  the model in `src/load_check.ml` (`formal/complete.sby`). Their covers and weakened
-  copies use a short walk and a 32 cycle turn, as a full turn is 65,536 cycles. A walk
-  takes 8,192 to 30,545 cycles.
 - Engine 0's pins and host reads are the same whatever engine 1 is given, from the clear
   (`formal/isolation.sby`), as long as:
   - no word is routed between them and no start starts both
@@ -41,6 +64,12 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
 - A fault is fail-safe: from the edge it shows, a faulted engine drives no pin, halts within
   two edges and stays halted until the next clear, whatever the host does with its fifos,
   pads and clear. The proof holds each engine's configuration fixed (`formal/fail_safe.sby`).
+- Power-up is deterministic. Two copies of the chip from any two states of their flops and
+  fifos, with the same words in their SRAMs, reset at the first edge and given the same
+  pins, drive the same pins (`formal/powerup.sby`).
+
+### Receivers
+
 - The USB receiver writes any one packet to the data memory as it was sent, at any sampling
   phase: data up to 8 bytes with its CRC-16, a token with its CRC-5, or a handshake. Seven
   1s in a row flag a stuffing error (`formal/usb_roundtrip.sby`). It assumes exactly 8
@@ -49,8 +78,9 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
 - The 10BASE-T receiver writes a frame of any length to the data memory as it was sent,
   with the right count and FCS verdict, at 40 and 50 MHz with jitter and drift
   (`formal/frame_roundtrip.sby`).
-- The flop program memory the proofs use matches IHP's SRAM model step for step from any
-  equal state (`make -C formal sram_equiv`).
+
+### Firmware proved on its own
+
 - Two engines composed: uart_tx on engine 0 to uart_rx on engine 1 over an on-chip wire,
   10 cycles a bit, is proved for all time, as long as engine 1's rx fifo never overflows.
   Engine 1 pushes the low byte of each word engine 0 pulled, once a frame
@@ -66,9 +96,13 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
   Its irq by the contract's deadline after a break is proved only for 116 cycles from the
   clear, which reach the first frame's deadline only if the first fall comes by about cycle
   22 (`formal/self_check.sby`).
-- Power-up is deterministic. Two copies of the chip from any two states of their flops and
-  fifos, with the same words in their SRAMs, reset at the first edge and given the same
-  pins, drive the same pins (`formal/powerup.sby`).
+
+### Down to the gates
+
+- The hardened netlist equals the RTL for all time from all flops 0, and from any state
+  once reset (`netlist_equiv` job).
+- The flop program memory the proofs use matches IHP's SRAM model step for step from any
+  equal state (`make -C formal sram_equiv`).
 - The Verilog copies the proofs read are held to the chip's. Their modules are the chip's
   word for word, except the flop program memory that stands in for the SRAM macro, the
   one-engine data memory and the engines without the start gate. Those engines, with each
@@ -79,14 +113,23 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
 
 ## What is not proved
 
-- Trusted: Yosys, SymbiYosys, boolector, yices, z3, ABC, cake_lpr, Certifaiger and the aiger
-  tools for the witnesses, hardcaml_verify's translation of gates into clauses, `Bits`
-  agreeing with `Comb_gates`, facts of arithmetic modulo 2^24 (z3 checks them,
-  `make -C formal offset_axioms`), IHP's behavioural SRAM model, the self-check's contract
-  (`test/self_check_contract.ml`), the PDK's models and the flow's timing analysis, the
-  flow from the netlist `netlist_equiv` reads to the GDS, and nextpnr and ecppack after the
-  netlist `icepi_equiv` reads. The one-engine proofs use a data memory of their own, not
-  the chip's shared one.
+### Trusted
+
+We trust these and prove nothing about them:
+
+- Yosys, SymbiYosys, boolector, yices, z3, ABC, cake_lpr, Certifaiger and the aiger tools
+  for the witnesses
+- hardcaml_verify's translation of gates into clauses, and `Bits` agreeing with `Comb_gates`
+- facts of arithmetic modulo 2^24 (z3 checks them, `make -C formal offset_axioms`)
+- IHP's behavioural SRAM model, the PDK's models and the flow's timing analysis
+- the self-check's contract (`test/self_check_contract.ml`)
+- the flow from the netlist `netlist_equiv` reads to the GDS, and nextpnr and ecppack after
+  the netlist `icepi_equiv` reads
+
+The one-engine proofs use a data memory of their own, not the chip's shared one.
+
+### What the theorem assumes
+
 - The theorem assumes that:
   - every write to `p` other than a `set` leaves the checked period
   - a receiver's capture pin is at the other level at `capture_arm` and, once at the
@@ -97,44 +140,50 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
 - The chip's certificate rows carry no spacing and no slope, so it refuses firmware that
   needs either, even where the host's kernel would accept it.
 - The theorem says nothing of the underflow and overflow a slow host can cause.
-- Tested, not proved:
-  - the core against its model beyond the decoder, deadline compare, pin rotation and data
-    path values, on every library firmware and on random programs
-  - which host words the pins carry, for all but five transmitters
-  - the protocols, against models we wrote, and at the RTL's pins against sigrok's decoders
-    for UART, SPI, I2C, CAN data frames, CEC, 1-Wire, PS/2, JTAG, low speed USB and WS2812
-    (`demo/decode.py`, the `decode` job)
-  - USB enumeration, which the board does in `python/usb_board.py`
-  - the gate-level netlist with the router's delays at the slow, typical and fast corners
-    (the `gl_sdf` job, 54 runs, all green in gds run 46133827795)
-  - that no one-field variant of the library the kernel accepts misses a deadline in a run:
-    41,727 accepted and none late (`test/split/split.ml`, the `split` job, run
-    40663800189, 2026-10-28)
-  - the edge stamps, and the line code tables but for USB's bit stuffing of streams up to 96
-    bits (`formal/line_stuff.sby`, bounded). No sigrok decoder reads USB full speed, so the
-    USB receiver's traces are checked against our model only
-- Nothing has run on silicon yet. On an Icepi Zero FPGA (ECP5, 48 MHz) running the 6 x 4
-  chip's RTL, `python/demo_self_timing.py` passed on 2026-10-09: engine 1 stamped all 52
-  edges of engine 0's `Jane St!` at 9600 baud on the predicted cycles, quiet and with the
-  host flooding SPI with reads. The USB keyboard (`python/demo_usb.py`) passed there on
-  2026-10-15 (release evidence-2026-10-15). The 8 x 4 chip's RTL has since run on the same
-  board, bitstream sha256 012dc5e1b0769f12, and `test/board/` holds 42 witnesses, each with
-  its bitstream hash:
-  - the 21 bench demos, self-timing and keyboard included, recorded 2026-11-03 (release
-    evidence-2026-11-03). eth_rx ran on a 40 MHz build, sha256 c426327526b6b574
-  - the 8 held-out protocols, recorded 2026-11-07, DMX512 and S/PDIF again on 2026-11-18
-    (see [Flexibility](flexibility.md))
-  - `kernel_vs_board`, 2026-11-07: 3,735 delay variants of 8 firmwares, 3,711 accepted by
-    the chip and on time, 24 refused by the chip and the kernel alike
-  - `fault_release`, 2026-11-11: engine 0 holds SWDIO low against its pull-up, and the
-    line rises when the engine faults
-  - `spdif_ac3` (2026-11-10) and `spdif_codecs` (2026-11-11): FFmpeg reads AC-3, MP3, AAC
-    and DTS frames back from a capture of the S/PDIF line
-  - `start_hold_pio` and `start_hold_hw`, 2026-11-11: pico-examples' pio_i2c holds every
-    START 3.1 us where I2C needs 4.0, and the RP2040's I2C block holds 4.4
-  - `usb_fs_device`, 2026-11-11: a Linux host enumerates the chip as a full speed USB
-    device, on the FS=1 build, sha256 25d1deeeb29b3c58
-  - 6 protocol-learning runs (`learn_*`), committed 2026-11-03
+
+### Tested, not proved
+
+- the core against its model beyond the decoder, deadline compare, pin rotation and data
+  path values, on every library firmware and on random programs
+- which host words the pins carry, for all but five transmitters
+- the protocols, against models we wrote, and at the RTL's pins against sigrok's decoders
+  for UART, SPI, I2C, CAN data frames, CEC, 1-Wire, PS/2, JTAG, low speed USB and WS2812
+  (`demo/decode.py`, the `decode` job)
+- USB enumeration, which the board does in `python/usb_board.py`
+- the gate-level netlist with the router's delays at the slow, typical and fast corners
+  (the `gl_sdf` job, 54 runs, all green in gds run 46133827795)
+- that no one-field variant of the library the kernel accepts misses a deadline in a run:
+  41,727 accepted and none late (`test/split/split.ml`, the `split` job, run
+  40663800189, 2026-10-28)
+- the edge stamps, and the line code tables but for USB's bit stuffing of streams up to 96
+  bits (`formal/line_stuff.sby`, bounded). No sigrok decoder reads USB full speed, so the
+  USB receiver's traces are checked against our model only
+
+### On the board
+
+Nothing has run on silicon yet. On an Icepi Zero FPGA (ECP5, 48 MHz) running the 6 x 4
+chip's RTL, `python/demo_self_timing.py` passed on 2026-10-09: engine 1 stamped all 52
+edges of engine 0's `Jane St!` at 9600 baud on the predicted cycles, quiet and with the
+host flooding SPI with reads. The USB keyboard (`python/demo_usb.py`) passed there on
+2026-10-15 (release evidence-2026-10-15). The 8 x 4 chip's RTL has since run on the same
+board, bitstream sha256 012dc5e1b0769f12, and `test/board/` holds 42 witnesses, each with
+its bitstream hash:
+
+- the 21 bench demos, self-timing and keyboard included, recorded 2026-11-03 (release
+  evidence-2026-11-03). eth_rx ran on a 40 MHz build, sha256 c426327526b6b574
+- the 8 held-out protocols, recorded 2026-11-07, DMX512 and S/PDIF again on 2026-11-18
+  (see [Flexibility](flexibility.md))
+- `kernel_vs_board`, 2026-11-07: 3,735 delay variants of 8 firmwares, 3,711 accepted by
+  the chip and on time, 24 refused by the chip and the kernel alike
+- `fault_release`, 2026-11-11: engine 0 holds SWDIO low against its pull-up, and the
+  line rises when the engine faults
+- `spdif_ac3` (2026-11-10) and `spdif_codecs` (2026-11-11): FFmpeg reads AC-3, MP3, AAC
+  and DTS frames back from a capture of the S/PDIF line
+- `start_hold_pio` and `start_hold_hw`, 2026-11-11: pico-examples' pio_i2c holds every
+  START 3.1 us where I2C needs 4.0, and the RP2040's I2C block holds 4.4
+- `usb_fs_device`, 2026-11-11: a Linux host enumerates the chip as a full speed USB
+  device, on the FS=1 build, sha256 25d1deeeb29b3c58
+- 6 protocol-learning runs (`learn_*`), committed 2026-11-03
 
 ## Trying to break it
 
