@@ -21,7 +21,7 @@ DRIVE = re.compile(r"J1[3-6]\.\d+|U4\.[25]|U5\.2|J10\.[34]|J17\.[34]|J4\.2|J8\.3
 # parts that keep what they are sent: the flash, the EEPROM, the DS18B20, Pico B's debug
 # port, and the network past the Ethernet jack
 STATE = re.compile(r"U4\.\d+|J10\.\d+|J17\.\d+|U5\.\d+|J8\.3|J11\.\d+")
-# the drivable pads remote_lab.ml lists
+# the pads remote_lab.ml lets a job drive
 DRIVABLE = {"OUT0", "OUT1", "OUT2", "OUT3"}
 
 
