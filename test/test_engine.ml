@@ -1119,36 +1119,37 @@ let%expect_test "a read the engine isn't free for leaves the fetch alone" =
     set y, 7
     halt
 |} in
-  Harness.run
-    ~create:(always_reading ~addr:2)
-    (fun (h @ local) ~inputs:i ~outputs ->
-       let cycle () = Lws.cycle h in
-       let trace = Queue.create () in
-       (* before the edge, so the start cycle still has [i.start] high *)
-       let sample () =
-         let o = Before_and_after_edge.before_edge outputs in
-         Queue.enqueue trace (Bits.to_bool !(o.halted), Bits.to_bool !(o.free))
-       in
-       load i ~cycle ~config:(Engine.Config.of_program_config Program_config.default) program;
-       sample ();
-       for _ = 1 to 12 do
-         cycle ();
-         sample ()
-       done;
-       let bits f =
-         Queue.to_list trace |> List.map ~f:(fun b -> if f b then '1' else '0') |> String.of_list
-       in
-       let o = Before_and_after_edge.after_edge outputs in
-       print_s
-         [%message
-           ""
-             ~halted:(bits fst : string)
-             ~free:(bits snd : string)
-             ~x:(Bits.to_unsigned_int !(o.x) : int)
-             ~y:(Bits.to_unsigned_int !(o.y) : int)
-             ~program_word:(Bits.to_unsigned_int !(o.program_word) : Int.Hex.t)
-             ~word_2:(List.nth_exn program 2 : Int.Hex.t)]);
-  [%expect {|
+  Harness.run ~create:(always_reading ~addr:2) (fun (h @ local) ~inputs:i ~outputs ->
+    let cycle () = Lws.cycle h in
+    let trace = Queue.create () in
+    (* before the edge, so the start cycle still has [i.start] high *)
+    let sample () =
+      let o = Before_and_after_edge.before_edge outputs in
+      Queue.enqueue trace (Bits.to_bool !(o.halted), Bits.to_bool !(o.free))
+    in
+    load i ~cycle ~config:(Engine.Config.of_program_config Program_config.default) program;
+    sample ();
+    for _ = 1 to 12 do
+      cycle ();
+      sample ()
+    done;
+    let bits f =
+      Queue.to_list trace
+      |> List.map ~f:(fun b -> if f b then '1' else '0')
+      |> String.of_list
+    in
+    let o = Before_and_after_edge.after_edge outputs in
+    print_s
+      [%message
+        ""
+          ~halted:(bits fst : string)
+          ~free:(bits snd : string)
+          ~x:(Bits.to_unsigned_int !(o.x) : int)
+          ~y:(Bits.to_unsigned_int !(o.y) : int)
+          ~program_word:(Bits.to_unsigned_int !(o.program_word) : Int.Hex.t)
+          ~word_2:(List.nth_exn program 2 : Int.Hex.t)]);
+  [%expect
+    {|
     ((halted 1100011111111) (free 0000011111111) (x 1) (y 7)
      (program_word 0xe001) (word_2 0xe001))
     |}]
