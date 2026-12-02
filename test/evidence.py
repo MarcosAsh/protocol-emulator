@@ -204,13 +204,15 @@ def chip(out):
         if got.returncode == 0 or "HTTP 5" not in got.stderr:
             break
     source = "run"
-    if got.returncode != 0:
+    # gh exits 0 with an artifact missing
+    if got.returncode != 0 or not all((out / n).is_dir() for n in names):
+        for n in names:
+            shutil.rmtree(out / n, ignore_errors=True)
         if (found := kept("gds", run_id)) is None:
             raise Unverifiable(f"gds run {run_id} gives no artifacts ({got.stderr.strip()}) "
                                "and no pinned release keeps it")
         source = found[0]
         for n in names:
-            shutil.rmtree(out / n, ignore_errors=True)
             with zipfile.ZipFile(asset(source, f"{n}.zip")) as z:
                 z.extractall(out / n)
     made = json.loads((out / "tt_submission/tt_submission/commit_id.json").read_text())
