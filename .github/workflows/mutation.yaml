@@ -1,16 +1,6 @@
 name: mutation
 on:
-  # the engine scope: its four files, its allowed survivors and the mutation tool
-  push:
-    branches: [main]
-    paths:
-      - src/engine.ml
-      - src/decoder.ml
-      - src/pins.ml
-      - src/host_port.ml
-      - test/mutate.py
-      - test/mutation_allow.txt
-      - .github/workflows/mutation.yaml
+  # no push trigger, as a run takes most of a day. Dispatch it on the branch before landing
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
@@ -54,11 +44,10 @@ env:
   TIMEOUT: ${{ inputs.timeout || 14000 }}
   SEED: '20261002'
 
-# a push that a later push overtakes is cancelled, but a weekly or dispatched run always
-# finishes
+# a weekly or dispatched run always finishes
 concurrency:
   group: mutation-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  cancel-in-progress: false
 
 jobs:
   plan:
