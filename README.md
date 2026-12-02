@@ -1,4 +1,6 @@
-# protocol-emulator
+<img src="docs/cat.svg" width="96" align="right" alt="the carrier board's surprised cat">
+
+# protocol-emulator: proved on time, or it doesn't run
 
 A small chip that bit-bangs protocols from firmware, and won't start any firmware whose
 timing it can't prove. Written in Hardcaml for Jane Street's protocol emulator ASIC
@@ -22,6 +24,40 @@ missed anyway, the engine lets go of its pins and halts, and that is proved too.
 also takes USB full speed packets off the pins into the data memory with their CRCs
 checked, and 10BASE-T frames when clocked at 40 or 50 MHz.
 
+## A timing bug is a compile error
+
+This is the bit loop of `test/uart_tx.asm`, a UART transmitter at 16 cycles a bit. `wait t+`
+holds until the deadline, then moves it on by one period.
+
+```
+bit:
+    wait t+
+    out pins, 1
+    jmp x--, bit
+```
+
+Give its `out` 13 cycles of delay and the loop no longer fits in a period. The assembler says
+where, and the chip won't start a program whose certificate doesn't check.
+
+```
+$ dune exec -- bin/generate.exe assemble late.asm
+late.asm: 3 of 3 deadline waits may be missed
+  8  wait t+                      phase -13..?  slack ?..13  MAY MISS
+```
+
+## Protocols it wasn't built for
+
+The competition asks for flexibility first, so we tested on protocols we didn't choose. A
+public random beacon (drand round 33346612) drew six from sigrok's decoders, and an agent
+wrote each firmware blind from the pinned spec. All six were certified, though only three of
+the specs give limits that bind anything. Eight more were sealed as a SHA-256 on 2026-10-02
+and opened on 2026-11-02. All eight were certified, two of them against specs with no
+binding limits. On the board seven pass and LIN passes in part, as nothing on the bench
+answers its header. Every result is on [Flexibility](docs/flexibility.md), the ones that
+don't flatter us included.
+
+## At a glance
+
 | | | Source |
 |---|---|---|
 | Process | IHP SG13CMOS5L through Tiny Tapeout, 8 x 4 tiles | `info.yaml`, `.github/workflows/gds.yaml` |
@@ -30,7 +66,7 @@ checked, and 10BASE-T frames when clocked at 40 or 50 MHz.
 | Pins | 4 for the host's SPI, 5 in, 7 out, 8 bidirectional, and 8 wires between the cores | `info.yaml`, `src/isa.ml` |
 | Hardened | 48,469 standard cells at 65.9% utilisation, setup slack +2.640 ns at the slow corner, hold slack +0.067 ns, precheck clean | gds run [46133827795](https://github.com/MarcosAsh/protocol-emulator/actions/runs/46133827795) |
 | Firmware | 72 library firmwares the kernel accepts | `test/test_kernel.ml` |
-| Proved | a program the kernel accepts never misses a deadline on each core's RTL, under the assumptions below | `formal/phase_table.sby`, `formal/phase_table_affine.sby` |
+| Proved | a program the kernel accepts never misses a deadline on each core's RTL, under the assumptions in [Verification](docs/verification.md#what-is-not-proved) | `formal/phase_table.sby`, `formal/phase_table_affine.sby` |
 | Board | the 8 x 4 RTL on an Icepi Zero (ECP5 FPGA): all 21 bench demos PASS, self-timing and USB keyboard included, witnesses recorded 2026-11-03, and 42 witnesses in all by 2026-11-18: 34 PASS, 6 learning runs that CI checks against the lines sigrok must decode, LIN in part, as nothing on the bench answers its header, and `start_hold_pio` a FAIL, as pico-examples' pio_i2c holds START 3.1 us where I2C needs 4.0. No silicon yet | `test/board/` |
 
 
@@ -39,17 +75,26 @@ checked, and 10BASE-T frames when clocked at 40 or 50 MHz.
 No install: the [playground](https://marcosash.github.io/protocol-emulator/playground/) runs
 the kernel in your browser. Paste firmware and it accepts or refuses it, and says why.
 
+## Run it on the real board
+
+The bench is an Icepi Zero FPGA on my desk running the chip's RTL at 48 MHz. Open an issue
+with a waveform and it runs your job and answers there. [Issue #2](https://github.com/MarcosAsh/protocol-emulator/issues/2)
+sent two UART bytes at 1.846 Mbaud this way. The
+[lab page](https://marcosash.github.io/protocol-emulator/playground/lab.html) checks a job in
+your browser and fills in the issue for you, and [Run it on the board](docs/lab.md) says what
+a job is and what comes back.
+
 ## Docs
 
 The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 
-- [Getting started](docs/getting-started.md)
-- [Run it on the board](docs/lab.md)
-- [Architecture](docs/architecture.md)
-- [Datasheet](docs/datasheet.md)
+- [Getting started](docs/getting-started.md): assemble a firmware, load it over SPI, build from source
+- [Run it on the board](docs/lab.md): send a job to the bench board and check the answer
+- [Architecture](docs/architecture.md): the engines, the deadlines and the kernel
+- [Datasheet](docs/datasheet.md): the instruction set, the pins and the host's registers
 - [Compared with PIO and PRU](docs/comparison.md)
-- [Protocols](docs/protocols.md)
-- [Verification](docs/verification.md)
-- [Flexibility](docs/flexibility.md)
+- [Protocols](docs/protocols.md): the library and what each firmware does
+- [Verification](docs/verification.md): what is proved, what is not, and how we tried to break it
+- [Flexibility](docs/flexibility.md): the drawn and held-out protocols, with every result
 - [How AI was used](docs/ai-use.md)
-- [Hardware](docs/hardware.md)
+- [Hardware](docs/hardware.md): the harden, the FPGA board and the bench
