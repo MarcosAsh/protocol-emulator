@@ -91,6 +91,12 @@ let check ?period ?period_floor ~single_capture_edge ~config source : Report.t =
            ^ ", but the kernel rejects the analyser's rows\n"
            ^ Error.to_string_hum error
        }
+     | Ok _ when List.is_empty program.instructions ->
+       { verdict = "nothing to check"
+       ; detail = "the firmware has no instructions"
+       ; listing = ""
+       ; rows = ""
+       }
      | Ok timed ->
        { (accepted timed (Chip_verdict.of_timed timed)) with
          listing = report.listing

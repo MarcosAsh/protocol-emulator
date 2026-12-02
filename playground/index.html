@@ -215,13 +215,14 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     $("capture-falling").checked = !!s.falling;
     $("single-edge").checked = !!s.single;
   };
+  const verdictClass = (v) => v === "accepted" ? "accepted" : v === "nothing to check" ? "muted" : "refused";
   const run = () => {
     const period = $("period").value === "" ? null : Number($("period").value);
     const pin = Number($("capture-pin").value) || 0;
     const r = pe.check($("source").value, period, $("single-edge").checked, pin,
       $("capture-falling").checked);
     $("verdict").textContent = r.verdict;
-    $("verdict").className = r.verdict === "accepted" ? "accepted" : "refused";
+    $("verdict").className = verdictClass(r.verdict);
     $("detail").textContent = r.detail;
     $("listing").textContent = r.listing;
     $("rows").textContent = r.rows;
@@ -396,7 +397,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       note.className = "muted";
       note.textContent = what;
       first.append(button, note);
-      tr.append(first, cell(c.verdict, c.verdict === "accepted" ? "accepted" : "refused"), message,
+      tr.append(first, cell(c.verdict, verdictClass(c.verdict)), message,
         cell(m.error || m.summary));
       return tr;
     }));
