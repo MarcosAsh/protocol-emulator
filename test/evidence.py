@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
 from functools import cache
 from pathlib import Path
@@ -192,9 +193,16 @@ def chip(out):
     and where they came from."""
     run_id = cited_gds_run()
     names = ["tt_submission", "gds_render"]
-    got = subprocess.run(["gh", "run", "download", run_id, "-R", REPO, "-D", str(out),
-                          *(arg for n in names for arg in ["-n", n])],
-                         capture_output=True, text=True)
+    # GitHub's artifact store answers 503 for minutes at a time
+    for wait in [0, 60, 120, 240]:
+        time.sleep(wait)
+        for n in names:
+            shutil.rmtree(out / n, ignore_errors=True)
+        got = subprocess.run(["gh", "run", "download", run_id, "-R", REPO, "-D", str(out),
+                              *(arg for n in names for arg in ["-n", n])],
+                             capture_output=True, text=True)
+        if got.returncode == 0 or "HTTP 5" not in got.stderr:
+            break
     source = "run"
     if got.returncode != 0:
         if (found := kept("gds", run_id)) is None:
