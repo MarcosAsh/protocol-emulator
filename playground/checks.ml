@@ -47,7 +47,18 @@ let check ?period ?period_floor ~single_capture_edge ~config source : Report.t =
     }
   in
   match Asm.assemble source with
-  | Error e -> refused "assembler" e
+  | Error e ->
+    (match
+       Timed_program.check ?period ?period_floor ~single_capture_edge ~config source
+     with
+     | Error { faults = _ :: _ as faults; verdict = _; error = _ } ->
+       { (refused "assembler" e) with
+         detail =
+           List.map faults ~f:(fun (fault : Timed_program.Fault.t) ->
+             [%string "line %{fault.line#Int}: %{fault.reason}"])
+           |> String.concat ~sep:"\n"
+       }
+     | Error _ | Ok _ -> refused "assembler" e)
   | Ok program ->
     let rows =
       Analyser.analyse
