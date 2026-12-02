@@ -16,6 +16,8 @@ templates_path = ["_templates"]
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_title = "protocol-emulator"
+html_logo = "cat.svg"
+html_favicon = "cat.svg"
 html_theme_options = {
     "show_toc_level": 2,
     "repository_url": "https://github.com/MarcosAsh/protocol-emulator",
