@@ -65,7 +65,6 @@ module Firmware : sig
   [@@deriving sexp_of]
 
   val max_source : int
-  val max_tx : int
 
   (** The config keys a job may set, with [Program_config]'s fields they set. *)
   val config_fields : (string * (Program_config.t -> int -> Program_config.t)) list
@@ -107,7 +106,6 @@ module Pads : sig
   val safety : int -> (string, string) Result.t
 
   val all : int list
-  val drivable : int list
 end
 
 module Lane : sig

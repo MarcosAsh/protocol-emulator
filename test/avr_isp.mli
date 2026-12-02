@@ -24,10 +24,6 @@ val firmware : Timed_program.t
 (** The host's two words for an instruction of 4 [bytes]. *)
 val instruction : int list -> int list
 
-val programming_enable : int list
-val read_signature : int -> int list
-val read_fuse : int list
-
 (** The bench's and scenario's: programming enable, the three signature bytes, the low
     fuse. *)
 val instructions : int list list

@@ -75,7 +75,7 @@ class Soak:
             self.write("%7d s %s" % (self.elapsed_s(), line))
 
     def setup(self, host):
-        _, _, self.track, self.edge_rows = sc.begin(host, log=lambda _: None)
+        _, _, self.track, _ = sc.begin(host, log=lambda _: None)
 
     def quiet(self, host, first):
         """Do BATCH restarts of seven frames each. A restart that ends in an alarm, or with

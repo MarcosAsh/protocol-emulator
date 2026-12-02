@@ -611,7 +611,6 @@ module Pads = struct
   ;;
 
   let all = List.range Isa.first_output_pin Isa.num_pins
-  let drivable = List.filter all ~f:(fun pin -> Result.is_ok (safety pin))
 end
 
 module Lane = struct
