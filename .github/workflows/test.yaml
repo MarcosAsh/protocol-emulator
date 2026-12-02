@@ -118,3 +118,13 @@ jobs:
           make replay
           make carrier_check
           python3 test_swd_probe.py
+
+      - name: upload waveform and replay results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: replay-results
+          path: |
+            test/tb.fst
+            test/results_replay.xml
+            test/results_carrier_check.xml
