@@ -159,6 +159,10 @@ The most recent one was in November. My mutation runs gave each mutant 2,700 sec
 
 The checker also found a bug that was not mine. Raspberry Pi's example I2C program for PIO holds a START for 3.125\,\textmu{}s where I2C needs 4.0. I captured 1,356 starts on my bench and every one was short, while the RP2040's own I2C block held about 4.4\,\textmu{}s. I filed it upstream as pico-examples \#796. That run is the one FAIL in my board witnesses, and I kept it there on purpose.
 
+Two more were in Hardcaml's verification library. The solver wrapper in \texttt{hardcaml\_verify} trusted whatever the solver printed. An UNSAT was one line of output, and a SAT model was never checked against the clauses. Its CNF for a vector also asserted only one of the vector's bits, so a satisfiable answer about a vector could be wrong. I filed both on 2 October as hardcaml\_verify \#1 and \#2, and Jane Street closed both on 29 October with a fix on their side. My tests rely on neither. They check every model against the clauses, pass every UNSAT through cake\_lpr and only ask one-bit questions.
+
+The last was in how Hardcaml names signals. A \texttt{let\%hw} inside a \texttt{List.mapi} over the two engines named engine 0's register \texttt{certified\_1} and engine 1's \texttt{certified}. A proof that found the registers by name checked the wrong engine and failed on a property that was true by construction. \texttt{let\%hw\_list} names them in order.
+
 \section*{Can it run protocols I didn't design it for?}
 
 This is the part of the brief I cared most about, so I set myself a test. The chip's Verilog last changed on 2026-10-30. Everything in this section was written after that or ran on RTL that did not change for it.
