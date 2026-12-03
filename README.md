@@ -88,6 +88,7 @@ a job is and what comes back.
 
 The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 
+- [Write-up](docs/writeup/writeup.pdf): the whole entry in ten pages, its LaTeX beside it
 - [Getting started](docs/getting-started.md): assemble a firmware, load it over SPI, build from source
 - [Run it on the board](docs/lab.md): send a job to the bench board and check the answer
 - [Architecture](docs/architecture.md): the engines, the deadlines and the kernel
