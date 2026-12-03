@@ -115,6 +115,10 @@ board. To see the UART transmitter above: assemble it with
 `push` 417 and then two bytes. The frames appear on `uo[1]` (`OUT0`) at 115200 baud.
 Without the certify step the chip refuses the start and the core stays halted.
 
+Tiny Tapeout powers a design down when another is selected, so the chip loses its program,
+configuration and certificate. After it is selected again, reset it and repeat `configure`,
+`load` and `certify` before a start.
+
 `test/test.py` is the same sequence under cocotb against the Verilog, and the OCaml
 tests under `test/` run UART, SPI and I2C masters and slaves, a low speed USB keyboard
 and mouse, WS2812, 1-Wire, PS/2 and 10BASE-T transmit firmware against protocol models
@@ -125,4 +129,7 @@ and against the hardware.
 None for the UART demo beyond a USB serial adapter on `OUT0`. The other firmware needs its
 peer part and what its bus asks for: pull-ups for I2C, 1-Wire and SWD, a transceiver for
 CAN, a 5 V buffer for an LED stick, and a 1.5 k pull-up for USB. 10BASE-T needs magnetics to send
-and a line receiver with squelch to receive.
+and a line receiver with squelch to receive. 10BASE-T also asks for a transmit clock within
+100 ppm. The demo board's clock is as accurate as its crystal, and Tiny Tapeout measured one
+board at +92 ppm, so drive the clock pin from an oscillator to meet it. On the demo board
+use 40 MHz, a third of the RP2350's 120 MHz.
