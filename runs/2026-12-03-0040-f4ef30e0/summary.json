@@ -1,0 +1,14 @@
+{
+ "commit": "f4ef30e08420c91008bebe54822b69daf3bae119",
+ "reason": "tt_ci",
+ "started": 1796258443.9220526,
+ "rev": "v1.3",
+ "dir": "2026-12-03-0040-f4ef30e0",
+ "commit_time": 1796232843,
+ "build_seconds": 1200.0016862609773,
+ "build_ok": false,
+ "seed": null,
+ "fmax_mhz": 40.41,
+ "seconds": 1200.172466993332,
+ "ok": false
+}
