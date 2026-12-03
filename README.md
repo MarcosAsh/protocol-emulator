@@ -67,7 +67,7 @@ don't flatter us included.
 | Hardened | 48,469 standard cells at 65.9% utilisation, setup slack +2.640 ns at the slow corner, hold slack +0.067 ns, precheck clean | gds run [46133827795](https://github.com/MarcosAsh/protocol-emulator/actions/runs/46133827795) |
 | Firmware | 72 library firmwares the kernel accepts | `test/test_kernel.ml` |
 | Proved | a program the kernel accepts never misses a deadline on each core's RTL, under the assumptions in [Verification](docs/verification.md#what-is-not-proved) | `formal/phase_table.sby`, `formal/phase_table_affine.sby` |
-| Board | the 8 x 4 RTL on an Icepi Zero (ECP5 FPGA): all 21 bench demos PASS, self-timing and USB keyboard included, witnesses recorded 2026-11-03, and 42 witnesses in all by 2026-11-18: 34 PASS, 6 learning runs that CI checks against the lines sigrok must decode, LIN in part, as nothing on the bench answers its header, and `start_hold_pio` a FAIL, as pico-examples' pio_i2c holds START 3.1 us where I2C needs 4.0. No silicon yet | `test/board/` |
+| Board | the 8 x 4 RTL on an Icepi Zero (ECP5 FPGA), 42 recorded runs: 34 PASS, 6 learning runs, LIN in part and one FAIL, which is pico-examples' pio_i2c holding START too short. Each is listed under [On the board](docs/verification.md#on-the-board). No silicon yet | `test/board/` |
 
 
 ## Try it
