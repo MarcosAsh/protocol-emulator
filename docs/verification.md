@@ -153,8 +153,8 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
 - the gate-level netlist with the router's delays at the slow, typical and fast corners
   (the `gl_sdf` job, 54 runs, all green in gds run 46133827795)
 - that no one-field variant of the library the kernel accepts misses a deadline in a run:
-  41,727 accepted and none late (`test/split/split.ml`, the `split` job, run
-  40663800189, 2026-10-28)
+  62,195 accepted and none late (`test/split/split.ml`, the `split` jobs, run
+  47144989737, 2026-12-03)
 - the edge stamps, and the line code tables but for USB's bit stuffing of streams up to 96
   bits (`formal/line_stuff.sby`, bounded). No sigrok decoder reads USB full speed, so the
   USB receiver's traces are checked against our model only
