@@ -85,7 +85,7 @@ Instructions are 16 bits. If you have written PIO you will recognise most of it.
 \end{tabularx}
 \end{center}
 
-The rule that makes the whole thing work is that timing is fixed by the word alone. Every instruction but a jump takes one cycle plus its delay, and a wait adds its stall. A jump takes two cycles whether or not it is taken. That rule is a proved lemma (\texttt{formal/issue\_timing.sby}), and it is what lets the kernel count cycles from the program text. The full encoding and the host's registers are in \texttt{docs/info.md}.
+The rule that makes the whole thing work is that timing is fixed by the word and the engine's configuration. Every instruction but a jump takes one cycle plus its delay, and a wait adds its stall. A jump takes two cycles whether or not it is taken. That rule is a proved lemma (\texttt{formal/issue\_timing.sby}), and it is what lets the kernel count cycles from the program text. The full encoding and the host's registers are in \texttt{docs/info.md}.
 
 \section*{The tools}
 
@@ -116,11 +116,11 @@ A program the kernel accepts never misses a deadline & induction on the RTL, plu
 The chip starts an engine only after an accepted walk of its program & induction on the RTL (\texttt{gate}, \texttt{certify}, \texttt{complete}) & proved for all time \\
 A faulted engine drives no pin and stays halted until cleared & induction on the RTL (\texttt{fail\_safe}) & proved for all time \\
 With a spacing in the certificate, each counted edge of a watched pin pair is spaced & induction on the RTL (\texttt{phase\_spacing}, 11 jobs) & proved for all time, for firmware without Manchester or a line code \\
-Two engines that share no pad behave as each would alone & induction on the RTL (\texttt{isolation}) & proved for all time \\
+Two engines that share no pad, word or data region behave as each would alone (the conditions are in \texttt{docs/verification.md}) & induction on the RTL (\texttt{isolation}) & proved for all time \\
 Each library firmware's certificate holds & induction, 78 certificates & proved for all time \\
 The hardened netlist equals the RTL & equivalence from all flops zero, and again from any state once reset & proved for all time \\
 The FPGA netlists equal the RTL & equivalence at 48 and 40 MHz & proved for all time \\
-The USB and 10BASE-T receivers write a frame as it was sent & induction on the RTL & proved for all time \\
+The USB receiver writes a packet of up to 8 data bytes as it was sent, and the 10BASE-T receiver a frame of any length & induction on the RTL & proved for all time \\
 The RTL runs the protocols & cocotb and recorded pin traces & 81 pass on RTL, 73 at gate level, 174 at gate level with the router's delays \\
 The tests notice a broken core & mutation testing & 126 of 128 valid mutants killed, the other 2 are equivalent \\
 It works on a board & Icepi Zero running the RTL, captured by two logic analysers & 34 pass, LIN in part, 6 learning runs, and 1 fail that belongs to the Pico's PIO (below) \\
@@ -136,7 +136,7 @@ It rests on four assumptions:
 
 \begin{itemize}
 \item Every run-time write to \texttt{p}, other than a \texttt{set}, carries the period the check was given.
-\item A receiver's capture pin makes one edge between arming and release.
+\item A receiver's capture pin starts at the other level and makes at most one edge between arming and release.
 \item The core runs the words and configuration that were checked.
 \item The configuration is fixed from power-on.
 \end{itemize}
@@ -165,7 +165,7 @@ The last was in how Hardcaml names signals. A \texttt{let\%hw} inside a \texttt{
 
 \section*{Can it run protocols I didn't design it for?}
 
-This is the part of the brief I cared most about, so I set myself a test. The chip's Verilog last changed on 2026-10-30. Everything in this section was written after that or ran on RTL that did not change for it.
+This is the part of the brief I cared most about, so I set myself a test. None of the 14 protocols below needed a change to the chip, and the board runs all used one frozen bitstream (sha256 012dc5e1b0769f12).
 
 Six protocols were drawn at random. A public randomness beacon (drand round 33346612) picked six of sigrok's decoders. I pinned each spec by URL and hash before any run. An agent wrote the firmware blind from the spec, and two readers pulled the timing limits out of the spec separately, with me ruling where they disagreed. Each took 24 to 50 minutes. All six are certified and all six pass on the board: Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio.
 

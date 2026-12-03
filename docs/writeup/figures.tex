@@ -40,7 +40,8 @@
   \draw[arr, draw=bad] (walk) -- (r2);
 \end{tikzpicture}
 \caption{The path from firmware to pins. The kernel on the host and the load checker on the
-chip apply the same conditions, so a program the host never checked still cannot start.}
+chip both check the certificate, so a program the host never checked still cannot start. The
+chip's check is the stricter one.}
 \label{fig:chain}
 \end{figure}}
 
@@ -59,7 +60,7 @@ chip apply the same conditions, so a program the host never checked still cannot
   \draw[ink!22] (80, -31) -- (80, -3);
   \draw[ink!22] (80, 2) -- (80, 31);
   % the two captured messages
-  \node[lab, anchor=south west, inner sep=1pt, fill=white] at (0.3, 27.4) {host port quiet};
+  \node[lab, anchor=south west, inner sep=1pt, fill=white] at (0.3, 27.4) {host port near idle, 38 SPI frames};
   \begin{scope}[yshift=19mm, y=7mm]
     \draw[ok, semithick, line join=round] \tracequiet;
   \end{scope}
@@ -89,10 +90,10 @@ chip apply the same conditions, so a program the host never checked still cannot
   \node[lab, below] at (40, -36) {ms after the first start bit};
 \end{tikzpicture}
 \caption{A capture from the FPGA board, taken at 2\,MS/s, of the chip sending
-\texttt{Jane St!} at 9600 baud. The top trace is the wire while the host port is quiet. For the
-second, the host floods the port with 200 SPI frames. The plot under them puts each of the 88
+\texttt{Jane St!} at 9600 baud. The top trace is the wire with 38 SPI frames on the host port. For
+the second, the host floods the port with 200. The plot under them puts each of the 88
 edges that follow a start bit against its deadline, which the program counts in periods of 5,000
-cycles from the start bit of that byte. Dots are the quiet run and rings are the flooded one. The
+cycles from the start bit of that byte. Dots are the first run and rings are the flooded one. The
 shaded band is one analyser sample either way, 0.5\,\textmu{}s, and every edge is inside it.}
 \label{fig:timing}
 \end{figure}}
@@ -125,7 +126,7 @@ shaded band is one analyser sample either way, 0.5\,\textmu{}s, and every edge i
   \draw[arr] (pins.south) |- (rx.east);
   \draw[arr] (rx.north -| 77,0) |- ([yshift=-3mm]dm.east);
   \draw[arr, draw=ok] (27,5) -- (27,30) -| (e0.north);
-  \node[lab, text=ok] at (64,32.5) {a start reaches an engine only once its walk is accepted};
+  \node[lab, text=ok] at (64,32.5) {a start reaches an engine only once its walk is accepted (drawn for engine 0)};
 \end{tikzpicture}
 \caption{The chip. One load checker serves both engines, and the engines read the shared
 data memory on alternate cycles.}
