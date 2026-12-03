@@ -1,0 +1,200 @@
+% Figures for writeup.tex. Colours: ok = accepted path, bad = refused path.
+\definecolor{ok}{HTML}{1B7F5A}
+\definecolor{bad}{HTML}{B3261E}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{soft}{HTML}{EEF2F6}
+\definecolor{host}{HTML}{E8F0FB}
+\definecolor{chip}{HTML}{FFF4DC}
+\definecolor{hollow}{HTML}{C9CED4}
+
+\tikzset{
+  box/.style={draw=ink, rounded corners=2pt, fill=soft, align=center,
+              font=\small, inner sep=4pt, minimum height=8mm},
+  arr/.style={-{Stealth[length=2mm]}, draw=ink, semithick},
+  lab/.style={font=\scriptsize, text=ink},
+}
+
+% From firmware to pins: who checks what, and where a program is turned away.
+\newcommand{\figchain}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[box, minimum width=20mm] (asm)  at (0,0)   {firmware\\\texttt{.asm}};
+  \node[box, minimum width=24mm] (ana)  at (30,0)  {analyser\\proposes rows};
+  \node[box, minimum width=22mm] (ker)  at (62,0)  {kernel\\checks rows};
+  \node[box, minimum width=26mm, fill=chip] (walk) at (101,0) {load checker\\walks the program};
+  \node[box, minimum width=16mm, fill=chip] (eng)  at (131,0) {engine\\starts};
+  \node[lab, text=bad] (r1) at (62,-13)  {refused, with the late line};
+  \node[lab, text=bad] (r2) at (101,-13) {start refused};
+  \begin{scope}[on background layer]
+    \fill[host, rounded corners=3pt] (-13,-17) rectangle (79,8);
+    \fill[chip!45, rounded corners=3pt] (84,-17) rectangle (142,8);
+  \end{scope}
+  \node[lab] at (33,11) {on the host};
+  \node[lab] at (113,11) {on the chip};
+  \draw[arr] (asm) -- (ana);
+  \draw[arr] (ana) -- (ker);
+  \draw[arr, draw=ok] (ker) -- node[lab, above, text=ok] {SPI} (walk);
+  \draw[arr, draw=ok] (walk) -- (eng);
+  \draw[arr, draw=bad] (ker) -- (r1);
+  \draw[arr, draw=bad] (walk) -- (r2);
+\end{tikzpicture}
+\caption{The path from firmware to pins. The kernel on the host and the load checker on the
+chip apply the same conditions, so a program the host never checked still cannot start.}
+\label{fig:chain}
+\end{figure}}
+
+% The self_timing board capture against the program's deadlines. Data in trace.tex.
+\input{trace}
+\newcommand{\figtiming}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1.8mm, y=1mm]
+  % byte boundaries and the bytes sent
+  \foreach \i/\c in {0/J, 1/a, 2/n, 3/e, 4/{\textvisiblespace}, 5/S, 6/t, 7/!} {
+    \draw[ink!22] (10*\i, -31) -- (10*\i, -3);
+    \draw[ink!22] (10*\i, 2) -- (10*\i, 31);
+    \node[lab, font=\scriptsize\ttfamily] at (10*\i+5, 33) {\c};
+  }
+  \draw[ink!22] (80, -31) -- (80, -3);
+  \draw[ink!22] (80, 2) -- (80, 31);
+  % the two captured messages
+  \node[lab, anchor=south west, inner sep=1pt, fill=white] at (0.3, 27.4) {host port quiet};
+  \begin{scope}[yshift=19mm, y=7mm]
+    \draw[ok, semithick, line join=round] \tracequiet;
+  \end{scope}
+  \node[lab, anchor=south west, inner sep=1pt, fill=white] at (0.3, 12.4) {host port flooded with 200 SPI frames};
+  \begin{scope}[yshift=4mm, y=7mm]
+    \draw[ink, semithick, line join=round] \traceflood;
+  \end{scope}
+  % each edge against its deadline
+  \begin{scope}[yshift=-17mm, y=20mm]
+    \fill[soft] (0,-0.5) rectangle (80,0.5);
+    \draw[ink!45] (0,0) -- (80,0);
+    \draw[ink!45] (0,-0.5) -- (0,0.5);
+    \foreach \v in {-0.5, 0, 0.5} {
+      \draw[ink!45] (0,\v) -- (-0.6,\v);
+      \node[lab, anchor=east] at (-0.7,\v) {\v};
+    }
+    \node[lab, rotate=90] at (-6.2, 0) {\textmu{}s from deadline};
+    \foreach \k/\v in \dotsflood { \draw[ink, line width=0.35pt] (\k,\v) circle[radius=0.75mm]; }
+    \foreach \k/\v in \dotsquiet { \fill[ok] (\k,\v) circle[radius=0.4mm]; }
+  \end{scope}
+  % time axis, in milliseconds after the first start bit
+  \draw[ink!45] (0,-31) -- (80,-31);
+  \foreach \t in {0, 2, 4, 6, 8} {
+    \draw[ink!45] (\t*9.598, -31) -- (\t*9.598, -32.2);
+    \node[lab, below] at (\t*9.598, -32.2) {\t};
+  }
+  \node[lab, below] at (40, -36) {ms after the first start bit};
+\end{tikzpicture}
+\caption{A capture from the FPGA board, taken at 2\,MS/s, of the chip sending
+\texttt{Jane St!} at 9600 baud. The top trace is the wire while the host port is quiet. For the
+second, the host floods the port with 200 SPI frames. The plot under them puts each of the 88
+edges that follow a start bit against its deadline, which the program counts in periods of 5,000
+cycles from the start bit of that byte. Dots are the quiet run and rings are the flooded one. The
+shaded band is one analyser sample either way, 0.5\,\textmu{}s, and every edge is inside it.}
+\label{fig:timing}
+\end{figure}}
+
+% Block diagram of the chip.
+\newcommand{\figblock}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm, db/.style={arr, {Stealth[length=2mm]}-{Stealth[length=2mm]}}]
+  \node[box, minimum width=15mm, minimum height=44mm] (host) at (0,0) {host\\port\\[3pt]\scriptsize SPI\\[-1pt]\scriptsize 4 pins};
+  \node[box, minimum width=17mm] (lc) at (27,0) {load\\checker};
+  \node[box, fill=chip, minimum width=26mm] (p0) at (60,17)  {program 0\\[-1pt]\scriptsize SRAM $512\times16$};
+  \node[box, fill=chip, minimum width=26mm] (dm) at (60,0)   {data\\[-1pt]\scriptsize SRAM $512\times16$};
+  \node[box, fill=chip, minimum width=26mm] (p1) at (60,-17) {program 1\\[-1pt]\scriptsize SRAM $512\times16$};
+  \node[box, minimum width=28mm] (e0) at (101,17)  {engine 0\\[-1pt]\scriptsize 16-bit, \texttt{t}, \texttt{p}, \texttt{now}};
+  \node[box, minimum width=28mm] (e1) at (101,-17) {engine 1\\[-1pt]\scriptsize 16-bit, \texttt{t}, \texttt{p}, \texttt{now}};
+  \node[box, minimum width=15mm, minimum height=44mm] (pins) at (136,0) {pins\\[3pt]\scriptsize 5 in\\[-1pt]\scriptsize 7 out\\[-1pt]\scriptsize 8 bidir};
+  \node[box, minimum width=44mm] (rx) at (101,-36) {USB full speed and 10BASE-T receivers};
+  \draw[arr] (host) -- (lc);
+  \draw[arr] (lc) -- (dm);
+  \draw[arr] (lc.north) |- (p0.west);
+  \draw[arr] (lc.south) |- (p1.west);
+  \draw[arr] (p0) -- (e0);
+  \draw[arr] (p1) -- (e1);
+  \draw[db] (dm.east) -- (80,0) |- ([yshift=-2.5mm]e0.west);
+  \draw[db] (80,0) |- ([yshift=2.5mm]e1.west);
+  \draw[db] (e0) -- node[lab, right] {8 wires} (e1);
+  \draw[db] (e0.east) -- (e0.east -| pins.west);
+  \draw[db] (e1.east) -- (e1.east -| pins.west);
+  \draw[arr] (pins.south) |- (rx.east);
+  \draw[arr] (rx.north -| 77,0) |- ([yshift=-3mm]dm.east);
+  \draw[arr, draw=ok] (27,5) -- (27,30) -| (e0.north);
+  \node[lab, text=ok] at (64,32.5) {a start reaches an engine only once its walk is accepted};
+\end{tikzpicture}
+\caption{The chip. One load checker serves both engines, and the engines read the shared
+data memory on alternate cycles.}
+\label{fig:block}
+\end{figure}}
+
+% How the deadline theorem is put together.
+\newcommand{\figproof}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[box, fill=host, text width=50mm] (sat) at (-34,0) {\textbf{OCaml side}\\an accepted table is closed
+        under the kernel's step\\[2pt]\scriptsize SAT, each UNSAT checked by cake\_lpr};
+  \node[box, fill=chip, text width=50mm] (ind) at (34,0) {\textbf{RTL side}\\the core moves between rows as
+        the step says, and a wait entered in time never faults\\[2pt]\scriptsize SymbiYosys, induction};
+  \node[box, fill=ok!15, draw=ok, text width=114mm] (thm) at (0,-27)
+        {a program the kernel accepts never misses a deadline on the core's RTL};
+  \node[box, text width=34mm] (gate) at (-44,-52) {the chip starts only what its own walk accepted};
+  \node[box, text width=34mm] (neq)  at (0,-52)   {the hardened netlist equals the RTL};
+  \node[box, text width=34mm] (sram) at (44,-52)  {the proofs' memory equals IHP's SRAM model};
+  \draw[arr] (sat.south) -- (sat.south |- thm.north);
+  \draw[arr] (ind.south) -- (ind.south |- thm.north);
+  \draw[arr] (gate.north) -- (gate.north |- thm.south);
+  \draw[arr] (neq) -- (thm);
+  \draw[arr] (sram.north) -- (sram.north |- thm.south);
+  \node[lab] at (0,-63) {the proofs that tie the theorem to the chip that gets built};
+\end{tikzpicture}
+\caption{The deadline theorem and what holds it to the hardware. Every box is a proof that
+runs in CI, and each has weakened copies that must fail.}
+\label{fig:proof}
+\end{figure}}
+
+% The 14 blind protocols.
+\newcommand{\figflex}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=8.0mm, y=5mm]
+  \foreach \i/\name/\lim/\board in {
+      0/Microwire/ok/ok, 1/XY2-100/ok/ok, 2/Caliper/ok/ok, 3/LFAST/hollow/ok,
+      4/RC-6/hollow/ok, 5/TDM audio/hollow/ok,
+      6.6/SWD/ok/ok, 7.6/LIN/ok/part, 8.6/DMX512/ok/ok, 9.6/DALI/ok/ok,
+      10.6/NEC IR/hollow/ok, 11.6/Wiegand/hollow/ok, 12.6/S\slash PDIF/ok/ok, 13.6/USB PD/ok/ok} {
+    \node[lab, rotate=50, anchor=west] at (\i+0.35, 3.2) {\name};
+    \fill[ok] (\i+0.08, 2) rectangle (\i+0.92, 2.9);
+    \ifthenelse{\equal{\lim}{ok}}
+      {\fill[ok] (\i+0.08, 1) rectangle (\i+0.92, 1.9);}
+      {\fill[hollow] (\i+0.08, 1) rectangle (\i+0.92, 1.9);}
+    \ifthenelse{\equal{\board}{ok}}
+      {\fill[ok] (\i+0.08, 0) rectangle (\i+0.92, 0.9);}
+      {\fill[ok!35] (\i+0.08, 0) rectangle (\i+0.92, 0.9);}
+  }
+  \node[lab, anchor=east] at (-0.1, 2.45) {certified};
+  \node[lab, anchor=east] at (-0.1, 1.45) {spec gives binding limits};
+  \node[lab, anchor=east] at (-0.1, 0.45) {passes on the board};
+  \draw[ink!60] (0,-0.5) -- node[lab, below] {drawn by the beacon} (6,-0.5);
+  \draw[ink!60] (6.6,-0.5) -- node[lab, below] {held out, sealed by hash} (14.6,-0.5);
+  \fill[ok] (2.2,-2.6) rectangle (2.8,-2.1); \node[lab, anchor=west] at (2.9,-2.35) {yes};
+  \fill[hollow] (4.6,-2.6) rectangle (5.2,-2.1); \node[lab, anchor=west] at (5.3,-2.35) {no, the certificate is hollow};
+  \fill[ok!35] (10.2,-2.6) rectangle (10.8,-2.1); \node[lab, anchor=west] at (10.9,-2.35) {in part};
+\end{tikzpicture}
+\caption{The 14 protocols I did not choose. All are certified, 9 against limits that bind, and
+13 pass on the board with LIN passing in part.}
+\label{fig:flex}
+\end{figure}}
+
+\newcommand{\figdie}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../die.png}
+\caption{The hardened die from gds run 46133827795, each cell coloured by its RTL module.}
+\label{fig:die}
+\end{figure}}
