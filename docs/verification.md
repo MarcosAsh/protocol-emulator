@@ -140,6 +140,10 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
 - The chip's certificate rows carry no spacing and no slope, so it refuses firmware that
   needs either, even where the host's kernel would accept it.
 - The theorem says nothing of the underflow and overflow a slow host can cause.
+- The theorem times edges at the core's pins, in cycles. Tiny Tapeout estimates about 10 ns
+  there and back through its mux and the pads, and a few ns of jitter on outputs. Neither
+  is in the theorem, and neither is measured, as no CMOS5L silicon is back yet. A cycle at
+  48 MHz is 20.83 ns, and the host's SCK is at most 6 MHz.
 
 ### Tested, not proved
 
