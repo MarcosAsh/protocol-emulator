@@ -7,6 +7,10 @@ jobs:
   split:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -52,16 +56,9 @@ jobs:
           [ "${{ steps.sat_tools.outputs.cache-hit }}" = true ] || make -C formal sat_tools
           echo "$PWD/formal/sat_tools/bin" >> "$GITHUB_PATH"
 
-      # every one-field variant of the library, except receivers
+      # every one-field variant of the library, except receivers, an eighth to a job
       - name: Split the kernel's verdicts
-        run: opam exec -- dune exec -- test/split/split.exe | tee split.log
-
-      - name: Summary
-        if: always()
-        run: |
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cat split.log >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+        run: opam exec -- dune exec -- test/split/split.exe -shard ${{ matrix.shard }}/8 | tee split.log
 
       # if a run misses where the kernel accepts, or SAT finds a table the kernel
       # refuses, one of the two has a bug
@@ -69,3 +66,44 @@ jobs:
         run: |
           grep -q '((verdict Accepted_but_missed) (count 0))' split.log
           grep -q '((verdict Witness_refused) (count 0))' split.log
+
+      # total is skipped when a shard fails
+      - name: Summary
+        if: failure()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat split.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the verdicts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: split-${{ matrix.shard }}
+          path: split.log
+          overwrite: true
+
+  total:
+    needs: split
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the verdicts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: split-*
+
+      # the counts summed over the shards, then every variant a shard listed. The results
+      # page reads the counts from this job's log (test/results.py)
+      - name: Summary
+        run: |
+          [ "$(ls split-*/split.log | wc -l)" = 8 ]
+          cat split-*/split.log | awk '
+            /^\(\(verdict [A-Za-z_]+\) \(count [0-9]+\)\)$/ {
+              gsub(/[()]/, ""); if (!($2 in sum)) order[n++] = $2; sum[$2] += $4; next }
+            { rest[m++] = $0 }
+            END {
+              for (i = 0; i < n; i++) printf "((verdict %s) (count %d))\n", order[i], sum[order[i]]
+              for (i = 0; i < m; i++) print rest[i] }' | tee total.log
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat total.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

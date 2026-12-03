@@ -513,7 +513,7 @@ CLAIMS = [
               "UNSAT that cake_lpr verifies", "ocaml", matrix("witness"), "witness_proof",
               witness),
         Claim("Across one-field variants of the library, no firmware the kernel accepts "
-              "misses a deadline in a run", "reject split", exactly("split"), "split.exe",
+              "misses a deadline in a run", "reject split", exactly("total"), "split.exe",
               split, status="tested"),
     ]),
     ("The chip's own check", [
