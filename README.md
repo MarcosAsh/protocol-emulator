@@ -98,3 +98,11 @@ The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 - [Flexibility](docs/flexibility.md): the drawn and held-out protocols, with every result
 - [How AI was used](docs/ai-use.md)
 - [Hardware](docs/hardware.md): the harden, the FPGA board and the bench
+
+## Contributing
+
+Bug reports and pull requests are welcome. [Getting started](docs/getting-started.md) has the
+build. CI runs `dune build @fmt`, `dune build @runtest` and `ruff check python/ demo/ test/`,
+so run them before you open a pull request. Every OCaml module has an `.mli`. A change to the
+chip's Verilog starts a harden that takes hours, so say in the pull request if yours needs
+one.
