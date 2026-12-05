@@ -6,8 +6,10 @@ bench measures it there. What passed on the board is on
 
 ## Harden
 
-To harden, clone TinyTapeout/tt-support-tools, branch `ihp-sg13cmos5l`, into `tt/`, then
-`tt/tt_tool.py --create-user-config --ihp` and `--harden --ihp`. Gds run 47405296904, on
+To harden, clone TinyTapeout/tt-support-tools, branch `main`, into `tt/`, install the
+LibreLane that `tt-gds-action@ttihp27a` installs (3.1.0.dev8 for the run below), then
+`tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l` and
+`--harden --pdk ihp-sg13cmos5l`. Gds run 47405296904, on
 this Verilog, signs off with setup slack +2.232 ns at the slow corner, at 66.6%
 utilisation. That slack is against the harden's 20 ns clock, and the chip runs at 48 MHz,
 a 20.83 ns period. The picture is this harden's die by RTL module, drawn by `demo/die.py` from its
