@@ -15,6 +15,12 @@ a 20.83 ns period. The picture is this harden's die by RTL module, drawn by `dem
 the nearest flop it feeds, which gets 96.3% of gates right on the RTL synthesised a module at
 a time (`--check`).
 
+The three SRAM macros take power from Metal4 stripes that the flow's ExtendPowerStripes step
+(`odb_sram_stripes.py`) moves onto their power columns, as Tiny Tapeout's SRAM example does.
+The macro's LEF differs from IHP's in one way: its Metal4 obstruction is open under each
+stripe, and the power pins are where IHP put them. In that run LVS matches, and the IR-drop
+report finds every VPWR and VGND shape connected.
+
 ![the hardened die, each cell coloured by its RTL module](die.png)
 
 The [live die](https://marcosash.github.io/protocol-emulator/die/) lights the cells and
