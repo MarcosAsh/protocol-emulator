@@ -122,6 +122,7 @@ let%expect_test "the capture pin breaks the single edge" =
     [ "falls and stays low", [ 10, 1000 ]
     ; "low at the arm", [ 0, 1000 ]
     ; "falls and rises before the wait", [ 10, 12 ]
+    ; "falls and rises with the wait decoded", [ 25, 27 ]
     ; "falls after the wait issues", [ 50, 1000 ]
     ; "falls twice, low by the wait", [ 10, 12; 20, 1000 ]
     ]
@@ -139,6 +140,9 @@ let%expect_test "the capture pin breaks the single edge" =
     falls and rises before the wait
     ("lockstep held" (cycles 120))
     (assumption_at (12))
+    falls and rises with the wait decoded
+    ("lockstep held" (cycles 120))
+    (assumption_at (27))
     falls after the wait issues
     ("lockstep held" (cycles 120))
     (assumption_at ())

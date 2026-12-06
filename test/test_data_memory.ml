@@ -14,7 +14,7 @@ let config =
 ;;
 
 (* Runs [source] with [data] in lockstep and prints every word on the sixteen pins. *)
-let stream ?(preload = []) ~cycles source =
+let stream ?(preload = []) ?restarts ?host ~cycles source =
   let shown = ref [] in
   let react (m : Machine.t) =
     let word = (m.pin_out lsr Isa.first_bidir_pin) land 0xffff in
@@ -26,6 +26,8 @@ let stream ?(preload = []) ~cycles source =
   let m =
     Lockstep.lockstep
       ~cycles
+      ?restarts
+      ?host
       ~preload
       ~data
       ~config:(Asm.Program.configure program config)
@@ -49,6 +51,28 @@ let stream ?(preload = []) ~cycles source =
       (Asm.Program.words program |> ok_exn)
   in
   print_s [%message (issues : int) (violations : (int * int * int * int) list)]
+;;
+
+let%expect_test "a start puts the pointer back at word 0" =
+  stream
+    ~cycles:40
+    ~restarts:[ 24 ]
+    ~host:(fun n -> { Lockstep.Host.idle with stop = n = 12 })
+    {|
+.wrap_target
+    out pins, 16 [1]
+.wrap
+|};
+  [%expect
+    {|
+    ("lockstep held" (cycles 40))
+    ((shown
+      (0x1000 0x2001 0x3002 0x4003 0x5004 0x6005 0x7006 0x1000 0x2001 0x3002
+       0x4003 0x5004 0x6005 0x7006 0x8007))
+     (underflow false))
+    1 words, 0 deadline waits
+    ((issues 80) (violations ()))
+    |}]
 ;;
 
 (* An autopull every other cycle, the fastest the shared memory is ever read. *)

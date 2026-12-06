@@ -59,3 +59,6 @@ src/osr_kernel.ml ## int less than ## if joins.(to_) < widen_after ## near-equiv
 src/osr_kernel.ml ## int plus one ## joins.(to_) <- joins.(to_) + 1; ## near-equivalent: widening after 32 joins changes only a pc still moving after 32, which no firmware has, and check has the last word
 src/manchester_rx.ml ## int plus one ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## a bit wider holds the same signed counts
 src/manchester_rx.ml ## int add to subtract ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## in the chip the width is the same, and alone the count stops one cycle's samples past the timeout, which a bit fewer holds
+src/engine.ml ## int at least ## if n >= Isa.first_status_pin ## pin_out has no writable bit at the first status pin, so it stays 0 and the or gives the input
+src/decoder.ml ## less than immediate ## let in_pin_space index = uresize index ~width:(width index + 1) <:. Isa.pin_space in ## a 5-bit wait index never reaches the pin space of 32
+src/decoder.ml ## int plus one ## let in_pin_space index = uresize index ~width:(width index + 1) <:. Isa.pin_space in ## a wider zero extension compares the same

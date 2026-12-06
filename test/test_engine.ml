@@ -772,7 +772,9 @@ let%expect_test "every line table bit goes both ways" =
              i.line_write.addr <--. addr;
              i.line_write.data <--. value;
              cycle ());
+         (* a word without valid stays out *)
          i.line_write.valid := Bits.gnd;
+         i.line_write.data <--. value lxor 0xffff;
          cycle ();
          let back = List.map entries ~f:Cyclesim.Node.to_int in
          print_s
