@@ -1,0 +1,5 @@
+24LC256 at 0x50
+byte write 0x7fbf: b9 -> ba, 2 NACKs over 4 ms, read back ba
+page write 0x7fc0, 64 bytes from ba: 1 NACKs over 2 ms, read back ba c7 d4 e1 ee fb 08 15 ..., equal
+faults 0x0
+PASS
