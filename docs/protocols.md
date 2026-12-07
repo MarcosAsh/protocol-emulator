@@ -1,6 +1,6 @@
 # Protocols
 
-The library is `test/library.ml`, a protocol to a module, in the order of the certificates.
+The library is `test/library.ml`, one module per protocol, in the order of the certificates.
 These are the 72 library firmwares the kernel accepts in `test/test_kernel.ml`.
 
 | Protocol | Firmware the kernel accepts |

@@ -5,7 +5,7 @@
 No install: the [playground](https://marcosash.github.io/protocol-emulator/playground/) runs
 the kernel in your browser. Paste firmware and it accepts or refuses it, and says why.
 
-With the OxCaml switch, `5.2.0+ox`, here is the same thing on the command line.
+With the OxCaml switch, `5.2.0+ox`, here's the same thing on the command line.
 `test/uart_tx.asm` is a UART transmitter at 16 cycles a bit. Give its `out` 13 cycles of
 delay and the bit loop no longer fits in a period, so the assembler says where and exits 1.
 With 12 it passes, at slack 0.
@@ -23,9 +23,8 @@ late.asm: 3 of 3 deadline waits may be missed
 ...
 ```
 
-The host loads the words, `test/uart_tx.hex`, and the certificate the chip checks them
-against before a start, `test/uart_tx.cert.hex`, over SPI with
-`python/protocol_emulator.py`:
+Over SPI with `python/protocol_emulator.py`, the host loads the words, `test/uart_tx.hex`,
+and the certificate the chip checks them against before a start, `test/uart_tx.cert.hex`:
 
 ```python
 import demo_board
@@ -45,7 +44,7 @@ under cocotb.
 
 ## Build
 
-Needs OxCaml, Jane Street's branch of the OCaml compiler, as an opam switch, and OSS CAD
+You need OxCaml, Jane Street's branch of the OCaml compiler, as an opam switch, plus OSS CAD
 Suite and cocotb for `formal/` and `test/`. Without
 OCaml, the [latest release](https://github.com/MarcosAsh/protocol-emulator/releases/latest)
 has `generate-linux-x86_64` (Ubuntu 24.04 or newer).

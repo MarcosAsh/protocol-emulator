@@ -4,12 +4,12 @@ Open a GitHub issue with a waveform and the bench runs it. The bench is an Icepi
 (ECP5) on my desk, running the chip's RTL at 48 MHz. No silicon exists yet. A worker on the
 PC next to it picks up the issue, runs the job and answers there.
 
-A job is a WaveDrom diagram and the frames to send. It is compiled to a table for an
+A job is a WaveDrom diagram and the frames to send. It's compiled to a table for an
 interpreter the kernel certified once, so the chip runs that one certified program and your
 job only brings data words. A diagram that can't meet its timing is refused before it reaches
 the board, and the refusal names the limit.
 
-A job can also be firmware with its certificate, as `test/lab/blink_out3.job.json`. It runs
+A job can also be firmware with its certificate, like `test/lab/blink_out3.job.json`. It runs
 only if the kernel accepts the firmware and the chip's load check accepts the certificate.
 
 ## Sending a job
@@ -17,7 +17,7 @@ only if the kernel accepts the firmware and the chip's load check accepts the ce
 1. On the [lab page](https://marcosash.github.io/protocol-emulator/playground/lab.html),
    write the diagram and give the frames (a line of bits per frame, first bit sent first),
    or paste a firmware job file. Set the decode to `none` or to a sigrok decoder with its
-   options, as `uart:baudrate=115200` or `spi:clk=OUT2:mosi=OUT0`. The lab allows 17
+   options, like `uart:baudrate=115200` or `spi:clk=OUT2:mosi=OUT0`. The lab allows 17
    decoders, with uart, spi, i2c, can, ps2, dali, ir_nec and rgb_led_ws281x among them.
 2. Press Check. Your browser runs the same check as the bench and shows the certificate or
    the refusal.

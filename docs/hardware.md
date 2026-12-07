@@ -6,16 +6,16 @@ bench measures it there. What passed on the board is on
 
 ## Harden
 
-To harden, clone TinyTapeout/tt-support-tools, branch `main`, into `tt/`, install the
-LibreLane that `tt-gds-action@ttihp27a` installs (3.1.0.dev8 for the run below), then
+To harden, clone TinyTapeout/tt-support-tools, branch `main`, into `tt/`. Install the
+LibreLane that `tt-gds-action@ttihp27a` installs (3.1.0.dev8 for the run below), then run
 `tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l` and
 `--harden --pdk ihp-sg13cmos5l`. Gds run 47405296904, on
 this Verilog, signs off with setup slack +2.232 ns at the slow corner, at 66.6%
 utilisation. That slack is against the harden's 20 ns clock, and the chip runs at 48 MHz,
-a 20.83 ns period. The picture is this harden's die by RTL module, drawn by `demo/die.py` from its
-`GDS_logs` artifact. 4,289 of 4,301 flops map by RTL line and net name. Each gate goes with
-the nearest flop it feeds, which gets 96.3% of gates right on the RTL synthesised a module at
-a time (`--check`).
+a 20.83 ns period. The picture is this harden's die by RTL module. `demo/die.py` draws it
+from its `GDS_logs` artifact. 4,289 of 4,301 flops map by RTL line and net name. Each gate goes
+with the nearest flop it feeds, which gets 96.3% of gates right on the RTL synthesised a
+module at a time (`--check`).
 
 The three SRAM macros take power from Metal4 stripes that the flow's ExtendPowerStripes step
 (`odb_sram_stripes.py`) moves onto their power columns, as Tiny Tapeout's SRAM example does.
@@ -29,7 +29,7 @@ The [live die](https://marcosash.github.io/protocol-emulator/die/) lights the ce
 wires as they switch. The last green gds run on main is also in Tiny Tapeout's
 [GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fmarcosash.github.io%2Fprotocol-emulator%2Ftinytapeout.oas).
 
-If the shuttle takes only 6 x 4 designs, the fallback is the 6 x 4 chip at 3160a6c, whose GDS is kept in
+If the shuttle takes only 6 x 4 designs, the fallback is the 6 x 4 chip at 3160a6c, whose GDS is in
 release [evidence-2026-10-22](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-10-22).
 
 ## Icepi Zero
@@ -39,12 +39,12 @@ its 50 MHz oscillator through the PLL to 48 MHz, or 40 MHz for 10BASE-T, and the
 the 40-pin header. The SRAM macro is its IHP behavioural model, mapped to block RAM. 48 MHz
 is tight and placement moves with the seed, so the build takes the first of 16 seeds whose
 clock reaches 1.6 MHz over 48 MHz.
-`make -C icepi equiv` proves yosys's netlist, before nextpnr places and routes it, equal to
-the RTL (`formal/icepi_equiv`, the `icepi_equiv` job).
+`make -C icepi equiv` proves that yosys's netlist, before nextpnr places and routes it,
+equals the RTL (`formal/icepi_equiv`, the `icepi_equiv` job).
 
 ## Bench
 
-The bench has one permanent wiring, the carrier PCB's. The PCB is
+The bench has one permanent wiring, the carrier PCB's. That PCB is
 [protocol-emulator-bench](https://github.com/MarcosAsh/protocol-emulator-bench), KiCad,
 CERN-OHL-P v2. `src/bench_wiring.ml` says which logic analyser channel each chip pin
 reaches. `demo/ledger.py` runs every bench demo in turn, each from a fresh load of the

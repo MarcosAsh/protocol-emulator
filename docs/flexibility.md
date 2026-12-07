@@ -6,9 +6,9 @@ bind nothing. Of the eight held out, seven pass on the board and LIN passes in p
 
 ## Protocols drawn at random
 
-To show it handles protocols it wasn't built for, we let a public random beacon pick six
-from sigrok's decoders, pinned each one's spec before any run, and had an agent write the
-firmware blind from the spec (`demo/corpus_draw_33346612.json`, `demo/corpus_specs.tsv`,
+To show the chip handles protocols it wasn't built for, we let a public random beacon pick
+six from sigrok's decoders. We pinned each one's spec before any run and had an agent write
+the firmware blind from it (`demo/corpus_draw_33346612.json`, `demo/corpus_specs.tsv`,
 `demo/intake.sh`). Two readers pulled the timing limits out of each spec separately, and I
 ruled where they disagreed. Each run took 24 to 50 minutes.
 
@@ -21,8 +21,8 @@ ruled where they disagreed. Each run took 24 to 50 minutes.
 | RC-6 | SB-Projects page | certified, but the page gives no limits at all |
 | TDM audio | Cirrus AN301 | certified, but the note gives no timing limits, so nothing binds |
 
-So three real certificates and three that are hollow because the spec is. TDM was listed
-here as a failure at first, and is now certified with no limits, like RC-6. Every result stays
+That's three real certificates and three that are hollow because the spec is. TDM was first
+listed here as a failure and is now certified with no limits, like RC-6. Every result stays
 here, including the ones that don't flatter us.
 
 ## The held-out list
@@ -49,9 +49,9 @@ with the frozen 8x4 bitstream (sha256 012dc5e1b0769f12), each witnessed in `test
 
 ## Each held-out run
 
-Limit rows are all, then those with a min or max, then those typical only. The binding rows
+Limit rows give three counts: all, those with a min or max, and those typical only. The binding rows
 are the limits that fail a hertz past each end of the firmware's clock window
-(`test/test_clock_window.ml`). Times, cost and turns are the intake agent's run.
+(`test/test_clock_window.ml`). Times, cost and turns are the intake agent's.
 
 ### SWD (`swd_blind`)
 

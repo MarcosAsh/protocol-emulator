@@ -1,7 +1,7 @@
 # Verification
 
-What is proved, what is assumed or only tested, and how we tried to break it. Each claim's
-last green run in CI is on the [results page](https://marcosash.github.io/protocol-emulator/results/).
+Here is what is proved, what is assumed or only tested, and how we tried to break it. Each
+claim's last green run in CI is on the [results page](https://marcosash.github.io/protocol-emulator/results/).
 
 ## At a glance
 
@@ -32,8 +32,8 @@ last green run in CI is on the [results page](https://marcosash.github.io/protoc
 ### The chip's own check
 
 The chip refuses firmware it cannot certify. Before a start it steps through the loaded
-program once and checks each word against its certificate row, which we call a walk. Three
-proofs cover it:
+program once and checks each word against its certificate row. That's a walk. Three proofs
+cover it:
 
 - A start reaches an engine only while it is certified, and it is certified only by a walk
   that began after the last program, configuration or line table write, saw no data write
@@ -43,8 +43,8 @@ proofs cover it:
 - The walk always ends, with the verdict, reject pc and reason of the model in
   `src/load_check.ml` (`formal/complete.sby`).
 
-Their covers and weakened copies use a short walk and a 32 cycle turn, as a full turn is
-65,536 cycles. A walk takes 8,192 to 30,545 cycles.
+Their covers and weakened copies use a short walk and a 32 cycle turn, because a full turn
+is 65,536 cycles. A walk takes 8,192 to 30,545 cycles.
 
 ### Isolation and faults
 

@@ -1,8 +1,8 @@
 # protocol-emulator
 
-A small chip that bit-bangs protocols from firmware, and won't start any firmware whose
-timing it can't prove. Written in Hardcaml for Jane Street's protocol emulator ASIC
-competition, built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
+This is a small chip that bit-bangs protocols from firmware, and it won't start any firmware
+whose timing it can't prove. It's written in Hardcaml for Jane Street's protocol emulator
+ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
 
 <!-- numbers from files the site already serves: info.yaml, the results page's tally, the
      corpus table; a missing source leaves its number out -->
@@ -61,13 +61,13 @@ releases on the exact cycle of the deadline and moves it on by one period, so a 
 drifts. A UART bit or an I2C hold time is a deadline written in the program, not a count of
 instructions you hope adds up.
 
-Each program comes with a certificate, a table of timing bounds with a row for each of its
-words. A small kernel checks the certificate and refuses anything it can't check. The kernel
-is proved against the RTL. If it accepts a program, that program never misses a deadline on
-the chip, under the assumptions in [What is not proved](verification.md#what-is-not-proved).
-The chip runs that check itself. Before a start it steps through the program against its
-certificate, and it refuses the start if a word fails. If a deadline is ever missed anyway,
-the engine lets go of its pins and halts, and that is proved too.
+Each program comes with a certificate, a table of timing bounds with a row per word. A small
+kernel checks the certificate and refuses anything it can't check. The kernel is proved
+against the RTL. If it accepts a program, that program never misses a deadline on the chip,
+under the assumptions in [What is not proved](verification.md#what-is-not-proved). The chip
+runs that check itself. Before a start it steps through the program against its certificate
+and refuses the start if a word fails. If a deadline is ever missed anyway, the engine lets
+go of its pins and halts, and that's proved too.
 
 Start with [Getting started](getting-started.md), or paste firmware into the playground.
 

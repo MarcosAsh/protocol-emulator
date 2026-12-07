@@ -16,10 +16,10 @@ instructions you hope adds up.
 ## The kernel
 
 A small kernel checks a certificate of each program's timing and refuses anything it can't
-check, and the chip runs that check itself before it starts an engine. The checker is
+check. The chip runs that check itself before it starts an engine. The checker is
 `src/kernel_types.ml`, `kernel_step.ml`, `kernel_accepts.ml` and `kernel_table.ml`, 1,837
-lines, and the chip's own check is `src/load_check.ml` and `load_checker.ml`. What it
-guarantees, and under which assumptions, is on [Verification](verification.md).
+lines. The chip's own check is `src/load_check.ml` and `load_checker.ml`.
+[Verification](verification.md) says what it guarantees, and under which assumptions.
 
 ## One piece of Hardcaml, two uses
 
@@ -38,4 +38,4 @@ end
 The engine builds it from `Signal`, so it becomes gates on the chip. `test/test_deadline.ml`
 builds the same functor from `Comb_gates` and has a SAT solver prove, for every value of the
 clock and the deadline, that release means `now - t >= 0` as a signed number, wrapping and
-all. The chip and the proof can't drift apart because they are the same code.
+all. The chip and the proof can't drift apart because they're the same code.
