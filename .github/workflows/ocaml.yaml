@@ -482,7 +482,8 @@ jobs:
 
   # simulates the netlists of both boards. The firmware words they load are the committed
   # ones, and the test job checks those are current. On the 8x4 chip the tests and the
-  # replays each come near a runner's six hours, so each runs in two halves
+  # replays each come near a runner's six hours, so the tests run in two halves and the
+  # replays in three parts
   fpga:
     needs: changes
     if: needs.changes.outputs.fpga == 'true'
@@ -496,7 +497,9 @@ jobs:
           - part: tests
             half: rest
           - part: replay
-            traces: traces/[a-o]*.trace
+            traces: traces/[a-d]*.trace
+          - part: replay
+            traces: traces/[e-o]*.trace
           - part: replay
             traces: traces/[p-z]*.trace
     steps:
