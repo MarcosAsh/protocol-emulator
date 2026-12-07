@@ -14,7 +14,11 @@ myst_heading_anchors = 3
 html_theme = "sphinx_book_theme"
 templates_path = ["_templates"]
 html_static_path = ["_static"]
-html_css_files = ["custom.css"]
+html_css_files = [
+    "https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap",
+    "custom.css",
+]
+html_js_files = ["extra.js"]
 html_title = "protocol-emulator"
 html_logo = "cat.svg"
 html_favicon = "cat.svg"

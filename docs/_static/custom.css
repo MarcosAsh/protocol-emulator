@@ -12,3 +12,34 @@
 @media (max-width: 720px) {
   .bd-article div.highlight pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+
+/* light theme: navy headings, one blue for links, grey code panels */
+html[data-theme="light"] {
+  --pst-color-primary: #0b62b8;
+  --pst-color-secondary: #002863;
+  --pst-color-link: #0b62b8;
+  --pst-color-link-hover: #002863;
+  --pst-color-heading: #002863;
+  --pst-color-surface: #edeff2;
+  --pst-color-inline-code: #002863;
+  --pst-color-text-base: #212121;
+  --pst-color-text-muted: #6d6d6d;
+  --pst-color-border: #dedede;
+}
+html {
+  --pst-font-family-base: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --pst-font-family-heading: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --pst-font-family-monospace: "Source Code Pro", Monaco, "Lucida Console", monospace;
+}
+.bd-article { line-height: 1.6; }
+.bd-article h1 { font-weight: 300; font-size: 2.6rem; letter-spacing: -0.01em; }
+.bd-article h2 { font-weight: 400; margin-top: 2.4rem; }
+.bd-article h1, .bd-article h2 { border: 0; }
+.bd-article div.highlight pre { border: 0; border-radius: 0; }
+.bd-article table thead th { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.06em; color: #5f5f5f; }
+
+/* the footer's small waveform, and the camel that "ocaml" calls */
+#on-time { display: block; margin: 12px 0 0; opacity: 0.45; }
+#camel { position: fixed; bottom: 6px; left: -40px; font-size: 26px; pointer-events: none; animation: camel 6s linear forwards; }
+@keyframes camel { to { left: 100vw; } }
+html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
