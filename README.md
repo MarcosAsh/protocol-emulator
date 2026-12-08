@@ -47,14 +47,14 @@ late.asm: 3 of 3 deadline waits may be missed
 
 ## Protocols it wasn't built for
 
-The competition asks for flexibility first, so we tested on protocols we didn't choose. A
+The competition asks for flexibility first, so I tested on protocols I didn't choose. A
 public random beacon (drand round 33346612) drew six from sigrok's decoders, and an agent
 wrote each firmware blind from the pinned spec. All six were certified, though only three of
 the specs give limits that bind anything. Eight more were sealed as a SHA-256 on 2026-10-02
 and opened on 2026-11-02. All eight were certified, two of them against specs with no
 binding limits. On the board seven pass and LIN passes in part, as nothing on the bench
 answers its header. Every result is on [Flexibility](docs/flexibility.md), the ones that
-don't flatter us included.
+don't flatter me included.
 
 ## At a glance
 
@@ -95,7 +95,7 @@ The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 - [Datasheet](docs/datasheet.md): the instruction set, the pins and the host's registers
 - [Compared with PIO and PRU](docs/comparison.md)
 - [Protocols](docs/protocols.md): the library and what each firmware does
-- [Verification](docs/verification.md): what is proved, what is not, and how we tried to break it
+- [Verification](docs/verification.md): what is proved, what is not, and how I tried to break it
 - [Flexibility](docs/flexibility.md): the drawn and held-out protocols, with every result
 - [How AI was used](docs/ai-use.md)
 - [Hardware](docs/hardware.md): the harden, the FPGA board and the bench

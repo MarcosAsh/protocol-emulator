@@ -56,8 +56,9 @@ decoders the bench uses.
 
 ## Downloads
 
-[Release v0.5.0](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.5.0) has
+[Release v0.6.0](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.0) has
 `generate-linux-x86_64`, the Icepi Zero bitstream, and the chip's GDS and render.
-Release v0.2.0 holds the
-[board capture](https://github.com/MarcosAsh/protocol-emulator/releases/download/v0.2.0/act3-board-2026-10-02.zip)
-from 2026-10-02.
+[Evidence 2026-11-03](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-11-03)
+holds the
+[board runs](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-11-03/board-evidence-2026-11-03.tar.gz)
+of the 8 x 4 chip from 2026-11-03.

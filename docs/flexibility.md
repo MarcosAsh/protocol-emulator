@@ -1,13 +1,13 @@
 # Flexibility
 
-The chip was tested on 14 protocols we didn't choose: six drawn by a public random beacon
+The chip was tested on 14 protocols I didn't choose: six drawn by a public random beacon
 and eight sealed in advance. All 14 were certified, five of them against specs whose limits
 bind nothing. Of the eight held out, seven pass on the board and LIN passes in part.
 
 ## Protocols drawn at random
 
-To show the chip handles protocols it wasn't built for, we let a public random beacon pick
-six from sigrok's decoders. We pinned each one's spec before any run and had an agent write
+To show the chip handles protocols it wasn't built for, I let a public random beacon pick
+six from sigrok's decoders. I pinned each one's spec before any run and had an agent write
 the firmware blind from it (`demo/corpus_draw_33346612.json`, `demo/corpus_specs.tsv`,
 `demo/intake.sh`). Two readers pulled the timing limits out of each spec separately, and I
 ruled where they disagreed. Each run took 24 to 50 minutes.
@@ -23,7 +23,7 @@ ruled where they disagreed. Each run took 24 to 50 minutes.
 
 That's three real certificates and three that are hollow because the spec is. TDM was first
 listed here as a failure and is now certified with no limits, like RC-6. Every result stays
-here, including the ones that don't flatter us.
+here, including the ones that don't flatter me.
 
 ## The held-out list
 

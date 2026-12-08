@@ -75,7 +75,7 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline
   ([Verification](verification.md)).
-- 14 protocols we didn't choose, six drawn by a public random beacon and eight sealed in
+- 14 protocols I didn't choose, six drawn by a public random beacon and eight sealed in
   advance, were all certified from their specs ([Flexibility](flexibility.md)).
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
   runs. Nothing has run on silicon yet ([Hardware](hardware.md)).

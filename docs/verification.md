@@ -1,6 +1,6 @@
 # Verification
 
-Here is what is proved, what is assumed or only tested, and how we tried to break it. Each
+Here is what is proved, what is assumed or only tested, and how I tried to break it. Each
 claim's last green run in CI is on the [results page](https://marcosash.github.io/protocol-emulator/results/).
 
 ## At a glance
@@ -12,7 +12,7 @@ claim's last green run in CI is on the [results page](https://marcosash.github.i
 | One engine cannot disturb the other, and a fault lets go of the pins | proved for all time, under the conditions listed | [Isolation and faults](#isolation-and-faults) |
 | USB and 10BASE-T frames reach the data memory as sent | proved for all time, USB packets up to 8 bytes in CI | [Receivers](#receivers) |
 | The hardened netlist equals the RTL | proved for all time | [Down to the gates](#down-to-the-gates) |
-| The protocols do what their specs say | tested against our models and sigrok's decoders | [Tested, not proved](#tested-not-proved) |
+| The protocols do what their specs say | tested against my models and sigrok's decoders | [Tested, not proved](#tested-not-proved) |
 | It runs on hardware | an FPGA board, no silicon yet | [On the board](#on-the-board) |
 
 ## What is proved
@@ -115,7 +115,7 @@ is 65,536 cycles. A walk takes 8,192 to 30,545 cycles.
 
 ### Trusted
 
-We trust these and prove nothing about them:
+I trust these and prove nothing about them:
 
 - Yosys, SymbiYosys, boolector, yices, z3, ABC, cake_lpr, Certifaiger and the aiger tools
   for the witnesses
@@ -150,7 +150,7 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
 - the core against its model beyond the decoder, deadline compare, pin rotation and data
   path values, on every library firmware and on random programs
 - which host words the pins carry, for all but five transmitters
-- the protocols, against models we wrote, and at the RTL's pins against sigrok's decoders
+- the protocols, against models I wrote, and at the RTL's pins against sigrok's decoders
   for UART, SPI, I2C, CAN data frames, CEC, 1-Wire, PS/2, JTAG, low speed USB and WS2812
   (`demo/decode.py`, the `decode` job)
 - USB enumeration, which the board does in `python/usb_board.py`
@@ -161,7 +161,7 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
   47144989737, 2026-12-03)
 - the edge stamps, and the line code tables but for USB's bit stuffing of streams up to 96
   bits (`formal/line_stuff.sby`, bounded). No sigrok decoder reads USB full speed, so the
-  USB receiver's traces are checked against our model only
+  USB receiver's traces are checked against my model only
 
 ### On the board
 
@@ -194,7 +194,7 @@ its bitstream hash:
 A checker is only worth something if it fails when it should, so most checks here come with
 a way to make them fail.
 
-| Check | What we did | Result |
+| Check | What I did | Result |
 |---|---|---|
 | Planted delays, run | at every deadline wait of the 8 swept firmwares, 1 to 3 cycles of `nop`, half the slack, and every count from one short of the slack to three past, each run on the model (`test/test_delay_variants.ml`) | 319 planted. The kernel certified 205 and none ran late. It refused 114, and 103 of those did run late. The other 11 are late only on paths the test's input never takes |
 | One cycle late, everywhere | every deadline wait in the library given one cycle more than its slack (`test/test_late_mutants.ml`) | 810 of 864 refused by the kernel. The other 54, all of ir_rc6, nec_tx and dali and one each in ethernet and nec_rx, can't be planted: the extra cycles push the program past its 512 words, so the assembler refuses it first |
