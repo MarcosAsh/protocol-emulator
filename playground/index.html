@@ -4,52 +4,130 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Firmware Timing Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap">
 <style>
-  :root { --bg: #fff; --fg: #1a1a1a; --muted: #666; --code: #f4f4f4; --ok: #1a7f37; --bad: #c62828; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161616; --fg: #e8e8e8; --muted: #9a9a9a; --code: #232323; --ok: #57c27a; --bad: #ef6a6a; }
+  :root {
+    --bg: #fff; --fg: #212121; --muted: #6d6d6d; --head: #002863; --link: #0b62b8;
+    --code: #edeff2; --line: #dedede; --field: #fff;
+    --ok: #1a7f37; --ok-bg: #e7f4ea; --bad: #c62828; --bad-bg: #fbeaea;
+    --warn: #8a5a00; --warn-bg: #fdf3e1; --mark: #e08a00; --model: #6b7bd6;
+    --mono: "Source Code Pro", Monaco, "Lucida Console", monospace;
   }
-  :root[data-theme="dark"] { --bg: #161616; --fg: #e8e8e8; --muted: #9a9a9a; --code: #232323; --ok: #57c27a; --bad: #ef6a6a; }
-  body { font: 14px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 60rem; background: var(--bg); color: var(--fg); }
-  textarea, pre { font: 13px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; background: var(--code); color: var(--fg); border: 0; padding: 8px; }
-  textarea { height: 20rem; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181f; --fg: #e4e6ea; --muted: #9aa1ab; --head: #9cc3ff; --link: #7fb2ff;
+      --code: #1d232c; --line: #2f3742; --field: #181d25;
+      --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
+      --warn: #e0b050; --warn-bg: #2a2214; --model: #9aa6ee;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181f; --fg: #e4e6ea; --muted: #9aa1ab; --head: #9cc3ff; --link: #7fb2ff;
+    --code: #1d232c; --line: #2f3742; --field: #181d25;
+    --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
+    --warn: #e0b050; --warn-bg: #2a2214; --model: #9aa6ee;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font: 15px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }
+  main { max-width: 72rem; margin: 0 auto; padding: 0 24px 64px; }
+  a { color: var(--link); }
+  a:hover { color: var(--head); }
+  .top { border-bottom: 1px solid var(--line); }
+  .top div { max-width: 72rem; margin: 0 auto; padding: 12px 24px; display: flex; gap: 20px; align-items: baseline; font-size: 14px; }
+  .top a { text-decoration: none; color: var(--muted); }
+  .top a.home { color: var(--head); font-weight: 600; margin-right: auto; }
+  .top a:hover, .top a[aria-current] { color: var(--head); }
+  h1 { color: var(--head); font-weight: 300; font-size: 2.4rem; letter-spacing: -0.01em; margin: 32px 0 4px; }
+  h2 { color: var(--head); font-weight: 400; font-size: 1.35rem; margin: 36px 0 8px; }
+  h3 { color: var(--head); font-weight: 600; font-size: 0.95rem; }
+  .muted { color: var(--muted); }
+  p.muted { font-size: 14px; max-width: 52rem; }
+  nav { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin: 16px 0 20px; }
+  nav a { color: var(--muted); text-decoration: none; padding: 10px 0; font-size: 12px; font-weight: 600;
+          text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav a:hover { color: var(--head); }
+  nav a[aria-current] { color: var(--head); border-bottom-color: var(--head); }
+  textarea, pre { font: 13px/1.5 var(--mono); width: 100%; background: var(--code); color: var(--fg); border: 0; padding: 12px 14px; margin: 0 0 12px; }
+  textarea { resize: vertical; border: 1px solid transparent; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+  textarea:focus { outline: none; border-color: var(--link); background: var(--field); }
   pre { overflow-x: auto; white-space: pre; }
   pre:empty { display: none; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
-  input[type=number] { width: 5rem; }
-  #verdict, #pio-verdict, #diagram-verdict, #table-verdict { font-size: 1.2rem; font-weight: 600; }
-  #table-source { height: 14rem; }
-  #table-examples { list-style: none; padding: 0; margin: 8px 0; }
-  #table-examples li { margin: 4px 0; }
-  .accepted { color: var(--ok); }
-  .refused { color: var(--bad); }
-  .muted { color: var(--muted); }
-  nav { display: flex; gap: 16px; border-bottom: 1px solid var(--muted); margin-bottom: 8px; }
-  nav a { color: var(--muted); text-decoration: none; padding: 4px 0; }
-  nav a[aria-current] { color: var(--fg); font-weight: 600; border-bottom: 2px solid var(--fg); }
-  #pio-spec { height: 12rem; }
-  #diagram-frames { height: 4rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  input, select { font: 13px var(--mono); color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
+  input[type=checkbox], input[type=range] { padding: 0; accent-color: var(--head); }
+  input[type=number] { width: 6rem; }
+  input:focus, select:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--link) 25%, transparent); }
+  button { font: 600 13px "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--head); background: var(--bg);
+           border: 1px solid var(--head); border-radius: 3px; padding: 6px 14px; cursor: pointer; }
+  button:hover { background: var(--code); }
+  button.go { color: #fff; background: var(--head); }
+  button.go:hover { background: var(--link); border-color: var(--link); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.go { color: #0d1117; } }
+  :root[data-theme="dark"] button.go { color: #0d1117; }
+  details { margin: 12px 0; }
+  summary { cursor: pointer; color: var(--head); font-weight: 600; font-size: 14px; }
+  .verdict { font-size: 1rem; font-weight: 600; margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--muted); background: var(--code); }
+  .verdict:empty { display: none; }
+  .verdict.ok, .verdict.accepted { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+  .verdict.bad, .verdict.refused { color: var(--bad); border-color: var(--bad); background: var(--bad-bg); }
+  .ok, .accepted { color: var(--ok); }
+  .bad, .refused { color: var(--bad); }
+  .warn { color: var(--warn); }
+  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+  @media (max-width: 52rem) { .split { grid-template-columns: 1fr; } }
+  .split pre, #mutation pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wave { overflow-x: auto; background: var(--code); color: var(--head); padding: 8px 4px; margin: 0 0 12px; }
+  .wave svg { display: block; }
+  .wave text { font-family: var(--mono); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { text-align: left; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  @media (max-width: 40rem) {
+    main { padding: 0 16px 48px; }
+    .top div { flex-wrap: wrap; gap: 4px 16px; padding: 10px 16px; }
+    .top a.home { width: 100%; }
+    h1 { font-size: 1.9rem; }
+    nav { gap: 16px; overflow-x: auto; white-space: nowrap; }
+  }
+  footer { max-width: 72rem; margin: 0 auto; padding: 16px 24px 32px; border-top: 1px solid var(--line); font-size: 13px; }
+  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict) { font-size: 1rem; font-weight: 600; margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--muted); background: var(--code); }
+  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict):empty { display: none; }
+  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict).accepted { border-color: var(--ok); background: var(--ok-bg); }
+  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict).refused { border-color: var(--bad); background: var(--bad-bg); }
+  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict).muted { color: var(--muted); }
+  #source { height: 26rem; }
+  #pio-source { height: 18rem; }
+  #pio-spec { height: 9rem; }
+  #diagram-source { height: 16rem; }
+  #diagram-frames { height: 5rem; }
+  #table-source { height: 16rem; }
+  #sim-error:empty, #mutation-error:empty, #isa-text:empty { display: none; }
+  #table-examples { list-style: none; padding: 0; margin: 8px 0 12px; font-size: 14px; }
+  #table-examples li { margin: 6px 0; }
+  #table-examples button { margin-right: 6px; }
   #mutation { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-  #mutation h3 { margin: 0; font-size: 1rem; }
+  #mutation h3 { margin: 0; }
   @media (max-width: 40rem) { #mutation { grid-template-columns: 1fr; } }
-  #diagram-wave, #sim-wave { overflow-x: auto; background: var(--code); }
-  #diagram-wave svg, #sim-wave svg { display: block; }
-  #waits { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  #waits button[aria-pressed=true] { outline: 2px solid #e08a00; }
-  #dares { border-collapse: collapse; width: 100%; }
-  #dares th, #dares td { text-align: left; vertical-align: top; padding: 4px 8px; border-top: 1px solid var(--muted); }
-  #dares pre { max-height: 9rem; overflow: auto; margin: 0; }
-  #isa-bits { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0; }
-  #isa-bits button { width: 2.4rem; padding: 4px 0; font: 13px ui-monospace, monospace; color: var(--fg); border: 1px solid var(--muted); }
-  #isa-bits small { display: block; color: var(--muted); font-size: 10px; }
-  #isa-fields, #isa-table table { border-collapse: collapse; }
-  #isa-fields th, #isa-fields td, #isa-table td, #isa-table th { text-align: left; padding: 2px 10px; border-top: 1px solid var(--muted); vertical-align: top; }
+  #waits { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  #waits button { font: 12px var(--mono); color: var(--fg); border-color: var(--line); padding: 4px 10px; }
+  #waits button[aria-pressed=true] { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
+  #dares pre { max-height: 9rem; overflow: auto; margin: 0; padding: 6px 8px; }
+  #dares td:first-child { white-space: nowrap; }
+  #isa-bits { display: flex; flex-wrap: wrap; gap: 3px; margin: 12px 0; }
+  #isa-bits button { width: 2.5rem; padding: 6px 0; font: 600 14px var(--mono); color: var(--fg); border-color: var(--line); }
+  #isa-bits small { display: block; color: var(--muted); font-size: 10px; font-weight: 400; }
+  #isa-fields { width: auto; min-width: 28rem; }
+  #isa-table td, #isa-fields td { font-family: var(--mono); font-size: 12px; }
   .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 6px; }
   .win-ok { fill: var(--ok); } .win-bad { fill: var(--bad); }
 </style>
 </head>
 <body>
-<p><a href="../">protocol-emulator</a></p>
+<header class="top"><div><a class="home" href="../">protocol-emulator</a><a href="../">Docs</a><a href="./" aria-current="page">Playground</a><a href="lab.html">Remote lab</a><a href="https://github.com/MarcosAsh/protocol-emulator">GitHub</a></div></header>
+<main>
 <h1>Firmware timing playground</h1>
 <nav><a href="#firmware">Firmware</a><a href="#pio">PIO</a><a href="#diagram">Diagram</a><a href="#datasheet">Datasheet</a><a href="#isa">ISA</a></nav>
 <section id="firmware-tab">
@@ -63,11 +141,15 @@ through a model of the chip's own load check, which can refuse it.</p>
   <label>Capture pin <input id="capture-pin" type="number" min="0" value="0"></label>
   <label><input id="capture-falling" type="checkbox"> Falling</label>
   <label><input id="single-edge" type="checkbox"> Single capture edge</label>
-  <button id="check">Check</button>
+  <button id="check" class="go">Check</button>
 </div>
-<textarea id="source" spellcheck="false"></textarea>
+<div class="split">
+<textarea id="source" spellcheck="false" aria-label="Firmware"></textarea>
+<div>
 <p id="verdict"></p>
 <pre id="detail"></pre>
+</div>
+</div>
 <h2>Waveform</h2>
 <p class="muted">Model run in your browser: the OCaml cycle model of the core, compiled with js_of_ocaml. Not the chip.</p>
 <div class="controls">
@@ -75,10 +157,10 @@ through a model of the chip's own load check, which can refuse it.</p>
   <label>Input pins <input id="sim-inputs" size="14" placeholder="IN0=1@40" title="PIN=LEVEL[@CYCLE], comma separated"></label>
   <label>Cycles <input id="sim-cycles" type="number" min="1" max="20000" value="1000"></label>
   <label>Zoom <input id="sim-zoom" type="range" min="0" max="40" value="0"></label>
-  <button id="simulate">Simulate</button>
+  <button id="simulate" class="go">Simulate</button>
 </div>
 <p id="sim-error" class="refused"></p>
-<div id="sim-wave"></div>
+<div id="sim-wave" class="wave"></div>
 <p class="muted">Green or red band: where the analyser says the edge may land. Triangle: a deadline wait releasing. Click a wait to see its edge.</p>
 <div id="waits"></div>
 <pre id="wait-detail"></pre>
@@ -87,7 +169,7 @@ through a model of the chip's own load check, which can refuse it.</p>
 <p class="muted">Each button edits the firmware above, then runs the real assembler, analyser and kernel, and the model in your browser.</p>
 <!-- TODO(owner): a paragraph on what the dare shows -->
 <div class="controls">
-  <button id="dare-run">Run all four on this firmware</button>
+  <button id="dare-run" class="go">Run all four on this firmware</button>
   <button id="dare-restore">Restore the example</button>
 </div>
 <table id="dares" hidden>
@@ -105,13 +187,19 @@ over every path, at the pin driver, against the rules in the spec. The kernel do
 check this tab.</p>
 <div class="controls">
   <label>Example <select id="pio-example"></select></label>
-  <button id="pio-check">Check</button>
+  <button id="pio-check" class="go">Check</button>
 </div>
+<div class="split">
+<div>
 <textarea id="pio-source" spellcheck="false" aria-label="PIO program"></textarea>
 <p class="muted">Spec: one pio_check flag a line, without its dash.</p>
 <textarea id="pio-spec" spellcheck="false" aria-label="Spec"></textarea>
+</div>
+<div>
 <p id="pio-verdict"></p>
 <pre id="pio-report"></pre>
+</div>
+</div>
 </section>
 <section id="diagram-tab" hidden>
 <p class="muted">A WaveDrom diagram compiled to a table for the table interpreter, which the
@@ -120,17 +208,23 @@ certificate. The model of the core then runs the table on the frames below.</p>
 <div class="controls">
   <label>Example <select id="diagram-example"></select></label>
   <label>Clock <select id="diagram-clock"><option value="48000000">48 MHz, rated</option><option value="50000000">50 MHz</option></select></label>
-  <button id="diagram-run">Compile and run</button>
+  <button id="diagram-run" class="go">Compile and run</button>
 </div>
+<div class="split">
+<div>
 <textarea id="diagram-source" spellcheck="false" aria-label="WaveJSON"></textarea>
 <p class="muted">Frames: a line of bits each, first sent first: host bits, or for a receiver the bits its peer sends.</p>
 <textarea id="diagram-frames" spellcheck="false" aria-label="Frames"></textarea>
+</div>
+<div>
 <p id="diagram-verdict"></p>
 <pre id="diagram-detail"></pre>
+</div>
+</div>
 <h2>Mutation</h2>
 <div class="controls">
   <label>Make every period <input id="mutation-percent" type="number" min="0.1" max="99" step="0.1" value="3"> % faster</label>
-  <button id="mutation-run">Certify both</button>
+  <button id="mutation-run" class="go">Certify both</button>
   <span class="muted">A refusal is the interpreter's minimum step for its kind unless an edge limit is named.</span>
 </div>
 <p id="mutation-error" class="refused"></p>
@@ -142,7 +236,7 @@ certificate. The model of the core then runs the table on the frames below.</p>
 </div>
 <pre id="mutation-cycles"></pre>
 <h2>Pins</h2>
-<div id="diagram-wave"></div>
+<div id="diagram-wave" class="wave"></div>
 <h2>Steps</h2>
 <pre id="diagram-steps"></pre>
 <h2>Host words</h2>
@@ -156,10 +250,12 @@ Manchester and clocked serial, one frame shape, out on OUT0 (a clock on OUT0 and
 OUT1). Every run is a whole number of units, each limit cleared by a cycle as the
 library's are. A refusal names the row.</p>
 <ul id="table-examples"></ul>
+<div class="split">
+<div>
 <textarea id="table-source" spellcheck="false" aria-label="Timing table"></textarea>
 <div class="controls">
   <label>Clock <select id="table-clock"><option value="48000000">48 MHz, rated</option><option value="50000000">50 MHz</option></select></label>
-  <button id="table-run">Make firmware</button>
+  <button id="table-run" class="go">Make firmware</button>
 </div>
 <details>
 <summary>What a table takes</summary>
@@ -174,8 +270,12 @@ manchester   bits N, half ROW or bit ROW, one-starts high|low
 clocked      bits N, high ROW, low ROW, clock ROW, sample rising|falling, clock-idle high|low
 A row no line names is listed as not checked. # starts a comment.</pre>
 </details>
+</div>
+<div>
 <p id="table-verdict"></p>
 <pre id="table-detail"></pre>
+</div>
+</div>
 <h2>Limits</h2>
 <pre id="table-limits"></pre>
 <h2>Firmware</h2>
@@ -191,7 +291,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
 <div class="controls">
   <label>Side-set bits <select id="isa-side"></select></label>
   <label>Instruction <input id="isa-line" size="28" value="set x, 5" spellcheck="false"></label>
-  <button id="isa-assemble">Assemble</button>
+  <button id="isa-assemble" class="go">Assemble</button>
   <label>Word 0x <input id="isa-hex" size="5" maxlength="4" spellcheck="false"></label>
 </div>
 <div id="isa-bits"></div>
@@ -200,6 +300,8 @@ A row no line names is listed as not checked. # starts a comment.</pre>
 <h2>Every opcode</h2>
 <div id="isa-table"></div>
 </section>
+</main>
+<footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a></footer>
 <script src="playground.bc.js"></script>
 <script>
   const pe = protocolEmulator;
