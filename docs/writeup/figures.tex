@@ -285,7 +285,7 @@ sampling at 24 MS/s reads the two captures in \texttt{test/board}.}
 \end{tikzpicture}
 \caption{What the check works out for the three deadline waits of \texttt{test/uart\_tx.asm}: the
 cycles, counted from its deadline, at which each wait can be reached. Left of the dashed line is
-early. With 12 more cycles on the \texttt{out}, one range touches the deadline and the program is
+early. With 12 more cycles on the \texttt{out}, two of the ranges reach the deadline and the program is
 accepted. With 13, the loop falls one cycle further behind on every pass, the ranges have no upper
 end, and the program is refused.}
 \label{fig:ranges}

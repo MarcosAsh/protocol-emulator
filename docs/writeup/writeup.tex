@@ -38,7 +38,7 @@ My entry is a small chip that bit-bangs protocols from firmware and won't start 
 
 \begin{itemize}
 \item A hardened design that passes the Tiny Tapeout precheck. It has 48,917 standard cells at 66.7\% utilisation, with setup slack of +1.998 ns at the slow corner and hold slack of +0.053 ns (gds run 48076119204).
-\item 72 library firmwares over 41 protocols, all accepted by the timing check.
+\item 72 library firmwares over 40 protocols, all accepted by the timing check.
 \item 36 claims proved for all time, out of the 53 on the public results page.
 \item The same RTL running on an Icepi Zero FPGA, with 42 recorded board runs.
 \item 14 protocols I did not pick, written blind from their specs with no change to the chip.
@@ -127,7 +127,7 @@ Each library firmware's certificate holds & induction, 78 certificates (the libr
 The hardened netlist equals the RTL & equivalence from all flops zero, and again from any state once reset & proved for all time \\
 The FPGA netlists equal the RTL & equivalence at 48 and 40 MHz & proved for all time \\
 The USB receiver writes a packet of up to 8 data bytes as it was sent, and the 10BASE-T receiver a frame of any length & induction on the RTL & proved for all time \\
-The RTL runs the protocols & cocotb and recorded pin traces & 81 pass on RTL, 73 at gate level, 174 at gate level with the router's delays, over the slow, typical and fast corners \\
+The RTL runs the protocols & cocotb and recorded pin traces & 78 pass on RTL, 73 at gate level, 174 at gate level with the router's delays, over the slow, typical and fast corners \\
 The tests notice a broken core & mutation testing & 126 of 128 valid mutants killed, the other 2 are equivalent \\
 It works on a board & Icepi Zero running the RTL, captured by two logic analysers & 34 pass, LIN in part, 6 learning runs, and 1 fail that belongs to the Pico's PIO (below) \\
 \bottomrule
