@@ -85,6 +85,7 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 ## Elsewhere on the site
 
 <ul>
+<li><a href="writeup.pdf">Write-up</a>: the whole entry in 13 pages, as a PDF.</li>
 <li><a href="playground/">Firmware timing playground</a>: the assembler, the timing analyser and the kernel, compiled to JavaScript with js_of_ocaml.</li>
 <li><a href="die/">Live die</a>: the hardened die, cells and wires lit as they switch.</li>
 <!-- results -->

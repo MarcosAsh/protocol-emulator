@@ -294,7 +294,7 @@ jobs:
         env:
           PDK: ${{ steps.chip.outputs.pdk }}
         run: |
-          cp repo/docs/die.png repo/docs/architecture.svg repo/info.yaml site/
+          cp repo/docs/die.png repo/docs/architecture.svg repo/info.yaml repo/docs/writeup/writeup.pdf site/
           sed -i -e "s|?pdk=[^&]*&|?pdk=$PDK\&|" site/index.html
           grep -q "?pdk=$PDK&" site/index.html
           [ -f site/results/index.html ] || sed -i '/<!-- results -->/,/<!-- \/results -->/d' site/index.html
