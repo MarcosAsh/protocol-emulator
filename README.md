@@ -64,7 +64,7 @@ don't flatter me included.
 | Clock | 48 MHz | `info.yaml` |
 | Cores | 2 cores, 3 IHP 512 x 16 SRAM macros: a program memory each and a data memory they share | `src/protocol_emulator.v` |
 | Pins | 4 for the host's SPI, 5 in, 7 out, 8 bidirectional, and 8 wires between the cores | `info.yaml`, `src/isa.ml` |
-| Hardened | 48,755 standard cells at 66.6% utilisation, setup slack +2.232 ns at the slow corner, hold slack +0.070 ns, precheck clean | gds run [47405296904](https://github.com/MarcosAsh/protocol-emulator/actions/runs/47405296904) |
+| Hardened | 48,917 standard cells at 66.7% utilisation, setup slack +1.998 ns at the slow corner, hold slack +0.053 ns, precheck clean | gds run [48076119204](https://github.com/MarcosAsh/protocol-emulator/actions/runs/48076119204) |
 | Firmware | 72 library firmwares the kernel accepts | `test/test_kernel.ml` |
 | Proved | a program the kernel accepts never misses a deadline on each core's RTL, under the assumptions in [Verification](docs/verification.md#what-is-not-proved) | `formal/phase_table.sby`, `formal/phase_table_affine.sby` |
 | Board | the 8 x 4 RTL on an Icepi Zero (ECP5 FPGA), 42 recorded runs: 34 PASS, 6 learning runs, LIN in part and one FAIL, which is pico-examples' pio_i2c holding START too short. Each is listed under [On the board](docs/verification.md#on-the-board). No silicon yet | `test/board/` |
@@ -88,7 +88,7 @@ a job is and what comes back.
 
 The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 
-- [Write-up](docs/writeup/writeup.pdf): the whole entry in ten pages, its LaTeX beside it
+- [Write-up](docs/writeup/writeup.pdf): the whole entry in 13 pages, its LaTeX beside it
 - [Getting started](docs/getting-started.md): assemble a firmware, load it over SPI, build from source
 - [Run it on the board](docs/lab.md): send a job to the bench board and check the answer
 - [Architecture](docs/architecture.md): the engines, the deadlines and the kernel

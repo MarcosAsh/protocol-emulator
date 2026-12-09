@@ -155,7 +155,7 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
   (`demo/decode.py`, the `decode` job)
 - USB enumeration, which the board does in `python/usb_board.py`
 - the gate-level netlist with the router's delays at the slow, typical and fast corners
-  (the `gl_sdf` job, 54 runs, all green in gds run 47405296904)
+  (the `gl_sdf` job, 54 runs, all green in gds run 48076119204)
 - that no one-field variant of the library the kernel accepts misses a deadline in a run:
   62,195 accepted and none late (`test/split/split.ml`, the `split` jobs, run
   47144989737, 2026-12-03)
