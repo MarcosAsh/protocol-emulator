@@ -509,25 +509,38 @@ let%expect_test "a frame waits on an owner that needs every turn" =
        p.start := Bits.vdd;
        cycle ();
        p.start := Bits.gnd;
-       List.iter
-         (samples @ List.init 50 ~f:(fun _ -> [ 0; 0 ]))
-         ~f:(fun rd ->
-           i.rd := Bits.of_bit_list (List.rev rd);
-           cycle ());
+       List.iter samples ~f:(fun rd ->
+         i.rd := Bits.of_bit_list (List.rev rd);
+         cycle ());
+       i.rd := Bits.of_bit_list [ 0; 0 ];
+       (* one more pass over the whole memory, which rereads every word a frame could
+          write *)
+       let received = List.length !handed in
+       let waited = ref 0 in
+       while List.length !handed < received + Array.length memory do
+         cycle ();
+         incr waited;
+         if !waited > 4 * Array.length memory then raise_s [%message "the owner stalled"]
+       done;
        let handed = List.rev !handed in
-       let expected = List.mapi handed ~f:(fun n _ -> memory.(n % Array.length memory)) in
+       let differs_at =
+         List.filter_mapi handed ~f:(fun n word ->
+           let addr = n % Array.length memory in
+           Option.some_if (word <> memory.(addr)) addr)
+         |> List.dedup_and_sort ~compare:Int.compare
+       in
        print_s
          [%message
            ""
              ~status:(Frame_rx.Status.map o.frame ~f:int : int Frame_rx.Status.t)
              ~handed:(List.length handed : int)
-             ~each_from_its_pointer:([%equal: int list] handed expected : bool)]);
+             (differs_at : int list)]);
   [%expect
     {|
     ((status
       ((words 14) (finished 0) (fcs_ok 1) (half 1) (dropped 1) (receiving 0)
        (armed 0)))
-     (handed 773) (each_from_its_pointer true))
+     (handed 1260) (differs_at ()))
     |}]
 ;;
 
