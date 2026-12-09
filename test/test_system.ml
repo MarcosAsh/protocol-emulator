@@ -866,6 +866,21 @@ let uart_tx () =
   case, config, words, certificate
 ;;
 
+(* a word to the host every other cycle, which takes all of the engine's turns *)
+let streaming = assemble {|
+    out isr, 16
+    push
+|}
+
+let streaming_config =
+  { Program_config.default with
+    autopull = true
+  ; autopull_data = true
+  ; pull_threshold = 16
+  ; wrap_top = 1
+  }
+;;
+
 module One = Engines.Make (struct
     let engines = 1
   end)
@@ -927,4 +942,78 @@ let%expect_test "a start ends its engine's walk" =
              ~reject_pc:(Bits.to_unsigned_int !(verdict.reject_pc) : int)
              ~reason:(Bits.to_unsigned_int !(verdict.reason) : int)]);
   [%expect {| ((halted false) (accepted false) (reject_pc 172) (reason 29)) |}]
+;;
+
+(* Engine 1 streams the data memory to its host while engine 0's walk reads its
+   certificate in engine 0's turns. Each word engine 1 hands over is the one at its
+   pointer. *)
+let%expect_test "a walk's reads leave a running engine's data alone" =
+  let case, config, words, certificate = uart_tx () in
+  let memory =
+    Array.init (1 lsl Isa.data_addr_bits) ~f:(fun addr ->
+      match List.nth certificate addr with
+      | Some word -> word
+      | None -> ((addr * 0x9e37) + 0x55) land 0xffff)
+  in
+  Harness.run
+    ~create:(Two.hierarchical ~gated:false ~memory:Flops)
+    (fun (h @ local) ~inputs:i ~outputs ->
+       let open Hardcaml in
+       let o = Before_and_after_edge.after_edge outputs in
+       let one = List.nth_exn o.engines 1 in
+       let handed = ref [] in
+       (* the host takes every word engine 1 pushes *)
+       let cycle () =
+         let pop = Bits.to_unsigned_int !(one.rx_level) > 0 in
+         if pop then handed := Bits.to_unsigned_int !(one.rx_head) :: !handed;
+         (List.nth_exn i.hosts 1).rx_pop := Bits.of_bool pop;
+         Hardcaml_lws.Lws.cycle h
+       in
+       let pulse field =
+         field := Bits.vdd;
+         cycle ();
+         field := Bits.gnd
+       in
+       let host n = List.nth_exn i.hosts n in
+       let write (port : _ Engine.Program_write.t) words =
+         port.valid := Bits.vdd;
+         List.iteri words ~f:(fun addr word ->
+           Bits.(port.addr <--. addr);
+           Bits.(port.data <--. word);
+           cycle ());
+         port.valid := Bits.gnd
+       in
+       pulse i.clocking.clear;
+       Bits.(i.check_setup.base <--. 0);
+       i.check_setup.floor := Bits.of_bool case.floor;
+       i.check_setup.single_edge := Bits.of_bool case.single_capture_edge;
+       i.check_setup.loaded.valid := Bits.of_bool (Option.is_some case.period);
+       Bits.(i.check_setup.loaded.value <--. Option.value case.period ~default:0);
+       write (host 0).data_write (Array.to_list memory);
+       List.iter
+         [ 0, config, words; 1, streaming_config, streaming ]
+         ~f:(fun (n, config, words) ->
+           Engine.Config.iter2
+             (host n).config
+             (Engine.Config.of_program_config config)
+             ~f:( := );
+           write (host n).program_write words);
+       pulse (host 1).start;
+       pulse (host 0).check;
+       let verdict = List.hd_exn o.check.verdicts in
+       let waited = ref 0 in
+       while Bits.to_bool !(verdict.busy) do
+         cycle ();
+         incr waited;
+         if !waited > 3 * Two.turn_cycles then raise_s [%message "no verdict"]
+       done;
+       let handed = List.rev !handed in
+       let expected = List.mapi handed ~f:(fun n _ -> memory.(n % Array.length memory)) in
+       print_s
+         [%message
+           ""
+             ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
+             ~handed:(List.length handed : int)
+             ~each_from_its_pointer:([%equal: int list] handed expected : bool)]);
+  [%expect {| ((accepted true) (handed 69484) (each_from_its_pointer true)) |}]
 ;;
