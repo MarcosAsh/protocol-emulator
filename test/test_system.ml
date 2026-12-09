@@ -848,3 +848,83 @@ let%expect_test "a write of what a walk reads ends it and takes the certificate"
      (under_a_walk (false 29 false)))
     |}]
 ;;
+
+let uart_tx () =
+  let case =
+    List.find_exn Firmware_inventory.all ~f:(fun c -> String.equal c.name "uart_tx")
+  in
+  let config = Timed_program.config case.timed in
+  let words = Timed_program.words case.timed in
+  let certificate =
+    Load_check.of_table
+      ~config
+      ~words
+      (Kernel.Table.of_analyser (Timed_program.rows case.timed))
+    |> ok_exn
+    |> Load_check.to_words
+  in
+  case, config, words, certificate
+;;
+
+module One = Engines.Make (struct
+    let engines = 1
+  end)
+
+module Alone = Hardcaml_test_harness.Lws_harness.Make (One.I) (One.O)
+
+(* Ungated, since the gate keeps a walked engine halted. Engine 0 starts 3,000 cycles into
+   its walk, which ends there as aborted. *)
+let%expect_test "a start ends its engine's walk" =
+  let case, config, words, certificate = uart_tx () in
+  Alone.run
+    ~create:(One.hierarchical ~gated:false ~memory:Flops)
+    (fun (h @ local) ~inputs:i ~outputs ->
+       let open Hardcaml in
+       let cycle ?(n = 1) () =
+         for _ = 1 to n do
+           Hardcaml_lws.Lws.cycle h
+         done
+       in
+       let o = Before_and_after_edge.after_edge outputs in
+       let pulse field =
+         field := Bits.vdd;
+         cycle ();
+         field := Bits.gnd
+       in
+       let host = List.hd_exn i.hosts in
+       let write (port : _ Engine.Program_write.t) words =
+         port.valid := Bits.vdd;
+         List.iteri words ~f:(fun addr word ->
+           Bits.(port.addr <--. addr);
+           Bits.(port.data <--. word);
+           cycle ());
+         port.valid := Bits.gnd
+       in
+       pulse i.clocking.clear;
+       Bits.(i.check_setup.base <--. 0);
+       i.check_setup.floor := Bits.of_bool case.floor;
+       i.check_setup.single_edge := Bits.of_bool case.single_capture_edge;
+       i.check_setup.loaded.valid := Bits.of_bool (Option.is_some case.period);
+       Bits.(i.check_setup.loaded.value <--. Option.value case.period ~default:0);
+       write host.data_write certificate;
+       Engine.Config.iter2 host.config (Engine.Config.of_program_config config) ~f:( := );
+       write host.program_write words;
+       let verdict = List.hd_exn o.check.verdicts in
+       pulse host.check;
+       cycle ~n:3_000 ();
+       pulse host.start;
+       let waited = ref 0 in
+       while Bits.to_bool !(verdict.busy) do
+         cycle ();
+         incr waited;
+         if !waited > 20_000 then raise_s [%message "no verdict"]
+       done;
+       print_s
+         [%message
+           ""
+             ~halted:(Bits.to_bool !((List.hd_exn o.engines).halted) : bool)
+             ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
+             ~reject_pc:(Bits.to_unsigned_int !(verdict.reject_pc) : int)
+             ~reason:(Bits.to_unsigned_int !(verdict.reason) : int)]);
+  [%expect {| ((halted false) (accepted false) (reject_pc 172) (reason 29)) |}]
+;;
