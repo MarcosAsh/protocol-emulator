@@ -927,6 +927,7 @@ let%expect_test "a start ends its engine's walk" =
        let verdict = List.hd_exn o.check.verdicts in
        pulse host.check;
        cycle ~n:3_000 ();
+       let walking = Bits.to_bool !(verdict.busy) in
        pulse host.start;
        let waited = ref 0 in
        while Bits.to_bool !(verdict.busy) do
@@ -937,11 +938,13 @@ let%expect_test "a start ends its engine's walk" =
        print_s
          [%message
            ""
+             (walking : bool)
              ~halted:(Bits.to_bool !((List.hd_exn o.engines).halted) : bool)
              ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
              ~reject_pc:(Bits.to_unsigned_int !(verdict.reject_pc) : int)
              ~reason:(Bits.to_unsigned_int !(verdict.reason) : int)]);
-  [%expect {| ((halted false) (accepted false) (reject_pc 172) (reason 29)) |}]
+  [%expect
+    {| ((walking true) (halted false) (accepted false) (reject_pc 172) (reason 29)) |}]
 ;;
 
 (* Engine 1 streams the data memory to its host while engine 0's walk reads its
