@@ -939,12 +939,16 @@ let%expect_test "a start ends its engine's walk" =
          [%message
            ""
              (walking : bool)
+             ~waited:(!waited : int)
              ~halted:(Bits.to_bool !((List.hd_exn o.engines).halted) : bool)
              ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
              ~reject_pc:(Bits.to_unsigned_int !(verdict.reject_pc) : int)
              ~reason:(Bits.to_unsigned_int !(verdict.reason) : int)]);
   [%expect
-    {| ((walking true) (halted false) (accepted false) (reject_pc 172) (reason 29)) |}]
+    {|
+    ((walking true) (waited 1) (halted false) (accepted false) (reject_pc 172)
+     (reason 29))
+    |}]
 ;;
 
 (* Engine 1 streams the data memory to its host while engine 0's walk reads its
@@ -1080,6 +1084,6 @@ let%expect_test "a walk reads only its own engine's program memory" =
          [%message
            ""
              ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
-             ~engine_1_words:(Hash_set.length seen : int)]);
-  [%expect {| ((accepted true) (engine_1_words 1)) |}]
+             ~engine_1_words:(List.sort (Hash_set.to_list seen) ~compare : int list)]);
+  [%expect {| ((accepted true) (engine_1_words (256))) |}]
 ;;
