@@ -1025,3 +1025,61 @@ let%expect_test "a walk's reads leave a running engine's data alone" =
              ~each_from_its_pointer:([%equal: int list] handed expected : bool)]);
   [%expect {| ((accepted true) (handed 4213) (each_from_its_pointer true)) |}]
 ;;
+
+(* Engine 1 sits halted beside engine 0's walk, and its program memory keeps reading its
+   own fetch address. *)
+let%expect_test "a walk reads only its own engine's program memory" =
+  let case, config, words, certificate = uart_tx () in
+  Harness.run
+    ~create:(Two.hierarchical ~gated:false ~memory:Flops)
+    (fun (h @ local) ~inputs:i ~outputs ->
+       let open Hardcaml in
+       let cycle () = Hardcaml_lws.Lws.cycle h in
+       let o = Before_and_after_edge.after_edge outputs in
+       let pulse field =
+         field := Bits.vdd;
+         cycle ();
+         field := Bits.gnd
+       in
+       let host n = List.nth_exn i.hosts n in
+       let write (port : _ Engine.Program_write.t) words =
+         port.valid := Bits.vdd;
+         List.iteri words ~f:(fun addr word ->
+           Bits.(port.addr <--. addr);
+           Bits.(port.data <--. word);
+           cycle ());
+         port.valid := Bits.gnd
+       in
+       pulse i.clocking.clear;
+       Bits.(i.check_setup.base <--. 0);
+       i.check_setup.floor := Bits.of_bool case.floor;
+       i.check_setup.single_edge := Bits.of_bool case.single_capture_edge;
+       i.check_setup.loaded.valid := Bits.of_bool (Option.is_some case.period);
+       Bits.(i.check_setup.loaded.value <--. Option.value case.period ~default:0);
+       write (host 0).data_write certificate;
+       Engine.Config.iter2
+         (host 0).config
+         (Engine.Config.of_program_config config)
+         ~f:( := );
+       write (host 0).program_write words;
+       write (host 1).program_write (List.mapi words ~f:(fun pc _ -> 0x100 + pc));
+       pulse i.clocking.clear;
+       pulse (host 0).check;
+       let verdict = List.hd_exn o.check.verdicts in
+       let seen = Hash_set.create (module Int) in
+       let waited = ref 0 in
+       while Bits.to_bool !(verdict.busy) do
+         Hash_set.add
+           seen
+           (Bits.to_unsigned_int !((List.nth_exn o.engines 1).program_word));
+         cycle ();
+         incr waited;
+         if !waited > Two.turn_cycles then raise_s [%message "no verdict"]
+       done;
+       print_s
+         [%message
+           ""
+             ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
+             ~engine_1_words:(Hash_set.length seen : int)]);
+  [%expect {| ((accepted true) (engine_1_words 1)) |}]
+;;
