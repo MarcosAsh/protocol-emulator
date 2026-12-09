@@ -7,7 +7,6 @@ src/host_fifo.ml ## int plus one ## ~capacity:(depth + 1) ## the level stays bel
 src/host_spi.ml ## constant zero ## @@ mux2 sck_fall (d.:[6, 0] @: gnd) d) ## the filled bit never reaches the msb, as tx_byte reloads at every byte boundary after seven shifts
 src/data_memory.ml ## drop other enable ## let%hw last = reg spec ~enable:mine dout in ## two cycles running that are not an engine's turn come only during writes or after a clear, when every engine is halted, and else the cycle before is its turn and dout then is last
 src/engines.ml ## drop enable ## checked <-- reg spec ~enable:go chosen; ## checked then differs only while the checker is idle and not finishing, when nothing reads it (two-copy miter of the two-engine chip, from a clear)
-src/engines.ml ## and to or ## { valid = List.nth_exn lent n &: checker.program_read.valid ## the engine takes the read only while free, when no fetch loads the word, and the checker reads only its own engine's word after its own read
 src/analyser.ml ## bool false ## if Option.value_map s.osr_count.lo ~default:false ~f:(fun lo -> ## osr_count always has both ends: it starts exact, a pull sets 0 and shift_out sets both
 src/analyser.ml ## bool true ## else if Option.value_map s.osr_count.hi ~default:true ~f:(fun hi -> ## osr_count always has both ends: it starts exact, a pull sets 0 and shift_out sets both
 src/analyser.ml ## int subtract to add ## (program_size - List.length program) ## a longer padding is never reached, as every pc is taken modulo the program size
