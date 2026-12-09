@@ -1001,14 +1001,19 @@ let%expect_test "a walk's reads leave a running engine's data alone" =
              (Engine.Config.of_program_config config)
              ~f:( := );
            write (host n).program_write words);
-       pulse (host 1).start;
-       pulse (host 0).check;
+       (* the memories keep their words through the clear, which starts engine 0's turn *)
+       pulse i.clocking.clear;
+       (host 1).start := Bits.vdd;
+       (host 0).check := Bits.vdd;
+       cycle ();
+       (host 1).start := Bits.gnd;
+       (host 0).check := Bits.gnd;
        let verdict = List.hd_exn o.check.verdicts in
        let waited = ref 0 in
        while Bits.to_bool !(verdict.busy) do
          cycle ();
          incr waited;
-         if !waited > 3 * Two.turn_cycles then raise_s [%message "no verdict"]
+         if !waited > Two.turn_cycles then raise_s [%message "no verdict"]
        done;
        let handed = List.rev !handed in
        let expected = List.mapi handed ~f:(fun n _ -> memory.(n % Array.length memory)) in
@@ -1018,5 +1023,5 @@ let%expect_test "a walk's reads leave a running engine's data alone" =
              ~accepted:(Bits.to_bool !(verdict.accepted) : bool)
              ~handed:(List.length handed : int)
              ~each_from_its_pointer:([%equal: int list] handed expected : bool)]);
-  [%expect {| ((accepted true) (handed 69484) (each_from_its_pointer true)) |}]
+  [%expect {| ((accepted true) (handed 4213) (each_from_its_pointer true)) |}]
 ;;
