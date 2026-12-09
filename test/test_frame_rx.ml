@@ -455,6 +455,82 @@ let%expect_test "a frame on the chip, beside running engines in lockstep" =
     |}]
 ;;
 
+(* Engine 0 owns the receiver and pulls a word every other cycle, which takes all its
+   turns. No frame word lands, and each word it hands over is the one at its pointer. *)
+let%expect_test "a frame waits on an owner that needs every turn" =
+  let random = Random.State.make [| 17 |] in
+  let frame = with_fcs (List.init 23 ~f:(fun n -> ((n * 37) + 5) land 0xff)) in
+  let samples = line ~random ~fifty:true ~ppm:50. ~jitter:5. frame in
+  let config =
+    { Program_config.default with
+      autopull = true
+    ; autopull_data = true
+    ; pull_threshold = 16
+    ; wrap_top = 1
+    }
+  in
+  let memory =
+    Array.init (1 lsl Isa.data_addr_bits) ~f:(fun addr ->
+      ((addr * 0x9e37) + 0x55) land 0xffff)
+  in
+  Chip.run
+    ~create:(Two.hierarchical ~gated:false ~memory:Flops)
+    (fun (h @ local) ~inputs:i ~outputs ->
+       let o = Before_and_after_edge.after_edge outputs in
+       let int r = Bits.to_unsigned_int !r in
+       let p = List.hd_exn i.hosts in
+       let e = List.hd_exn o.engines in
+       let handed = ref [] in
+       let cycle () =
+         let pop = int e.rx_level > 0 in
+         if pop then handed := int e.rx_head :: !handed;
+         p.rx_pop := Bits.of_bool pop;
+         Lws.cycle h
+       in
+       i.clocking.clear := Bits.vdd;
+       cycle ();
+       i.clocking.clear := Bits.gnd;
+       Engine.Config.iter2 p.config (Engine.Config.of_program_config config) ~f:( := );
+       let write (port : _ Engine.Program_write.t) words =
+         port.valid := Bits.vdd;
+         List.iteri words ~f:(fun addr word ->
+           port.addr <--. addr;
+           port.data <--. word;
+           cycle ());
+         port.valid := Bits.gnd
+       in
+       write p.program_write (Firmware.assemble "out isr, 16\npush");
+       write p.data_write (Array.to_list memory);
+       i.frame.base <--. base;
+       i.frame.fifty := Bits.vdd;
+       i.frame.arm := Bits.vdd;
+       cycle ();
+       i.frame.arm := Bits.gnd;
+       p.start := Bits.vdd;
+       cycle ();
+       p.start := Bits.gnd;
+       List.iter
+         (samples @ List.init 50 ~f:(fun _ -> [ 0; 0 ]))
+         ~f:(fun rd ->
+           i.rd := Bits.of_bit_list (List.rev rd);
+           cycle ());
+       let handed = List.rev !handed in
+       let expected = List.mapi handed ~f:(fun n _ -> memory.(n % Array.length memory)) in
+       print_s
+         [%message
+           ""
+             ~status:(Frame_rx.Status.map o.frame ~f:int : int Frame_rx.Status.t)
+             ~handed:(List.length handed : int)
+             ~each_from_its_pointer:([%equal: int list] handed expected : bool)]);
+  [%expect
+    {|
+    ((status
+      ((words 14) (finished 0) (fcs_ok 1) (half 1) (dropped 1) (receiving 0)
+       (armed 0)))
+     (handed 773) (each_from_its_pointer true))
+    |}]
+;;
+
 module One = Engines.Make (struct
     let engines = 1
   end)
