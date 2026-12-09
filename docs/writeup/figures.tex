@@ -196,6 +196,97 @@ runs in CI, and each has weakened copies that must fail.}
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{../die.png}
-\caption{The hardened die from gds run 47405296904, each cell coloured by its RTL module.}
+\caption{The hardened die from gds run 48076119204, each cell coloured by its RTL module.}
 \label{fig:die}
+\end{figure}}
+
+% The chip's verdicts against the board, and the START holds. Data in evidence.tex.
+\input{evidence}
+\newcommand{\figcliff}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=7mm, y=5mm]
+  \cliffdata
+  \foreach \k in {-6,...,-1} { \node[lab] at (\k+0.5, -0.5) {$\k$}; }
+  \node[lab] at (0.5, -0.5) {0};
+  \foreach \k in {1,2,3} { \node[lab] at (\k+0.5, -0.5) {$+\k$}; }
+  \draw[ink, semithick] (1, -0.1) -- (1, \cliffrows.1);
+  \node[lab] at (-1, -1.5) {cycles of delay added, counted from the firmware's slack};
+  \fill[ok] (-6, -3.2) rectangle (-5.4, -2.7); \node[lab, anchor=west] at (-5.3, -2.95) {ran, every edge on time};
+  \fill[bad] (0.6, -3.2) rectangle (1.2, -2.7); \node[lab, anchor=west] at (1.3, -2.95) {refused by the chip and the kernel};
+\end{tikzpicture}
+\caption{The chip's check against the board, over \clifftotal{} delay variants of 8 firmwares.
+Each row shows the last columns before the firmware's slack runs out. The \cliffrest{} variants
+to the left of what is drawn all ran on time. In all, \cliffran{} ran and \cliffrefused{} were
+refused, and no variant ran late.}
+\label{fig:cliff}
+\end{figure}}
+
+\newcommand{\figstarthold}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=60mm, y=8mm]
+  \begin{scope}[shift={(-2.8,0)}]
+  \draw[ink] (2.8, 0) -- (4.8, 0);
+  \foreach \t in {3.0, 3.5, 4.0, 4.5} {
+    \draw[ink] (\t, 0) -- (\t, -0.12);
+    \node[lab, below] at (\t, -0.12) {\t};
+  }
+  \node[lab, anchor=west] at (4.82, 0) {\textmu{}s};
+  \holddata
+  \draw[ink, dashed, semithick] (4.0, 0) -- (4.0, 3.5);
+  \node[lab, above] at (4.0, 3.5) {I2C needs 4.0};
+  \node[lab, text=bad, align=center, above] at (\holdpioat, 3.05) {pico-examples \texttt{pio\_i2c}\\\holdpiocount{} STARTs, \holdpioshort{} short};
+  \node[lab, text=ok, align=center, above] at (\holdhwat, 3.05) {the RP2040's I2C block\\\holdhwcount{} STARTs, \holdhwshort{} short};
+  \end{scope}
+\end{tikzpicture}
+\caption{How long each START is held, from SDA falling to SCL falling, as a logic analyser
+sampling at 24 MS/s reads the two captures in \texttt{test/board}.}
+\label{fig:starthold}
+\end{figure}}
+
+\newcommand{\figranges}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=5mm, y=5mm]
+  \foreach \name/\yo in {{as written}/0, {\texttt{out pins, 1 [12]}}/-4.6, {\texttt{out pins, 1 [13]}}/-9.2} {
+    \begin{scope}[yshift=\yo*5mm]
+      \node[lab, anchor=west] at (-22.5, 2.9) {\name};
+      \foreach \pc/\ins/\r in {8/{wait t+}/2, 11/{wait t+}/1, 13/{wait t}/0} {
+        \node[lab, anchor=east, font=\scriptsize\ttfamily] at (-16.6, \r) {\pc\ \ \ins};
+        \draw[ink!15] (-16, \r) -- (3.4, \r);
+      }
+      \draw[ink, dashed, semithick] (0, -0.6) -- (0, 2.6);
+    \end{scope}
+  }
+  \node[lab, above] at (0, 2.6) {deadline};
+  % as written
+  \draw[ok, line width=3pt] (-13, 2) -- (-12, 2);
+  \fill[ok] (-12, 1) circle[radius=0.9mm];
+  \fill[ok] (-14, 0) circle[radius=0.9mm];
+  % 12 more cycles
+  \begin{scope}[yshift=-23mm]
+    \draw[ok, line width=3pt] (-13, 2) -- (0, 2);
+    \fill[ok] (0, 1) circle[radius=0.9mm];
+    \fill[ok] (-14, 0) circle[radius=0.9mm];
+  \end{scope}
+  % 13 more cycles
+  \begin{scope}[yshift=-46mm]
+    \draw[bad, line width=3pt, -{Latex[length=3mm]}] (-13, 2) -- (3.4, 2);
+    \draw[bad, line width=3pt, -{Latex[length=3mm]}] (1, 1) -- (3.4, 1);
+    \draw[bad, line width=3pt, -{Latex[length=3mm]}] (-13, 0) -- (3.4, 0);
+    \draw[ink!45] (-16, -1.2) -- (3.4, -1.2);
+    \foreach \t in {-16, -12, -8, -4, 0} {
+      \draw[ink!45] (\t, -1.2) -- (\t, -1.45);
+      \node[lab, below] at (\t, -1.45) {\t};
+    }
+    \node[lab, below] at (-6.5, -2.5) {cycles from the deadline the wait is heading for};
+  \end{scope}
+\end{tikzpicture}
+\caption{What the check works out for the three deadline waits of \texttt{test/uart\_tx.asm}: the
+cycles, counted from its deadline, at which each wait can be reached. Left of the dashed line is
+early. With 12 more cycles on the \texttt{out}, one range touches the deadline and the program is
+accepted. With 13, the loop falls one cycle further behind on every pass, the ranges have no upper
+end, and the program is refused.}
+\label{fig:ranges}
 \end{figure}}
