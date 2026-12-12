@@ -43,3 +43,30 @@ html {
 #camel { position: fixed; bottom: 6px; left: -40px; font-size: 26px; pointer-events: none; animation: camel 6s linear forwards; }
 @keyframes camel { to { left: 100vw; } }
 html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
+
+.uart-demo {
+  margin: 1.4rem 0 1rem;
+  padding: 1.1rem 1.25rem;
+  background: #101925;
+  color: #f2f6fc;
+}
+.uart-demo p { margin: 0 0 0.85rem; }
+.uart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+.uart-pair a {
+  display: grid;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #53627a;
+  color: #98dfaa;
+  text-decoration: none;
+}
+.uart-pair a + a { color: #ffaaa4; }
+.uart-pair a:is(:hover, :focus-visible) { border-color: currentColor; background: #1b2d41; }
+.uart-pair code { background: none; padding: 0; border: 0; color: white; font-size: 1.05rem; }
+.uart-pair b { color: #ffcf56; }
+.uart-pair span { font-size: 0.93rem; }
+.uart-demo small { display: block; margin-top: 0.8rem; color: #c1ccdb; }
+.demo-links { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; }

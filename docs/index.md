@@ -4,8 +4,43 @@ This is a small chip that bit-bangs protocols from firmware, and it won't start 
 whose timing it can't prove. It's written in Hardcaml for Jane Street's protocol emulator
 ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
 
-<!-- numbers from files the site already serves: info.yaml, the results page's tally, the
-     corpus table; a missing source leaves its number out -->
+<div class="uart-demo">
+  <p>This UART sends one bit every 16 cycles. The loop uses four. How much delay can you add?</p>
+  <div class="uart-pair">
+    <a href="playground/?delay=12"><code>out pins, 1 <b>[12]</b></code><span>Accepted with zero slack</span></a>
+    <a href="playground/?delay=13"><code>out pins, 1 <b>[13]</b></code><span>Refused at instruction 8</span></a>
+  </div>
+  <small>Open either example in the playground to run the timing check.</small>
+</div>
+
+<div class="demo-links">
+  <a href="die/">Watch the live die</a>
+  <a href="flexibility.html">14 protocols on one FPGA build</a>
+  <a href="writeup.pdf">Read the write-up (PDF)</a>
+</div>
+
+## How it works
+
+Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is
+time. Each core has a 24-bit clock, a deadline register `t` and a period `p`. `wait t+`
+releases on the exact cycle of the deadline and moves it on by one period, so a frame never
+drifts. A UART bit or an I2C hold time is a deadline written in the program, not a count of
+instructions you hope adds up.
+
+Each program comes with a certificate, a table of timing bounds with a row per word. A small
+kernel checks the certificate and refuses anything it can't check. The kernel is proved
+against the RTL. If it accepts a program, that program never misses a deadline on the chip,
+under the assumptions in [What is not proved](verification.md#what-is-not-proved). The chip
+runs that check itself. Before a start it steps through the program against its certificate
+and refuses the start if a word fails. If a deadline is ever missed anyway, the engine lets
+go of its pins and halts, and that's proved too.
+
+Start with [Getting started](getting-started.md), or paste firmware into the playground.
+
+![From firmware to silicon](chain.svg)
+
+## What has been shown
+
 <style>
   .stats { list-style: none; padding: 0; margin: 0 0 4px; }
   .stats li { display: inline; }
@@ -27,21 +62,17 @@ ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at
       stats.append(li);
       stats.hidden = false;
     };
-    const text = (path) => fetch(path).then((r) => (r.ok ? r.text() : ""), () => "");
+    const text = (path) => fetch(path).then((r) => r.ok ? r.text() : "").catch(() => "");
     const page = (path) => text(path).then((t) => new DOMParser().parseFromString(t, "text/html"));
     const results = page("results/").then((d) => {
       const tally = d.getElementById("tally");
       return tally ? tally.textContent.replace(/\.$/, "") : "";
     });
-    const corpus = page("corpus/").then((d) => d.querySelectorAll('table a[href$=".html"]').length);
-    Promise.all([text("info.yaml"), results, corpus]).then(([yaml, tally, protocols]) => {
+    Promise.all([text("info.yaml"), results]).then(([yaml, tally]) => {
       const hz = /^\s*clock_hz:\s*(\d+)/m.exec(yaml);
       const tiles = /^\s*tiles:\s*"?(\d+x\d+)/m.exec(yaml);
       const viewer = document.getElementById("viewer");
       const pdk = viewer ? new URL(viewer.href).searchParams.get("pdk") || "" : "";
-      const proof = /(\d+) proved for all time/.exec(tally);
-      if (protocols) stat(protocols, "in the corpus");
-      if (proof) stat(proof[1], "claims proved for all time");
       if (hz) stat(Number(hz[1]) / 1e6, "MHz clock");
       if (tiles) stat(tiles[1], "tiles, IHP " + pdk.replace(/^ihp-sg13/, ""));
       if (tally) {
@@ -53,30 +84,11 @@ ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at
   })();
 </script>
 
-![from firmware to silicon](chain.svg)
-
-Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is
-time. Each core has a 24-bit clock, a deadline register `t` and a period `p`. `wait t+`
-releases on the exact cycle of the deadline and moves it on by one period, so a frame never
-drifts. A UART bit or an I2C hold time is a deadline written in the program, not a count of
-instructions you hope adds up.
-
-Each program comes with a certificate, a table of timing bounds with a row per word. A small
-kernel checks the certificate and refuses anything it can't check. The kernel is proved
-against the RTL. If it accepts a program, that program never misses a deadline on the chip,
-under the assumptions in [What is not proved](verification.md#what-is-not-proved). The chip
-runs that check itself. Before a start it steps through the program against its certificate
-and refuses the start if a word fails. If a deadline is ever missed anyway, the engine lets
-go of its pins and halts, and that's proved too.
-
-Start with [Getting started](getting-started.md), or paste firmware into the playground.
-
-## What has been shown
-
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline
   ([Verification](verification.md)).
-- 14 protocols I didn't choose, six drawn by a public random beacon and eight sealed in
-  advance, were all certified from their specs ([Flexibility](flexibility.md)).
+- Six protocols drawn by a public random beacon and eight sealed in advance ran on one
+  FPGA build. Thirteen passed. LIN sent the header but had no device to answer it.
+  Five specs gave no binding timing limits ([Flexibility](flexibility.md)).
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
   runs. Nothing has run on silicon yet ([Hardware](hardware.md)).
 - You can send a job to that board yourself by opening an issue

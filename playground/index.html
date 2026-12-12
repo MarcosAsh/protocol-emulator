@@ -56,6 +56,14 @@
   pre:empty { display: none; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0; font-size: 14px; }
   .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  #uart-delay { background: var(--code); padding: 10px 14px; gap: 8px; }
+  #uart-delay[hidden] { display: none; }
+  #uart-delay span { margin-right: 8px; }
+  #uart-delay button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--head); }
+  @media (max-width: 720px) {
+    #firmware-tab .split > div { grid-row: 1; }
+    #uart-delay button { padding-inline: 9px; }
+  }
   input, select { font: 13px var(--mono); color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
   input[type=checkbox], input[type=range] { padding: 0; accent-color: var(--head); }
   input[type=number] { width: 6rem; }
@@ -131,6 +139,12 @@
 <h1>Firmware timing playground</h1>
 <nav><a href="#firmware">Firmware</a><a href="#pio">PIO</a><a href="#diagram">Diagram</a><a href="#datasheet">Datasheet</a><a href="#isa">ISA</a></nav>
 <section id="firmware-tab">
+<div class="controls" id="uart-delay" hidden>
+  <span><code id="uart-line"></code> &nbsp;·&nbsp; 16 cycles per bit</span>
+  <button data-delay="0">No delay</button>
+  <button data-delay="12">12 cycles</button>
+  <button data-delay="13">13 cycles</button>
+</div>
 <p class="muted">The assembler, the timing analyser and the kernel, compiled to JavaScript
 with js_of_ocaml. The kernel checks the analyser's rows one instruction at a time; the
 proofs that its check is sound run in CI, not here. What the kernel accepts then goes
@@ -146,7 +160,7 @@ through a model of the chip's own load check, which can refuse it.</p>
 <div class="split">
 <textarea id="source" spellcheck="false" aria-label="Firmware"></textarea>
 <div>
-<p id="verdict"></p>
+<p id="verdict" role="status"></p>
 <pre id="detail"></pre>
 </div>
 </div>
@@ -319,6 +333,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
   };
   const verdictClass = (v) => v === "accepted" ? "accepted" : v === "nothing to check" ? "muted" : "refused";
   const run = () => {
+    syncDelay();
     const period = $("period").value === "" ? null : Number($("period").value);
     const pin = Number($("capture-pin").value) || 0;
     const r = pe.check($("source").value, period, $("single-edge").checked, pin,
@@ -507,10 +522,57 @@ A row no line names is listed as not checked. # starts a comment.</pre>
   $("dare-run").onclick = dareAll;
   $("dare-restore").onclick = () => { load(); run(); dareAll(); };
   $("sim-zoom").oninput = draw;
+  const uart = pe.examples.findIndex(([name]) => name === "uart_tx");
+  const delays = $("uart-delay").querySelectorAll("button");
+  const presets = new Map();
+  if (uart >= 0) {
+    const source = pe.examples[uart][1];
+    for (const button of delays) {
+      const delay = Number(button.dataset.delay);
+      presets.set(delay, delay ? stretch(delay)(source)[0] : source);
+    }
+  }
+  const syncDelay = () => {
+    const selected = Number($("example").value) === uart;
+    let matched = false;
+    for (const button of delays) {
+      const delay = Number(button.dataset.delay);
+      const active = selected && $("source").value === presets.get(delay);
+      if (active) $("uart-line").textContent = "out pins, 1" + (delay ? " [" + delay + "]" : "");
+      button.setAttribute("aria-pressed", String(active));
+      matched ||= active;
+    }
+    $("uart-delay").hidden = !matched;
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      const current = new URL(location.href);
+      const active = $("uart-delay").querySelector('[aria-pressed="true"]');
+      if (active && active.dataset.delay !== "0") current.searchParams.set("delay", active.dataset.delay);
+      else current.searchParams.delete("delay");
+      if (current.href !== location.href) history.replaceState(history.state, "", current);
+    }
+  };
+  const setDelay = (delay) => {
+    $("source").value = presets.get(delay);
+    run();
+  };
+  for (const button of delays) {
+    button.onclick = () => {
+      setDelay(Number(button.dataset.delay));
+      $("dares").hidden = true;
+    };
+  }
+  $("source").addEventListener("input", syncDelay);
   $("example").onchange = () => { load(); run(); };
   $("check").onclick = run;
-  load();
-  run();
+  const preset = new URLSearchParams(location.search).get("delay");
+  if (uart >= 0 && (preset === "12" || preset === "13")) {
+    $("example").value = String(uart);
+    load();
+    setDelay(Number(preset));
+  } else {
+    load();
+    run();
+  }
 
   pe.pioExamples.forEach(([name], i) => $("pio-example").add(new Option(name, i)));
   const loadPio = () => {
