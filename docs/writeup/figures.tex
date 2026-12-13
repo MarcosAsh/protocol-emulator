@@ -24,7 +24,8 @@
   \node[box, minimum width=22mm] (ker)  at (62,0)  {kernel\\checks rows};
   \node[box, minimum width=26mm, fill=chip] (walk) at (101,0) {load checker\\walks the program};
   \node[box, minimum width=16mm, fill=chip] (eng)  at (131,0) {engine\\starts};
-  \node[lab, text=bad] (r1) at (62,-13)  {refused, with the late line};
+  \node[lab, text=bad] (late) at (30,-13) {possible late wait};
+  \node[lab, text=bad] (r1) at (62,-13) {invalid certificate};
   \node[lab, text=bad] (r2) at (101,-13) {start refused};
   \begin{scope}[on background layer]
     \fill[host, rounded corners=3pt] (-13,-17) rectangle (79,8);
@@ -36,12 +37,12 @@
   \draw[arr] (ana) -- (ker);
   \draw[arr, draw=ok] (ker) -- node[lab, above, text=ok] {SPI} (walk);
   \draw[arr, draw=ok] (walk) -- (eng);
+  \draw[arr, draw=bad] (ana) -- (late);
   \draw[arr, draw=bad] (ker) -- (r1);
   \draw[arr, draw=bad] (walk) -- (r2);
 \end{tikzpicture}
-\caption{The path from firmware to pins. The kernel on the host and the load checker on the
-chip both check the certificate, so a program the host never checked still cannot start. The
-chip's check is the stricter one.}
+\caption{The analyser flags the 13-cycle delay on the host. The chip makes its own decision.
+Only a successful check of the loaded program and its certificate enables a start.}
 \label{fig:chain}
 \end{figure}}
 
@@ -184,10 +185,10 @@ runs in CI, and each has weakened copies that must fail.}
   \draw[ink!60] (0,-0.5) -- node[lab, below] {drawn by the beacon} (6,-0.5);
   \draw[ink!60] (6.6,-0.5) -- node[lab, below] {held out, sealed by hash} (14.6,-0.5);
   \fill[ok] (2.2,-2.6) rectangle (2.8,-2.1); \node[lab, anchor=west] at (2.9,-2.35) {yes};
-  \fill[hollow] (4.6,-2.6) rectangle (5.2,-2.1); \node[lab, anchor=west] at (5.3,-2.35) {no, the certificate is hollow};
+  \fill[hollow] (4.6,-2.6) rectangle (5.2,-2.1); \node[lab, anchor=west] at (5.3,-2.35) {no binding limit};
   \fill[ok!35] (10.2,-2.6) rectangle (10.8,-2.1); \node[lab, anchor=west] at (10.9,-2.35) {in part};
 \end{tikzpicture}
-\caption{The 14 protocols I did not choose. All are certified, 9 against limits that bind, and
+\caption{The six drawn and eight held-out protocols. All are certified, 9 against limits that bind, and
 13 pass on the board with LIN passing in part.}
 \label{fig:flex}
 \end{figure}}
@@ -196,7 +197,7 @@ runs in CI, and each has weakened copies that must fail.}
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{../die.png}
-\caption{The hardened die from gds run 48076119204, each cell coloured by its RTL module.}
+\caption{The hardened die, coloured by RTL module. The \href{https://github.com/MarcosAsh/protocol-emulator/actions/runs/48076119204}{\underline{GDS run}} reports 48,917 standard cells at 66.7\% utilisation, +1.998\,ns of setup slack at the slow corner and +0.053\,ns of hold slack.}
 \label{fig:die}
 \end{figure}}
 
@@ -215,8 +216,8 @@ runs in CI, and each has weakened copies that must fail.}
   \fill[ok] (-6, -3.2) rectangle (-5.4, -2.7); \node[lab, anchor=west] at (-5.3, -2.95) {ran, every edge on time};
   \fill[bad] (0.6, -3.2) rectangle (1.2, -2.7); \node[lab, anchor=west] at (1.3, -2.95) {refused by the chip and the kernel};
 \end{tikzpicture}
-\caption{The chip's check against the board, over \clifftotal{} delay variants of 8 firmwares.
-Each row shows the last columns before the firmware's slack runs out. The \cliffrest{} variants
+\caption{The chip's check on the FPGA across \clifftotal{} delay variants of 8 firmwares.
+Zero uses up the last cycle of slack. The 16-cycle example on page~1 is \texttt{uart\_tx16}. The \cliffrest{} variants
 to the left of what is drawn all ran on time. In all, \cliffran{} ran and \cliffrefused{} were
 refused, and no variant ran late.}
 \label{fig:cliff}
@@ -283,8 +284,7 @@ sampling at 24 MS/s reads the two captures in \texttt{test/board}.}
     \node[lab, below] at (-6.5, -2.5) {cycles from the deadline the wait is heading for};
   \end{scope}
 \end{tikzpicture}
-\caption{What the check works out for the three deadline waits of \texttt{test/uart\_tx.asm}: the
-cycles, counted from its deadline, at which each wait can be reached. Left of the dashed line is
+\caption{Arrival times at the three deadline waits in \texttt{test/uart\_tx.asm}, in cycles relative to each deadline. Left of the dashed line is
 early. With 12 more cycles on the \texttt{out}, two of the ranges reach the deadline and the program is
 accepted. With 13, the loop falls one cycle further behind on every pass, the ranges have no upper
 end, and the program is refused.}

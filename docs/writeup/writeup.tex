@@ -9,60 +9,96 @@
 \usepackage{enumitem}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont={bf,sf},labelsep=quad,justification=raggedright,singlelinecheck=false}
 \usepackage{xcolor}
 \usepackage{ifthen}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 \usepackage[colorlinks,linkcolor=ink,urlcolor=ink]{hyperref}
 \input{figures}
+\hypersetup{pdftitle={A chip that refuses firmware it can't prove is on time},
+  pdfauthor={Marcos Ashton Iglesias},urlcolor=ink}
+\raggedbottom
+\newcommand{\demo}[3]{\href{https://marcosash.github.io/protocol-emulator/playground/?delay=#1}{%
+  \colorbox{#2!8}{\parbox[c][13mm][c]{0.455\linewidth}{\centering
+    \textcolor{#2}{\texttt{out pins, 1 [#1]}}\\[-1pt]\small\sffamily #3}}}}
+\newcommand{\sourcefile}[2]{\href{https://github.com/MarcosAsh/protocol-emulator/blob/main/#1}{\texttt{#2}}}
 \setlist{itemsep=2pt,topsep=4pt}
 \setlength{\parskip}{5pt plus 1pt}
 \setlength{\parindent}{0pt}
 \renewcommand{\arraystretch}{1.25}
 \newcommand{\open}[1]{\par\medskip\noindent\fcolorbox{bad}{bad!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Open.} #1}}\par\medskip}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
-\title{A chip that refuses firmware it can't prove is on time}
-\author{Marcos Ashton Iglesias}
-\date{}
 \begin{document}
-\maketitle
+\thispagestyle{plain}
+{\sffamily\color{ink}\small Marcos Ashton Iglesias\hfill Jane Street Protocol Emulator ASIC Competition\par}
+\smallskip
+{\color{ink}\hrule}
+\bigskip
+{\sffamily\bfseries\color{ink}\fontsize{23}{26}\selectfont
+A chip that refuses firmware\\it can't prove is on time\par}
 
+I can break my UART transmitter by changing a delay from 12 cycles to 13. It has 16 clock cycles to send each bit. Four go on the loop itself. With 12 cycles of delay it meets the next deadline exactly. With 13 it loses a cycle on every pass.
 
-In a protocol, a byte sent one cycle late is a wrong byte. PIO and PRU both give you exact cycles, but adding them up is your job. Get the sum wrong and an edge is late, and nothing tells you. I wanted a chip that tells you, before the program runs.
+Try both versions in the browser. Each link opens the same transmitter and runs the check.
 
-My entry is a small chip that bit-bangs protocols from firmware and won't start any firmware whose timing it can't check. It's written in Hardcaml and hardened for IHP SG13CMOS5L through Tiny Tapeout, in 8\,$\times$\,4 tiles at 48 MHz. A program the check accepts never misses a deadline on the core. That's proved against the RTL, under four assumptions listed below. What the bits mean is tested and not proved.
+\noindent\demo{12}{ok}{Accepted with zero cycles to spare}\hfill
+\demo{13}{bad}{Three waits can run late}\par
+
+My entry is a chip that drives protocols from firmware. I built two small cores in Hardcaml and gave each a clock and a deadline register. Before either core can start, the chip checks a timing certificate against the program in its memory. That happens even if the host skips its own check.
 
 \figchain
 
-\section*{What I have today}
+\section*{Results before fabrication}
 
 \begin{itemize}
-\item A hardened design that passes the Tiny Tapeout precheck. It has 48,917 standard cells at 66.7\% utilisation, with setup slack of +1.998 ns at the slow corner and hold slack of +0.053 ns (gds run 48076119204).
-\item 72 library firmwares over 40 protocols, all accepted by the timing check.
-\item 36 claims proved for all time, out of the 53 on the public results page.
-\item The same RTL running on an Icepi Zero FPGA, with 42 recorded board runs.
-\item 14 protocols I did not pick, written blind from their specs with no change to the chip.
+\item I ran 14 new protocols on one frozen FPGA bitstream. Thirteen passed. For LIN I could check only the header. Nine of the 14 had timing limits that could rule out a program.
+\item The library has 72 firmwares for 40 protocols. All pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
+\item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time. Under the assumptions on page~\pageref{sec:assumptions}, a program the kernel accepts never misses a deadline on the core. A program can still send the wrong bits.
+\item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz. I have no silicon yet. All the board measurements are from the FPGA.
 \end{itemize}
-
-To see a refusal yourself, give the \texttt{out} in \texttt{test/uart\_tx.asm} a delay of 13, so the line reads \texttt{out pins, 1 [13]}, and run \texttt{dune exec -{}- bin/generate.exe assemble test/uart\_tx.asm}. Once the repo is built it takes about five seconds and names the three waits that can be missed.
-
-There is no silicon yet. Every board result in this write-up is the chip's RTL on an FPGA.
+\clearpage
 
 \figdie
 
 \section*{How it works}
 
-Two small cores drive the pins, much like the RP2040's PIO. The difference is that each core keeps time. It has a 24-bit clock, a deadline register \texttt{t} and a period \texttt{p}. The instruction \texttt{wait t+} releases on the exact cycle of the deadline and then moves the deadline on by one period. A UART bit or an I2C hold time becomes a deadline written in the program, and a frame never drifts however long it is.
+Each core has a 24-bit clock, a deadline register \texttt{t} and a period \texttt{p}. The instruction \texttt{wait t+} releases on the deadline and adds \texttt{p} to \texttt{t}. The next bit is timed from the last deadline. An early arrival at the wait buys idle cycles without moving the rest of the frame.
+
+For the experiment on the next page, the cores run at 48\,MHz and the transmitter sends 9,600 bits a second. That gives me 5,000 cycles per bit. I sent the same message twice, first with the host mostly idle, then with it flooding the SPI port.
+
+The logic analyser takes one sample every 24 core cycles. It can show whether the traces differ at that scale. To answer the question about a single cycle, I need the proof.
 
 \figtiming
 
-Once the deadlines are in the program, a tool can check them. A kernel of 1,837 lines of OCaml reads a certificate of a program's timing and either accepts it or says which line can run late. The kernel is proved against the RTL: a program it accepts never misses a deadline on the core, under the assumptions further down.
+\section*{Where the twelve cycles go}
+
+The capture above is a 9600 baud run. To see the limit in a few instructions, I use the much faster \sourcefile{test/uart_tx.asm}{test/uart\_tx.asm}. At 48\,MHz, a bit lasts 16 cycles. The program sets \texttt{x} to 7 and sends eight data bits, one at a time.
+
+\begin{center}
+\begin{tabularx}{0.94\linewidth}{@{}r l L@{}}
+\toprule
+\textbf{PC} & \textbf{Bit loop} & \textbf{Cycles used} \\
+\midrule
+8 & \texttt{wait t+} & 1 after waiting for the deadline \\
+9 & \texttt{out pins, 1 [12]} & 1 to issue and 12 of delay \\
+10 & \texttt{jmp x-{}-, bit} & 2 whether the jump is taken or falls through \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+That adds up to $1+1+12+2=16$. One more cycle at address 9 puts the next pass through address 8 a cycle behind. The two waits after the loop, at 11 and 13, can run late too.
+
+The analyser works out a range for the arrival time at each instruction, measured from the current deadline. A negative number means early. A zero means the core got there just in time. Figure~\ref{fig:ranges} shows the three waits before and after I changed the delay.
 
 \figranges
 
-I didn't want to trust the host to run the check, so the chip runs it too. Before an engine can start, a load checker on the chip walks the program in its memory against the certificate. If the walk isn't accepted, the start is refused. If an engine faults anyway, it lets go of its pins and halts, and that's proved too.
+The analyser proposes a table of ranges. A kernel of 1,837 lines of OCaml checks that each instruction takes the core into a range allowed at its successor. It can reject a table even when the analyser reports no late wait.
 
-The rest of the chip is small. Each engine has a 16-bit data path, a 9-bit program counter over its own 512-word program memory, and registers \texttt{x}, \texttt{y} and \texttt{p}. Shift registers move bits to and from the pins, with a 15-word FIFO each way to the host. The host talks SPI on four pins. The firmware sees 5 inputs, 7 outputs and 8 bidirectional pins, plus 8 internal wires between the engines.
+The host sends the words and a compact certificate over SPI. The chip reads the program back from its own memory and checks it against that certificate. I call this a walk. A failed walk blocks the start. A fault during execution releases the pins and halts the engine.
+
+Each engine has a 16-bit data path, a 9-bit program counter over its own 512-word program memory, and registers \texttt{x}, \texttt{y} and \texttt{p}. Shift registers move bits to and from the pins, with a 15-word FIFO each way to the host. The host talks SPI on four pins. The firmware sees 5 inputs, 7 outputs and 8 bidirectional pins, plus 8 internal wires between the engines.
 
 There are three IHP 512\,$\times$\,16 SRAM macros, a program memory for each engine and one data memory that the engines read on alternate cycles. They take power the way Tiny Tapeout's SRAM example does, through its ExtendPowerStripes step. I changed the macro's LEF only to open its Metal4 obstruction under each stripe, and the power pins are where IHP put them.
 
@@ -91,83 +127,112 @@ Instructions are 16 bits. If you've written PIO you'll recognise most of it.
 \end{tabularx}
 \end{center}
 
-One rule makes the rest possible: timing is fixed by the word and the engine's configuration. Every instruction but a jump takes one cycle plus its delay, and a wait adds its stall. A jump takes two cycles whether or not it is taken. That rule is a proved lemma (\texttt{formal/issue\_timing.sby}), and it lets the kernel count cycles from the program text. The full encoding and the host's registers are in \texttt{docs/info.md}.
+The instruction word and the engine configuration determine the cycle cost. Every instruction but a jump takes one cycle plus its delay, and a wait adds its stall. A jump takes two cycles whether or not it is taken. That rule is a proved lemma (\texttt{formal/issue\_timing.sby}), and it lets the kernel count cycles from the program text. The full encoding and the host's registers are in \texttt{docs/info.md}.
 
-\section*{The tools}
+\clearpage
+\section*{Checking a program}
 
 One binary, \texttt{generate.exe}, emits the chip's Verilog, assembles firmware, runs it on a model and writes certificates. A release build for Linux needs no OCaml. If you don't want to install anything, the playground runs the kernel in your browser.
 
-The assembler takes PIO-style syntax with labels, \texttt{.side\_set}, \texttt{.wrap} and a \texttt{[delay]} on each line. An analyser then works out how far ahead of its deadline each instruction runs and proposes the certificate. The analyser doesn't have to be trusted, because the kernel checks what it proposes. In \texttt{test/uart\_tx.asm}, a delay of 13 on the \texttt{out} is refused at all three waits and a delay of 12 passes with zero slack.
+The assembler takes PIO-style syntax with labels, \texttt{.side\_set}, \texttt{.wrap} and optional delays on instructions other than jumps. To try the same example locally, change the \texttt{out} in \texttt{test/uart\_tx.asm} and run
 
-My favourite part is the ppx. \texttt{[\%firmware ...]} runs the same check at OCaml compile time, so a timing bug is a compile error on the offending line.
+\begin{center}
+\colorbox{soft}{\parbox{0.95\linewidth}{\small\ttfamily
+dune exec -{}- bin/generate.exe assemble test/uart\_tx.asm}}
+\end{center}
 
-A few more tools came out of the same analysis:
+With \texttt{[12]} the assembler prints 15 words. The worst slack is zero. The kernel accepts the certificate and the chip's load check accepts its 15-word encoding. With \texttt{[13]} the analyser stops before either check and prints the three waits at risk.
+
+\subsection*{Catching it while compiling OCaml}
+
+My favourite part is the ppx. I can put assembly inside \texttt{[\%firmware ...]} and get an error on the line that can run late. This example comes from \sourcefile{test/test_ppx_firmware.ml}{test/test\_ppx\_firmware.ml}.
+
+\begin{center}
+\colorbox{soft}{\parbox{0.95\linewidth}{\small
+\ttfamily 15 | \quad wait t+\\
+\phantom{15 | \quad}\textcolor{bad}{\string^\string^\string^\string^\string^\string^\string^}\\[3pt]
+\rmfamily The loop takes 17 cycles and moves the deadline by 16. Each pass puts the wait one cycle further behind.}}
+\end{center}
+
+I edited the output instruction. The compiler points at the wait above it. The core reaches that wait early on its first pass. It's the jump back that brings the core to the same wait late.
+
+\subsection*{What else the tools can check}
 
 \begin{itemize}
-\item The FSM compiler turns a Hardcaml \texttt{Always.State\_machine} into firmware. The example is the unmodified \texttt{Uart.Tx} from Jane Street's hardcaml\_hobby\_boards, proved to drive the pin as the circuit drives its line, four cycles later.
+\item The FSM compiler turns a Hardcaml \texttt{Always.State\_machine} into firmware. The example is the unmodified \texttt{Uart.Tx} from Jane Street's hardcaml\_hobby\_boards. At four clocks per bit, with each byte supplied at least four cycles after ready, I proved the firmware drives the same line four cycles later.
 \item \texttt{learn} fits a protocol from a recording of edge times and writes firmware for it. It refuses when the recording doesn't settle the protocol. Six recorded protocols were learned and replayed on the board.
-\item The PIO checker points the timing analysis at RP2040 PIO programs. It found a bug in someone else's code, covered below.
+\item The PIO checker analyses RP2040 PIO programs. It caught a short I2C START in Raspberry Pi's example (Figure~\ref{fig:starthold}).
 \end{itemize}
 
+\clearpage
 \section*{How I checked it}
 
-The live version of this table is the results page, which reads CI job logs and nothing else.
+The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} links each claim to the CI job that checked it.
 
 \begin{center}\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{0.30\linewidth}>{\raggedright}p{0.34\linewidth}L@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.445\linewidth}L@{}}
 \toprule
-\textbf{Claim} & \textbf{How it is checked} & \textbf{Result} \\
+\textbf{What holds for all time} & \textbf{Proof and scope} \\
 \midrule
-A program the kernel accepts never misses a deadline & induction on the RTL, plus a SAT proof that accepted tables are closed under the kernel's step & proved for all time \\
-The chip starts an engine only after an accepted walk of its program & induction on the RTL (\texttt{gate}, \texttt{certify}, \texttt{complete}) & proved for all time \\
-A faulted engine drives no pin and stays halted until cleared & induction on the RTL (\texttt{fail\_safe}) & proved for all time \\
-With a spacing in the certificate, each counted edge of a watched pin pair is spaced & induction on the RTL (\texttt{phase\_spacing}, 11 jobs) & proved for all time, for firmware without Manchester or a line code \\
-Two engines that share no pad, word or data region behave as each would alone (the conditions are in \texttt{docs/verification.md}) & induction on the RTL (\texttt{isolation}) & proved for all time \\
-Each library firmware's certificate holds & induction, 78 certificates (the library's 72 and 6 more firmwares) & proved for all time \\
-The hardened netlist equals the RTL & equivalence from all flops zero, and again from any state once reset & proved for all time \\
-The FPGA netlists equal the RTL & equivalence at 48 and 40 MHz & proved for all time \\
-The USB receiver writes a packet of up to 8 data bytes as it was sent, and the 10BASE-T receiver a frame of any length & induction on the RTL & proved for all time \\
-The RTL runs the protocols & cocotb and recorded pin traces & 78 pass on RTL, 73 at gate level, 174 at gate level with the router's delays, over the slow, typical and fast corners \\
-The tests notice a broken core & mutation testing & 126 of 128 valid mutants killed, the other 2 are equivalent \\
-It works on a board & Icepi Zero running the RTL, captured by two logic analysers & 34 pass, LIN in part, 6 learning runs, and 1 fail that belongs to the Pico's PIO (below) \\
+A program the kernel accepts never misses a deadline. &
+Induction on the RTL and a SAT proof of the kernel's step, under the four assumptions on page~\pageref{sec:assumptions}. \\[4pt]
+The chip starts an engine only after its program passes the load check. &
+Three proofs cover the start gate, the certificate and the end of the walk (\texttt{gate}, \texttt{certify}, \texttt{complete}). \\[4pt]
+A fault releases the pins. The engine halts within two edges and stays halted until clear. &
+Induction with the engine configuration fixed (\texttt{fail\_safe}). \\[4pt]
+Counted edges on a pair of pins meet the spacing in their certificate. &
+Eleven induction jobs (\texttt{phase\_spacing}). This excludes Manchester and other line codes. \\[4pt]
+Engine 0's pins and host reads agree across two runs with different engine 1 activity. &
+Induction under the \href{https://marcosash.github.io/protocol-emulator/verification.html}{\underline{isolation assumptions}} on routing, pin use, starts and memory access. \\[4pt]
+Each library certificate holds. &
+Induction for 78 firmwares, including all 72 in the library. \\[4pt]
+The hardened netlist and FPGA netlists match the RTL. &
+ASIC equivalence from zero and again after reset from any state. FPGA equivalence at 48 and 40\,MHz. \\[4pt]
+USB packets and 10BASE-T frames reach memory intact. &
+Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ethernet frames of any length at 40 or 50\,MHz. \\
+\midrule
+\textbf{What I tested} & \textbf{What passed} \\
+\midrule
+RTL simulations and recorded traces & 78 passes (51 tests and 27 replays). \\[4pt]
+Gate-level simulations & 73 passes, plus 174 with routed delays across slow, typical and fast corners. \\[4pt]
+Deliberate changes to the design & The tests detected 126 of 128 valid mutants. The other two were equivalent. \\[4pt]
+42 runs on the Icepi Zero & 34 passes, a partial LIN run, 6 learning runs and a failure in the Pico's PIO example. \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-The RTL and gate-level counts differ mostly because only the RTL runs the 19 bench rehearsals, which simulate milliseconds, and only the gate level replays the 15 sigrok traces.
+The RTL suite includes 19 bench rehearsals that simulate milliseconds. Only the gate-level suite replays the 15 sigrok traces.
 
 The deadline theorem is proved in two halves. On the RTL side, SymbiYosys proves by induction that the core moves between certificate rows exactly as the kernel's step function says, and that a deadline wait entered in time never faults. On the OCaml side, a SAT query proves that an accepted table is closed under that step, over every instruction word and every row. For that query an UNSAT counts only when cake\_lpr, a verified checker, accepts the solver's proof.
 
 \figproof
 
-It rests on four assumptions:
+\phantomsection\label{sec:assumptions}The proof makes four assumptions.
 
 \begin{itemize}
 \item Every run-time write to \texttt{p}, other than a \texttt{set}, carries the period the check was given.
 \item A receiver's capture pin starts at the other level and makes at most one edge between arming and release.
-\item The core runs the words and configuration that were checked.
+\item The core runs the checked words and configuration, with zeros past the program.
 \item The configuration is fixed from power-on.
 \end{itemize}
 
 The chip watches the first two itself. If either breaks, the engine faults and releases its pins. The third is what the load checker enforces.
 
-A proof can pass for the wrong reason. So every lemma in \texttt{formal/} now ships with weakened copies of itself, each with a premise dropped, and every copy has to fail. The board runs get the same treatment. \texttt{demo/witness.py} re-hashes a run, decodes the capture again, then breaks it on purpose and expects the check to fail.
+A proof can pass for the wrong reason. I drop premises from the lemmas in \texttt{formal/} and require the weakened versions to fail. For board runs, \texttt{demo/witness.py} checks the hashes, replays the capture or checks the logs, then deliberately alters the evidence. Those checks have to catch the change.
 
-The board agrees with the model where I could compare them. The chip's own check was run over 3,735 delay variants of 8 firmwares. It accepted 3,711, all of which ran on time, and refused 24, the same 24 the kernel refuses. In another run an engine held a line low against a pull-up until it faulted, and the analyser saw the line rise and stay high.
+I ran the chip's own check over 3,735 delay variants of 8 firmwares. It accepted 3,711, all of which ran on time, and refused 24, the same 24 the kernel refuses. In another run an engine held a line low against a pull-up until it faulted, and the analyser saw the line rise and stay high.
 
 \figcliff
 
 \section*{What the checks caught}
 
-The checks found real bugs: in my design, in my tests, in the flow and in other people's code.
-
 The equivalence check between the hardened netlist and the RTL failed on the 8\,$\times$\,4 design. At first it looked like a timeout. It turned out to be a real mismatch from the synthesis step, and turning off one arithmetic optimisation in the flow fixed it. Without that check I would have submitted a chip that didn't match its own RTL.
 
 A mutant showed that a showahead FIFO held one word more than its capacity. A proof found a stale power-up word at the head of an empty receive FIFO. The analyser's soundness check found an \texttt{add t, x} after a spent \texttt{jmp x-{}-} that was certified 65,536 cycles wrong. A link simulation once passed while simulating zero frames. A self-check I trusted passed 1,000 randomised trials with eight holes in it.
 
-The most recent one was in November. My mutation runs gave each mutant 2,700 seconds, and the unmutated test suite had grown to 3,038 seconds. So no mutant could ever survive, and about half the results were timeouts counted as kills. I fixed the timeout and ran them again. On the engine, decoder, pins and host port the tests kill 126 of the 128 valid mutants (run 46666388274). The other two are equivalent, so no test could tell them from the original. Both are listed in \texttt{test/mutation\_allow.txt}.
+In November I found a problem with the mutation tests. My mutation runs gave each mutant 2,700 seconds, and the unmutated test suite had grown to 3,038 seconds. So no mutant could ever survive, and about half the results were timeouts counted as kills. I fixed the timeout and ran them again. On the engine, decoder, pins and host port the tests kill 126 of the 128 valid mutants (run 46666388274). The other two are equivalent, so no test could tell them from the original. Both are listed in \texttt{test/mutation\_allow.txt}.
 
-The checker also found a bug that wasn't mine. Raspberry Pi's example I2C program for PIO holds a START for 3.125\,\textmu{}s where I2C needs 4.0. The capture in the repo has 290 starts and every one is short, while the RP2040's own I2C block held about 4.4\,\textmu{}s. I filed it upstream as pico-examples \#796. That run is the one FAIL in my board witnesses, and I kept it there on purpose.
+The checker also found a bug that wasn't mine. Raspberry Pi's example I2C program for PIO holds a START for 3.125\,\textmu{}s where Standard-mode I2C needs 4.0. The capture in the repo has 290 starts and every one is short, while the RP2040's own I2C block held about 4.4\,\textmu{}s. I filed it upstream as pico-examples \#796. That run is the one FAIL in my board witnesses, and I kept it there on purpose.
 
 \figstarthold
 
@@ -177,13 +242,13 @@ The last was in how Hardcaml names signals. A \texttt{let\%hw} inside a \texttt{
 
 \section*{Can it run protocols I didn't design it for?}
 
-This is the part of the brief I cared most about, so I set myself a test. None of the 14 protocols below needed a change to the chip, and the board runs all used one frozen bitstream (sha256 012dc5e1b0769f12).
+I tried 14 protocols without changing the chip. Every board run used the same frozen FPGA build (SHA-256 prefix \texttt{012dc5e1b0769f12}).
 
-Six protocols were drawn at random. A public randomness beacon (drand round 33346612) picked six of sigrok's decoders. I pinned each spec by URL and hash before any run. An agent wrote the firmware blind from the spec. Two readers pulled the timing limits out of the spec separately, and I ruled where they disagreed. Each took 24 to 50 minutes. All six are certified and all six pass on the board: Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio.
+Six protocols were drawn at random. A public randomness beacon (drand round 33346612) picked six of sigrok's decoders. I pinned each spec by URL and hash before any run. An agent wrote the firmware blind from the spec. Two readers pulled the timing limits out of the spec separately, and I ruled where they disagreed. Each took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
 
 Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight are certified. On the board seven pass and LIN passes in part. The chip sends the break, the sync and the identifier correctly, and nothing on my bench answers as a LIN slave.
 
-Some of these certificates are hollow. A certificate is only as strong as the limits the spec gives. For LFAST, RC-6, TDM audio, NEC infrared and Wiegand the spec gives no binding timing limit, so their certificates say little. That leaves 9 of the 14 certified against real limits.
+For LFAST, RC-6, TDM audio, NEC infrared and Wiegand the spec gives no binding timing limit, so their certificates say little. That leaves 9 of the 14 certified against real limits.
 
 \figflex
 
@@ -191,7 +256,7 @@ Each firmware also has a window of clock frequencies inside which its limits sta
 
 \section*{The bench}
 
-The UART demo needs only a USB serial adapter. The others need the parts their protocols always need:
+The UART demo needs only a USB serial adapter. Here is what I use for the others.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{0.27\linewidth}L@{}}
@@ -209,15 +274,18 @@ USB & 1.5 k pull-up and a connector \\
 \end{tabularx}
 \end{center}
 
-My bench is an Icepi Zero running the chip's RTL in place of the silicon, with one Raspberry Pi Pico as the host and a second as the peer. I wanted one wiring for every demo, so I designed a carrier PCB that wires every part once. Two 24 MS/s logic analysers capture every run. The board is public under CERN-OHL-P. If you open a GitHub issue with a firmware job, it runs on the board and you get the capture back.
+One Pico hosts the Icepi Zero and another acts as the peer. I designed a carrier so I could leave everything wired up. I published the carrier design under CERN-OHL-P. The two logic analysers can each sample at 24\,MS/s.
 
+I saved logic analyser captures for 39 of the 42 runs. The UART capture in Figure~\ref{fig:timing} and the keyboard run use 2\,MS/s. For Ethernet receive, USB enumeration and the certificate sweep, I kept logs instead. A \href{https://github.com/MarcosAsh/protocol-emulator/issues/new?template=lab.yml}{\underline{firmware job}} submitted through GitHub can run on the bench.
+
+\clearpage
 \section*{How I used AI}
 
-I used AI a lot. I worked in Claude Code, and agents wrote most of the code: the Hardcaml, the firmware, the kernel and analyser, the proof harnesses, the tests, the bench scripts and the CI. I set the direction, approved hardware changes, built and ran the bench, and ruled on every disagreement between spec readers.
+I used Claude Code extensively. Agents wrote most of the Hardcaml, the firmware, the kernel and analyser, the proof harnesses, the tests, the bench scripts and the CI. I set the direction, approved hardware changes, built and ran the bench, and settled disagreements between spec readers. I also used Codex to review the evidence, revise this write-up and work on the website and video.
 
-Because agents wrote so much, I set one rule early. Nothing an agent writes counts until it passes a check that doesn't depend on the agent saying so. A hardware change is done only after tests, proofs, a harden with positive slack, gate-level simulation and a run on the board. A solver's answer counts where an independent checker accepts its proof. A review finding counts only with a reproducer that fails on the code.
+I wanted evidence I could check myself. A hardware change is done only after tests, proofs, a harden with positive slack, gate-level simulation and a run on the board. A solver's answer counts where an independent checker accepts its proof. A review finding counts only with a reproducer that fails on the code.
 
-Those checks caught real mistakes by agents. I had agents write DShot600, SENT and CEC firmware straight from the specs. Four of the eight drafts were refused, all of them SENT: one by the assembler and three by the kernel. I also turned agents against my own claims. Every serious problem they confirmed was in code that was only tested. None was in code that was proved.
+I asked agents to write DShot600, SENT and CEC firmware straight from the specs. Of the eight drafts, the assembler refused one and the kernel refused three. All four were SENT. I also turned agents against my own claims. Every serious problem they confirmed was in code that was only tested. None was in code that was proved.
 
 Not every check is independent of the agents. One agent wrote the DShot600, SENT and CEC firmware and their decoders, and an agent wrote the self-check's contract, which is trusted.
 
@@ -226,17 +294,19 @@ Not every check is independent of the agents. One agent wrote the DShot600, SENT
 \begin{itemize}
 \item There is no silicon. The pads, their delay and the Tiny Tapeout mux are not characterised, and the proofs count core cycles at the edge of the tile.
 \item The theorem is about deadlines. It says nothing about the FIFO underflow or overflow a slow host can cause. Those raise a fault and release the pins.
-\item I trust some things without proof: Yosys, SymbiYosys and the solvers, the translation from Hardcaml gates to clauses, IHP's SRAM model, the PDK's cell models, the flow's timing analysis, and the steps from the checked netlist to the GDS.
+\item I rely on Yosys, SymbiYosys and the solvers, the translation from Hardcaml gates to clauses, IHP's SRAM model, the PDK's cell models, the flow's timing analysis, and the steps from the checked netlist to the GDS.
 \item What the bits mean is tested and unproved. For all but five transmitters, that the pins carry the right host words rests on sigrok's decoders and my own models.
 \item The chip is stricter than the kernel. Its certificate rows carry no spacing and no slope, so it refuses firmware that needs either, even where the host's kernel accepts it.
-\item Five of the 14 blind certificates are hollow, one board run is partial, and three firmwares have no clock margin.
+\item Five of the 14 new protocols have no binding timing limits. I checked only the LIN header. Three firmwares sit exactly on a clock limit.
 \end{itemize}
 
 \section*{What I took away}
 
-I came into this from software, where ``it passed the tests'' usually ends the conversation. Most of the serious problems I found in this chip were in things I had only tested, and that changed what I was building. I started with a chip that checks its firmware's timing. I ended up with one that doesn't take my word for it either.
+One of my link simulations passed without sending a single frame. That changed how I read a passing result. I want to see what would make the check fail. It's why I keep both versions of the UART example. The 16-cycle loop shows that the chip can keep up. The 17-cycle loop tells me whether I can trust the check.
 
+\clearpage
 \section*{Links}
+\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=4pt}
 
 \newcommand{\link}[2]{\item #1\\{\small\url{#2}}}
 \textbf{The project}
