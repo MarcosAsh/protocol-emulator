@@ -84,16 +84,21 @@ let rec split_modifiers tokens ~side_set ~delay =
   let open Or_error.Let_syntax in
   match tokens with
   | [] -> Ok ([], side_set, delay)
+  | "side" :: _ when Option.is_some side_set ->
+    Or_error.error_s [%message "duplicate side"]
   | "side" :: value :: rest ->
     let%bind side_set = int_of_token value in
     split_modifiers rest ~side_set:(Some side_set) ~delay
   | [ "side" ] -> Or_error.error_s [%message "side needs a value"]
   | token :: rest
     when String.is_prefix token ~prefix:"[" && String.is_suffix token ~suffix:"]" ->
-    let%bind delay =
-      int_of_token (String.sub token ~pos:1 ~len:(String.length token - 2))
-    in
-    split_modifiers rest ~side_set ~delay
+    if Option.is_some delay
+    then Or_error.error_s [%message "duplicate delay"]
+    else (
+      let%bind delay =
+        int_of_token (String.sub token ~pos:1 ~len:(String.length token - 2))
+      in
+      split_modifiers rest ~side_set ~delay:(Some delay))
   | token :: rest ->
     let%map args, side_set, delay = split_modifiers rest ~side_set ~delay in
     token :: args, side_set, delay
@@ -200,11 +205,11 @@ let parse_jmp args ~labels =
 
 let parse_instruction tokens ~labels ~side_set_count =
   let open Or_error.Let_syntax in
-  let%bind args, side_set, delay = split_modifiers tokens ~side_set:None ~delay:0 in
+  let%bind args, side_set, delay = split_modifiers tokens ~side_set:None ~delay:None in
   match args with
   | [] -> Or_error.error_s [%message "modifiers without an instruction"]
   | "jmp" :: args ->
-    if Option.is_some side_set || delay <> 0
+    if Option.is_some side_set || Option.is_some delay
     then Or_error.error_s [%message "jmp takes no side-set or delay"]
     else (
       let%bind t = parse_jmp args ~labels in
@@ -222,6 +227,7 @@ let parse_instruction tokens ~labels ~side_set_count =
           Or_error.error_s
             [%message "side-set is enabled, so every instruction needs a side"]
     in
+    let delay = Option.value delay ~default:0 in
     let t = Isa.Op { op; delay; side_set } in
     let%map (_ : int) = Isa.to_word ~side_set_count t in
     t

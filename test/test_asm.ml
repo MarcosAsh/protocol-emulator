@@ -175,6 +175,27 @@ let%expect_test "errors name the line" =
     |}]
 ;;
 
+let%test_unit "each instruction takes at most one delay and one side" =
+  let refuses line source message =
+    match Asm.assemble_with_lines source with
+    | Error [ (number, error) ] ->
+      [%test_result: int] ~expect:line number;
+      [%test_result: bool]
+        ~message:source
+        ~expect:true
+        (String.is_substring (Error.to_string_hum error) ~substring:message)
+    | _ -> raise_s [%message "expected one error" source]
+  in
+  List.iter [ "[13] [12]"; "[12] [13]"; "[0] [0]" ] ~f:(fun modifiers ->
+    refuses 1 ("out pins, 1 " ^ modifiers) "duplicate delay");
+  refuses 2 ".side_set 1\nset x, 1 side 0 side 1" "duplicate side";
+  refuses 1 "jmp 0 [0]" "jmp takes no side-set or delay";
+  let assemble modifiers =
+    Asm.assemble (".side_set 1\nset x, 1 " ^ modifiers) |> ok_exn
+  in
+  [%test_result: Asm.Program.t] ~expect:(assemble "side 1 [3]") (assemble "[3] side 1")
+;;
+
 let%expect_test "a jump past program memory names its line" =
   let try_ source =
     print_s [%sexp (Asm.assemble source |> Or_error.ignore_m : unit Or_error.t)]
