@@ -5,6 +5,7 @@
 \definecolor{soft}{HTML}{EEF2F6}
 \definecolor{host}{HTML}{E8F0FB}
 \definecolor{chip}{HTML}{FFF4DC}
+\definecolor{assumed}{HTML}{DA931B}
 \definecolor{hollow}{HTML}{C9CED4}
 
 \tikzset{
@@ -166,30 +167,28 @@ runs in CI, and each has weakened copies that must fail.}
 \centering
 \begin{tikzpicture}[x=8.0mm, y=5mm]
   \foreach \i/\name/\lim/\board in {
-      0/Microwire/ok/ok, 1/XY2-100/ok/ok, 2/Caliper/ok/ok, 3/LFAST/hollow/ok,
+      0/Microwire/ok/ok, 1/XY2-100/ok/ok, 2/Caliper/assumed/ok, 3/LFAST/hollow/ok,
       4/RC-6/hollow/ok, 5/TDM audio/hollow/ok,
       6.6/SWD/ok/ok, 7.6/LIN/ok/part, 8.6/DMX512/ok/ok, 9.6/DALI/ok/ok,
-      10.6/NEC IR/hollow/ok, 11.6/Wiegand/hollow/ok, 12.6/S\slash PDIF/ok/ok, 13.6/USB PD/ok/ok} {
+      10.6/NEC IR/assumed/ok, 11.6/Wiegand/hollow/ok, 12.6/S\slash PDIF/ok/ok, 13.6/USB PD/ok/ok} {
     \node[lab, rotate=50, anchor=west] at (\i+0.35, 3.2) {\name};
     \fill[ok] (\i+0.08, 2) rectangle (\i+0.92, 2.9);
-    \ifthenelse{\equal{\lim}{ok}}
-      {\fill[ok] (\i+0.08, 1) rectangle (\i+0.92, 1.9);}
-      {\fill[hollow] (\i+0.08, 1) rectangle (\i+0.92, 1.9);}
+    \fill[\lim] (\i+0.08, 1) rectangle (\i+0.92, 1.9);
     \ifthenelse{\equal{\board}{ok}}
       {\fill[ok] (\i+0.08, 0) rectangle (\i+0.92, 0.9);}
       {\fill[ok!35] (\i+0.08, 0) rectangle (\i+0.92, 0.9);}
   }
   \node[lab, anchor=east] at (-0.1, 2.45) {certified};
-  \node[lab, anchor=east] at (-0.1, 1.45) {spec gives binding limits};
+  \node[lab, anchor=east] at (-0.1, 1.45) {timing limits};
   \node[lab, anchor=east] at (-0.1, 0.45) {passes on the board};
   \draw[ink!60] (0,-0.5) -- node[lab, below] {drawn by the beacon} (6,-0.5);
   \draw[ink!60] (6.6,-0.5) -- node[lab, below] {held out, sealed by hash} (14.6,-0.5);
-  \fill[ok] (2.2,-2.6) rectangle (2.8,-2.1); \node[lab, anchor=west] at (2.9,-2.35) {yes};
-  \fill[hollow] (4.6,-2.6) rectangle (5.2,-2.1); \node[lab, anchor=west] at (5.3,-2.35) {no binding limit};
-  \fill[ok!35] (10.2,-2.6) rectangle (10.8,-2.1); \node[lab, anchor=west] at (10.9,-2.35) {in part};
+  \fill[ok] (-1,-2.6) rectangle (-0.4,-2.1); \node[lab, anchor=west] at (-0.3,-2.35) {pass or stated limit};
+  \fill[assumed] (4,-2.6) rectangle (4.6,-2.1); \node[lab, anchor=west] at (4.7,-2.35) {assumed};
+  \fill[hollow] (7.3,-2.6) rectangle (7.9,-2.1); \node[lab, anchor=west] at (8,-2.35) {no useful bound};
+  \fill[ok!35] (12,-2.6) rectangle (12.6,-2.1); \node[lab, anchor=west] at (12.7,-2.35) {in part};
 \end{tikzpicture}
-\caption{The six drawn and eight held-out protocols. All are certified, 9 against limits that bind, and
-13 pass on the board with LIN passing in part.}
+\caption{All 14 programs passed the deadline check. On the FPGA, 13 passed and LIN sent the header.}
 \label{fig:flex}
 \end{figure}}
 

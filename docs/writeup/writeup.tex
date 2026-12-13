@@ -41,7 +41,7 @@ A chip that refuses firmware\\it can't prove is on time\par}
 
 I can break my UART transmitter by changing a delay from 12 cycles to 13. It has 16 clock cycles to send each bit. Four go on the loop itself. With 12 cycles of delay it meets the next deadline exactly. With 13 it loses a cycle on every pass.
 
-Try both versions in the browser. Each link opens the same transmitter and runs the check.
+Open the 13-cycle version below. After the warning, try loading it into the chip model.
 
 \noindent\demo{12}{ok}{Accepted with zero cycles to spare}\hfill
 \demo{13}{bad}{Three waits can run late}\par
@@ -53,7 +53,7 @@ My entry is a chip that drives protocols from firmware. I built two small cores 
 \section*{Results before fabrication}
 
 \begin{itemize}
-\item I ran 14 new protocols on one frozen FPGA bitstream. Thirteen passed. For LIN I could check only the header. Nine of the 14 had timing limits that could rule out a program.
+\item I ran 14 new protocols on one frozen FPGA bitstream. Thirteen passed. For LIN I could check only the header. Eight had timing limits that constrained the test. For two more I chose minimums from nominal values.
 \item The library has 72 firmwares for 40 protocols. All pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time. Under the assumptions on page~\pageref{sec:assumptions}, a program the kernel accepts never misses a deadline on the core. A program can still send the wrong bits.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz. I have no silicon yet. All the board measurements are from the FPGA.
@@ -246,9 +246,9 @@ I tried 14 protocols without changing the chip. Every board run used the same fr
 
 Six protocols were drawn at random. A public randomness beacon (drand round 33346612) picked six of sigrok's decoders. I pinned each spec by URL and hash before any run. An agent wrote the firmware blind from the spec. Two readers pulled the timing limits out of the spec separately, and I ruled where they disagreed. Each took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
 
-Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight are certified. On the board seven pass and LIN passes in part. The chip sends the break, the sync and the identifier correctly, and nothing on my bench answers as a LIN slave.
+Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight are certified. On the board seven pass and LIN passes in part. I captured the break, sync and identifier on the FPGA. A second engine answers the header in a separate simulation.
 
-For LFAST, RC-6, TDM audio, NEC infrared and Wiegand the spec gives no binding timing limit, so their certificates say little. That leaves 9 of the 14 certified against real limits.
+My original count of nine included the caliper and left out NEC infrared. In both tests I treated nominal times as minimums. That leaves eight with limits from the sources, two with my assumptions and four with no useful bound at 48 MHz.
 
 \figflex
 
@@ -281,7 +281,7 @@ I saved logic analyser captures for 39 of the 42 runs. The UART capture in Figur
 \clearpage
 \section*{How I used AI}
 
-I used Claude Code extensively. Agents wrote most of the Hardcaml, the firmware, the kernel and analyser, the proof harnesses, the tests, the bench scripts and the CI. I set the direction, approved hardware changes, built and ran the bench, and settled disagreements between spec readers. I also used Codex to review the evidence, revise this write-up and work on the website and video.
+I used Claude Code extensively. Agents wrote most of the Hardcaml, the firmware, the kernel and analyser, the proof harnesses, the tests, the bench scripts and the CI. I set the direction, approved hardware changes, built and ran the bench, and settled disagreements between spec readers. I also used Codex to review the evidence, write the LIN responder and PPP test, revise this write-up and work on the website and video.
 
 I wanted evidence I could check myself. A hardware change is done only after tests, proofs, a harden with positive slack, gate-level simulation and a run on the board. A solver's answer counts where an independent checker accepts its proof. A review finding counts only with a reproducer that fails on the code.
 
@@ -297,7 +297,7 @@ Not every check is independent of the agents. One agent wrote the DShot600, SENT
 \item I rely on Yosys, SymbiYosys and the solvers, the translation from Hardcaml gates to clauses, IHP's SRAM model, the PDK's cell models, the flow's timing analysis, and the steps from the checked netlist to the GDS.
 \item What the bits mean is tested and unproved. For all but five transmitters, that the pins carry the right host words rests on sigrok's decoders and my own models.
 \item The chip is stricter than the kernel. Its certificate rows carry no spacing and no slope, so it refuses firmware that needs either, even where the host's kernel accepts it.
-\item Five of the 14 new protocols have no binding timing limits. I checked only the LIN header. Three firmwares sit exactly on a clock limit.
+\item Four protocols lack useful timing bounds at 48 MHz. On the FPGA I checked only the LIN header. Three firmwares sit exactly on a clock limit.
 \end{itemize}
 
 \section*{What I took away}

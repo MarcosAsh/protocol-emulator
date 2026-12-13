@@ -1,8 +1,43 @@
 # Flexibility
 
-The chip was tested on 14 protocols I didn't choose: six drawn by a public random beacon
-and eight sealed in advance. All 14 were certified, five of them against specs whose limits
-bind nothing. Of the eight held out, seven pass on the board and LIN passes in part.
+I ran six protocols drawn by a public beacon and eight sealed in advance on one frozen
+FPGA build. All 14 passed the deadline check. Thirteen passed on the board. For LIN I
+captured the header and got no reply.
+
+## Which timing limits came from the spec?
+
+The deadline check asks whether the firmware reaches its waits on time. A separate
+check asks whether the resulting pulses meet the device's timing requirements.
+
+I originally counted nine protocols with binding limits. That included the caliper
+and left out NEC infrared. Both sources give nominal times, and I treated both as
+minimums in the tests. Here is how the 14 break down if I count them the same way.
+
+- Eight have limits in the pinned sources that constrain the test at the bench rate.
+  Those are Microwire, XY2-100, SWD, LIN, DMX512, DALI, S/PDIF and USB Power Delivery.
+- For the caliper and NEC infrared I chose minimums. For example, I read “about 90 kHz”
+  as a ceiling for the caliper clock. For NEC I took the 38 kHz carrier period as a
+  minimum. The [clock sweep](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/test_clock_window.ml)
+  reaches 48.420 MHz and 48.070 MHz respectively under those assumptions.
+- RC-6, TDM audio and Wiegand have no timing bounds in the tests. LFAST's 320 Mb/s
+  ceiling is too high to constrain this transmitter at 48 MHz.
+
+## Follow-up tests in simulation
+
+I chose these tests after the draw and kept them separate from the 14 FPGA results.
+
+- [Bit-synchronous PPP](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/test_ppp.ml)
+  sends two frames at 24 cycles per bit, or 2 Mbit/s at 48 MHz. One carries the flag
+  byte `0x7e` inside the frame. The other ends its checksum in five ones. The transmitter
+  must insert a zero even there, just before the closing flag. I compared every cycle
+  on OUT0 with the bits I expected from [RFC 1662, section 5](https://www.rfc-editor.org/rfc/rfc1662.html#section-5).
+  This tests framing only. It doesn't negotiate a PPP link.
+- [LIN on two engines](https://github.com/MarcosAsh/protocol-emulator/blob/main/python/demo_lin_pair.py)
+  uses the original master on engine 0. Engine 1 watches IO5 for a break, sync and
+  the protected identifier `0xD6`. It answers with `4C 49 4E` (“LIN”) and checksum
+  `45`. The test also sends a different identifier and checks that the responder stays
+  silent. The bench command is `demo/outside.sh lin_pair`. The original
+  `demo/outside.sh lin` still checks the header alone.
 
 ## Protocols drawn at random
 
@@ -21,10 +56,6 @@ ruled where they disagreed. Each run took 24 to 50 minutes.
 | RC-6 | SB-Projects page | certified, but the page gives no limits at all |
 | TDM audio | Cirrus AN301 | certified, but the note gives no timing limits, so nothing binds |
 
-That's three real certificates and three that are hollow because the spec is. TDM was first
-listed here as a failure and is now certified with no limits, like RC-6. Every result stays
-here, including the ones that don't flatter me.
-
 ## The held-out list
 
 Eight more protocols, none of them in the library when sealed, went into
@@ -42,14 +73,14 @@ with the frozen 8x4 bitstream (sha256 012dc5e1b0769f12), each witnessed in `test
 | LIN 2.x | LIN 2.2A (consortium package) | certified | partial | 67.8 min |
 | DMX512 | Wikipedia rev. 1380777110 | certified | PASS | 68.5 min |
 | DALI | Wikipedia rev. 1363488623 | certified | PASS | 36.8 min |
-| NEC IR (`ir_nec`) | SB-Projects, NEC Protocol | certified, hollow | PASS | 54.6 min |
-| Wiegand | Wikipedia rev. 1374164469 | certified, hollow | PASS | 60.5 min |
+| NEC IR (`ir_nec`) | SB-Projects, NEC Protocol | certified, nominal times treated as minimums | PASS | 54.6 min |
+| Wiegand | Wikipedia rev. 1374164469 | certified, no timing bounds | PASS | 60.5 min |
 | S/PDIF | Wikipedia rev. 1378032122 | certified | PASS | 49.0 min |
 | USB Power Delivery | USB PD R3.2 V1.2 | certified | PASS | 52.3 min |
 
 ## Each held-out run
 
-Limit rows give three counts: all, those with a min or max, and those typical only. The binding rows
+Limit rows give three counts: all, those with a min or max, and those typical only. The clock windows include the assumed minimums. The binding rows
 are the limits that fail a hertz past each end of the firmware's clock window
 (`test/test_clock_window.ml`). Times, cost and turns are the intake agent's.
 
