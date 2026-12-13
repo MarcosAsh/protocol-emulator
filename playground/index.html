@@ -561,8 +561,22 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       $("dares").hidden = true;
     };
   }
-  $("source").addEventListener("input", syncDelay);
-  $("example").onchange = () => { load(); run(); };
+  const invalidate = () => {
+    $("verdict").className = "muted";
+    $("verdict").textContent = "Edited. Press Check to update the result.";
+    for (const id of ["detail", "listing", "rows", "sim-error", "sim-summary", "waits"]) {
+      $(id).replaceChildren();
+    }
+    sim = null;
+    picked = null;
+    draw();
+    $("dares").hidden = true;
+  };
+  $("source").addEventListener("input", () => { syncDelay(); invalidate(); });
+  for (const id of ["period", "single-edge", "capture-pin", "capture-falling"]) {
+    $(id).addEventListener("input", invalidate);
+  }
+  $("example").onchange = () => { load(); run(); $("dares").hidden = true; };
   $("check").onclick = run;
   const preset = new URLSearchParams(location.search).get("delay");
   if (uart >= 0 && (preset === "12" || preset === "13")) {
