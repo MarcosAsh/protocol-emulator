@@ -916,7 +916,7 @@ TEETH = [
     ("the board baud", first(r"at (\d+) baud", bump), "gh", "docs/verification.md"),
     ("a dead link", first(r"\]\(https://github\.com/[^)]*/issues/(\d+)\)", lambda n: n + "0000"),
      "gh", "docs/ai-use.md"),
-    ("a dead pages link", first(r"\]\((https://marcosash\.github\.io/[^)]*\w)/?\)",
+    ("a dead pages link", first(r"\]\((https://marcosash\.github\.io/[^)?#]*\w)/?[?#)]",
                                 lambda u: u + "x"), "gh"),
     ("the demo time", first(r"in about (\d+) minutes", lambda n: str(int(n) * 3 + 3)), "gh",
      "docs/getting-started.md"),
