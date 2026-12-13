@@ -10,8 +10,7 @@ let () =
      # at the bench's 48 MHz but for 10BASE-T's 40.\n";
   (* the keyboard's log isn't written here, but it is still held to its limits *)
   Datasheet.check_exn Library.limits ~exempt:Library.exempt Uart.log;
-  List.iter Library.bench ~f:(fun (bench : Bench.t) ->
-    Datasheet.check_exn Library.limits ~exempt:Library.exempt bench;
+  let write (bench : Bench.t) =
     let timed = Bench.timed bench in
     (* the assumptions the chip's checker takes along with the certificate *)
     let loaded, floor, single_edge =
@@ -54,5 +53,10 @@ let () =
       "    ],\n    \"loaded\": %s,\n    \"floor\": %d,\n    \"single_edge\": %d,\n}\n"
       (Option.value_map loaded ~default:"None" ~f:Int.to_string)
       (Bool.to_int floor)
-      (Bool.to_int single_edge))
+      (Bool.to_int single_edge)
+  in
+  List.iter Library.bench ~f:(fun bench ->
+    Datasheet.check_exn Library.limits ~exempt:Library.exempt bench;
+    write bench);
+  write Lin.responder
 ;;

@@ -193,6 +193,12 @@ class Decodes(unittest.TestCase):
         self.assertEqual(traffic.check("neopixel", self.dir),
                          ["D4 (NEO_3V3) never changes in the capture: high throughout"])
 
+    def test_lin_pair_needs_a_reply(self):
+        frame = traffic.demo_lin_pair.lines()
+        self.assertEqual(self.check("lin_pair", frame), [])
+        self.assertTrue(self.check("lin_pair", frame[:3]))
+        self.assertTrue(self.check("lin_pair", frame[:-1] + ["lin-1: Checksum: 0x44"]))
+
     def test_neopixel(self):
         p = traffic.demo_neopixel.PIXELS
         good = traffic.stick([p, p[1:] + p[:1]])

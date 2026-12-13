@@ -38,6 +38,7 @@ module tb_outside ();
 
   wire scl = scl_o & ~(uio_oe[2] & ~uio_out[2]);
   wire sda = sda_o & ~(uio_oe[3] & ~uio_out[3]);
+  wire lin = ~(uio_oe[5] & ~uio_out[5]);
   wire dq = dq_o & ~(uio_oe[4] & ~uio_out[4]);
   // whether the chip holds the 1-Wire line low, which a device times its slots by
   wire dq_held = uio_oe[4] & ~uio_out[4];
@@ -49,7 +50,7 @@ module tb_outside ();
   tt_um_marcosash_protocol_emulator user_project (
       .ui_in  ({ui_in[7:5], can_rx, miso, ui_in[2:0]}),
       .uo_out (uo_out),
-      .uio_in ({3'b000, dq, sda, scl, 2'b00}),
+      .uio_in ({2'b00, lin, dq, sda, scl, 2'b00}),
       .uio_out(uio_out),
       .uio_oe (uio_oe),
       .ena    (ena),

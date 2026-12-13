@@ -26,6 +26,7 @@ import demo_ir_nec  # noqa: E402
 import demo_ir_rc6  # noqa: E402
 import demo_lfast  # noqa: E402
 import demo_lin  # noqa: E402
+import demo_lin_pair  # noqa: E402
 import demo_microwire  # noqa: E402
 import demo_nec  # noqa: E402
 import demo_neopixel  # noqa: E402
@@ -435,6 +436,10 @@ def swd_blind(_levels):
     return lambda decoded, _log: in_order(decoded, expected, "the DPIDR read")
 
 
+def lin_pair(_levels):
+    return lambda decoded, _log: exactly(decoded, demo_lin_pair.lines(), "the LIN frame")
+
+
 def sweep(levels):
     """OUT0 echoes wire 20, so it has at least every edge the chip stamped."""
     edges = levels[4][0]
@@ -491,6 +496,7 @@ CHECKS = {
     "wiegand": ({4: "DATA0", 5: "DATA1, CAN board A's R"}, wiegand),
     "ir_nec": (OUT0, ir_nec),
     "lin": ({7: "LIN, IO5"}, lin),
+    "lin_pair": ({7: "LIN, IO5"}, lin_pair),
     "swd_blind": ({6: "SWCLK", 7: "SWDIO"}, swd_blind),
 }
 

@@ -104,6 +104,78 @@ stop:
 (* half a bit at 19200 baud on the bench's 48 MHz *)
 let half = Bench.half ~hz:19_200
 
+(* A single header on IO5. The host supplies the expected sync and PID as one word, then
+   the four response bytes including the enhanced checksum. *)
+let responder =
+  { Bench.name = "lin_responder"
+  ; what = "LIN responder on IO5 at 19200 baud"
+  ; config
+  ; assumption = Period half
+  ; clock_hz = Bench.clock_hz
+  ; load = Some half
+  ; stimulus = None
+  ; source =
+      {|
+    pull
+    mov p, osr
+    set pins, 0
+    set pindirs, 0
+    wait 0 pin 17
+    mov t, now
+    add t, p
+    set x, 21
+break:
+    wait t+
+    jmp pin, reject          ; short break
+    jmp x--, break
+    wait 1 pin 17
+    set y, 1                 ; sync and PID
+field:
+    wait 0 pin 17
+    mov t, now
+    add t, p
+    add t, p
+    add t, p
+    set x, 7
+read:
+    wait t+
+    in pins, 1
+    add t, p
+    jmp x--, read
+    wait t+
+    jmp !pin, reject         ; bad stop bit
+    jmp y--, field
+    pull
+    mov x, osr
+    mov y, isr
+    jmp x!=y, reject
+    add t, p
+    add t, p                 ; one bit of response space
+    set y, 3
+byte:
+    pull
+    mov osr, !osr
+    wait t+
+    set pindirs, 1
+    add t, p
+    set x, 7
+send:
+    wait t+
+    out pindirs, 1
+    add t, p
+    jmp x--, send
+    wait t+
+    set pindirs, 0
+    add t, p
+    jmp y--, byte
+    halt
+reject:
+    irq
+    halt
+|}
+  }
+;;
+
 (* 2.3.1.3: P0 = ID0 ^ ID1 ^ ID2 ^ ID4, P1 = !(ID1 ^ ID3 ^ ID4 ^ ID5) *)
 let pid id =
   let b i = (id lsr i) land 1 in

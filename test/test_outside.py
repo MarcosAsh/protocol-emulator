@@ -25,6 +25,7 @@ import demo_can_node
 import demo_ds18b20
 import demo_eeprom
 import demo_flash
+import demo_lin_pair
 import demo_neopixel
 import demo_pio_spi
 import demo_pio_uart_tx
@@ -157,6 +158,22 @@ def acted(dut, pins=None):
         lines.append(text)
 
     return transfer, pause_ms, log, lines
+
+
+@cocotb.test()
+async def test_lin_pair(dut):
+    await reset(dut)
+    transfer, pause_ms, log, _ = acted(dut)
+    analyser = Analyser({7: bit(dut.lin)})
+    assert await bridge(demo_lin_pair.run)(transfer, pause_ms, log)
+    assert decode(analyser, "lin_pair", outside_line("lin_pair")) == demo_lin_pair.lines()
+
+
+@cocotb.test()
+async def test_lin_other_id(dut):
+    await reset(dut)
+    transfer, pause_ms, log, _ = acted(dut)
+    assert await bridge(demo_lin_pair.run)(transfer, pause_ms, log, pid=0xFB)
 
 
 def in_mode(args, mode):
