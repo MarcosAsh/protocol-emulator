@@ -130,6 +130,10 @@
   #isa-fields { width: auto; min-width: 28rem; }
   #isa-table td, #isa-fields td { font-family: var(--mono); font-size: 12px; }
   .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 6px; }
+  #cat { padding: 0; border: 0; vertical-align: middle; margin-left: 8px; }
+  #cat img { display: block; }
+  #cat[aria-expanded=true] img { transform: rotate(-15deg); }
+  #postcard { color: var(--head); font: 600 14px var(--mono); }
   .win-ok { fill: var(--ok); } .win-bad { fill: var(--bad); }
 </style>
 </head>
@@ -162,10 +166,15 @@ through a model of the chip's own load check, which can refuse it.</p>
 <div>
 <p id="verdict" role="status"></p>
 <pre id="detail"></pre>
+<div id="load-trial" hidden>
+  <button class="go" id="try-load">Ignore the warning and try loading anyway</button>
+  <p class="muted">The chip model checks the program against the analyser’s proposed certificate in your browser.</p>
+  <p id="load-result" class="verdict" role="status"></p>
+</div>
 </div>
 </div>
 <h2>Waveform</h2>
-<p class="muted">Model run in your browser: the OCaml cycle model of the core, compiled with js_of_ocaml. Not the chip.</p>
+<p class="muted">The cycle model runs the program even if the load check blocks it. The waveform shows what would happen if it started.</p>
 <div class="controls">
   <label>Host words <input id="sim-tx" value="0xa5" size="14" title="WORD[@CYCLE], comma separated"></label>
   <label>Input pins <input id="sim-inputs" size="14" placeholder="IN0=1@40" title="PIN=LEVEL[@CYCLE], comma separated"></label>
@@ -175,6 +184,7 @@ through a model of the chip's own load check, which can refuse it.</p>
 </div>
 <p id="sim-error" class="refused"></p>
 <div id="sim-wave" class="wave"></div>
+<p id="postcard" role="status" hidden></p>
 <p class="muted">Green or red band: where the analyser says the edge may land. Triangle: a deadline wait releasing. Click a wait to see its edge.</p>
 <div id="waits"></div>
 <pre id="wait-detail"></pre>
@@ -315,7 +325,10 @@ A row no line names is listed as not checked. # starts a comment.</pre>
 <div id="isa-table"></div>
 </section>
 </main>
-<footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a></footer>
+<footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a>
+<button id="cat" aria-label="Pet the carrier board cat" aria-expanded="false" aria-controls="cat-hint"><img alt="" width="30" height="30" src="../_static/cat.svg"></button>
+<p id="cat-hint" hidden>My whiskers double as a logic analyser. Try <code>0x6d,0x65,0x6f,0x77</code> in Host words on uart_tx with no delay, then press Simulate.</p>
+</footer>
 <script src="playground.bc.js"></script>
 <script>
   const pe = protocolEmulator;
@@ -332,18 +345,59 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     $("single-edge").checked = !!s.single;
   };
   const verdictClass = (v) => v === "accepted" ? "accepted" : v === "nothing to check" ? "muted" : "refused";
-  const run = () => {
-    syncDelay();
+  const checkArgs = () => {
     const period = $("period").value === "" ? null : Number($("period").value);
     const pin = Number($("capture-pin").value) || 0;
-    const r = pe.check($("source").value, period, $("single-edge").checked, pin,
-      $("capture-falling").checked);
+    return [$("source").value, period, $("single-edge").checked, pin, $("capture-falling").checked];
+  };
+  $("try-load").onclick = () => {
+    const result = pe.tryLoad(...checkArgs());
+    const output = $("load-result");
+    output.className = "verdict " + (result.accepted ? "accepted" : "refused");
+    output.textContent = result.message;
+    if (!result.accepted && $("source").value === presets.get(13)) {
+      output.textContent += " The delay at instruction 9 makes the loop take 17 cycles. The next wait at 8 is due after 16.";
+    }
+  };
+  const resetTrial = (show) => {
+    $("load-trial").hidden = !show;
+    $("load-result").textContent = "";
+  };
+  const run = () => {
+    syncDelay();
+    const r = pe.check(...checkArgs());
+    resetTrial(r.verdict === "refused by the analyser" || r.verdict === "refused by the kernel");
     $("verdict").textContent = r.verdict;
     $("verdict").className = verdictClass(r.verdict);
     $("detail").textContent = r.detail;
     $("listing").textContent = r.listing;
     $("rows").textContent = r.rows;
     simulate();
+  };
+
+  $("cat").onclick = () => {
+    const hint = $("cat-hint");
+    hint.hidden = !hint.hidden;
+    $("cat").setAttribute("aria-expanded", String(!hint.hidden));
+  };
+
+  // Sample OUT0 in the middle of each UART bit, including the stop bit.
+  const postcard = () => {
+    const lane = sim?.lanes.indexOf("OUT0") ?? -1;
+    if (lane < 0 || $("uart-delay").hidden) return "";
+    const bit = (i) => sim.levels[i] >> lane & 1;
+    let text = "";
+    for (let i = 1; i + 152 < sim.levels.length; i++) {
+      if (!bit(i - 1) || bit(i)) continue;
+      if (bit(i + 8) || !bit(i + 152)) return "";
+      let byte = 0;
+      for (let b = 0; b < 8; b++) byte |= bit(i + 24 + b * 16) << b;
+      text += String.fromCharCode(byte);
+      i += 151;
+    }
+    if (text === "meow") return "=^..^=   meow received on OUT0. All nine lives accounted for.";
+    if (text === "video") return "▶   video   ·   You found the opening shot.";
+    return "";
   };
 
   let sim = null, picked = null;
@@ -365,6 +419,8 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       edges: chunks(Array.from(r.edges), 5).map(([cycle, pc, lo, hi, ok]) => ({ cycle, pc, lo, hi, ok })),
       releases: chunks(Array.from(r.releases), 2).map(([cycle, pc]) => ({ cycle, pc })),
     };
+    $("postcard").textContent = postcard();
+    $("postcard").hidden = !$("postcard").textContent;
     $("sim-summary").textContent = r.error ? "" : r.summary;
     $("waits").replaceChildren(...(r.error ? [] : Array.from(r.waits).map(([pc, text, slack]) => {
       const b = document.createElement("button");
@@ -562,6 +618,8 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     };
   }
   const invalidate = () => {
+    resetTrial(false);
+    $("postcard").hidden = true;
     $("verdict").className = "muted";
     $("verdict").textContent = "Edited. Press Check to update the result.";
     for (const id of ["detail", "listing", "rows", "sim-error", "sim-summary", "waits"]) {

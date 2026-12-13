@@ -36,8 +36,12 @@ bit:
     jmp x--, bit
 ```
 
-Give its `out` 13 cycles of delay and the loop no longer fits in a period. The assembler says
-where, and the chip won't start a program whose certificate doesn't check.
+Try [12 cycles of delay](https://marcosash.github.io/protocol-emulator/playground/?delay=12)
+on the `out`. The loop fits exactly. With
+[13 cycles](https://marcosash.github.io/protocol-emulator/playground/?delay=13)
+the analyser refuses it. Press “Ignore the warning and try loading anyway” to run
+the chip's load check in your browser. You edited instruction 9. Why does the model
+stop at 8?
 
 ```
 $ dune exec -- bin/generate.exe assemble late.asm
@@ -49,12 +53,10 @@ late.asm: 3 of 3 deadline waits may be missed
 
 The competition asks for flexibility first, so I tested on protocols I didn't choose. A
 public random beacon (drand round 33346612) drew six from sigrok's decoders, and an agent
-wrote each firmware blind from the pinned spec. All six were certified, though only three of
-the specs give limits that bind anything. Eight more were sealed as a SHA-256 on 2026-10-02
-and opened on 2026-11-02. All eight were certified, two of them against specs with no
-binding limits. On the board seven pass and LIN passes in part, as nothing on the bench
-answers its header. Every result is on [Flexibility](docs/flexibility.md), the ones that
-don't flatter me included.
+wrote each firmware blind from the pinned spec. I sealed eight more as a SHA-256 on
+2026-10-02 and opened the list on 2026-11-02. All 14 passed the deadline check. On one
+frozen FPGA build, 13 passed on the board. For LIN I captured only the header.
+[Flexibility](docs/flexibility.md) gives the timing assumptions and each result.
 
 ## At a glance
 

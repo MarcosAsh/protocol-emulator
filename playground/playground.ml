@@ -12,9 +12,9 @@ let () =
        ; "rows", Js.Unsafe.inject (Js.string report.rows)
       |]
   in
-  let check source period single_capture_edge capture_pin capture_falling =
-    Checks.check
-      ?period:(Js.Opt.to_option period)
+  let with_source f source period single_capture_edge capture_pin capture_falling =
+    f
+      ~period:(Js.Opt.to_option period)
       ~single_capture_edge:(Js.to_bool single_capture_edge)
       ~config:
         { Program_config.default with
@@ -22,7 +22,36 @@ let () =
         ; capture_rising = not (Js.to_bool capture_falling)
         }
       (Js.to_string source)
-    |> report
+  in
+  let check =
+    with_source (fun ~period ~single_capture_edge ~config source ->
+      Checks.check ?period ~single_capture_edge ~config source |> report)
+  in
+  let try_load =
+    with_source (fun ~period ~single_capture_edge ~config source ->
+      let result =
+        let open Or_error.Let_syntax in
+        let%bind program = Asm.assemble source in
+        let%map words = Asm.Program.words program in
+        let config = Asm.Program.configure program config in
+        let rows =
+          Analyser.analyse ?period ~single_capture_edge ~config program.instructions
+        in
+        Chip_verdict.check ?period ~single_capture_edge ~config ~words rows
+      in
+      let accepted, message =
+        match result with
+        | Error e -> false, Error.to_string_hum e
+        | Ok (Accepted _ as chip) -> true, Chip_verdict.to_string chip
+        | Ok (No_certificate _ as chip) -> false, Chip_verdict.to_string chip
+        | Ok (Refused { rejection = { pc; reason }; _ }) ->
+          ( false
+          , sprintf "Start blocked at instruction %d. The “%s” check failed." pc reason )
+      in
+      Js.Unsafe.obj
+        [| "accepted", Js.Unsafe.inject (Js.bool accepted)
+         ; "message", Js.Unsafe.inject (Js.string message)
+        |])
   in
   (* like [check], but takes the whole configuration as a sexp, as for library firmware *)
   let check_configured source config period period_floor single_capture_edge =
@@ -212,6 +241,7 @@ let () =
     "protocolEmulator"
     (Js.Unsafe.obj
        [| "check", Js.Unsafe.inject (Js.wrap_callback check)
+        ; "tryLoad", Js.Unsafe.inject (Js.wrap_callback try_load)
         ; "checkConfigured", Js.Unsafe.inject (Js.wrap_callback check_configured)
         ; ( "examples"
           , Js.Unsafe.inject

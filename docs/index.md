@@ -8,7 +8,7 @@ ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at
   <p>This UART sends one bit every 16 cycles. The loop uses four. How much delay can you add?</p>
   <div class="uart-pair">
     <a href="playground/?delay=12"><code>out pins, 1 <b>[12]</b></code><span>Accepted with zero slack</span></a>
-    <a href="playground/?delay=13"><code>out pins, 1 <b>[13]</b></code><span>Refused at instruction 8</span></a>
+    <a href="playground/?delay=13"><code>out pins, 1 <b>[13]</b></code><span>Try loading it after the warning</span></a>
   </div>
   <small>Open either example in the playground to run the timing check.</small>
 </div>
@@ -88,7 +88,7 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
   ([Verification](verification.md)).
 - Six protocols drawn by a public random beacon and eight sealed in advance ran on one
   FPGA build. Thirteen passed. LIN sent the header but had no device to answer it.
-  Five specs gave no binding timing limits ([Flexibility](flexibility.md)).
+  [Flexibility](flexibility.md) lists the timing limits and the assumptions I made.
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
   runs. Nothing has run on silicon yet ([Hardware](hardware.md)).
 - You can send a job to that board yourself by opening an issue
