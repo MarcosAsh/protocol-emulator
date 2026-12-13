@@ -259,6 +259,16 @@ def cocotb(lines):
     return r
 
 
+def rtl_tests(lines):
+    # The replay job runs the carrier test in a separate simulation afterwards.
+    end = next((i for i, (_, line) in enumerate(lines)
+                if "COCOTB_RESULTS_FILE=results_carrier_check.xml" in line), len(lines))
+    result = cocotb(lines[:end])
+    if not result.passes:
+        result.absent.append("RTL test summary")
+    return result
+
+
 def decoded(lines):
     """demo/decode.py's verdicts. A refused tooth counts as a tooth, and a fail or miss is wrong."""
     r = Result()
@@ -641,7 +651,9 @@ CLAIMS = [
     ]),
     ("Tests", [
         Claim("The cocotb tests and recorded pin traces pass on the RTL", "test",
-              exactly("test"), "make -C test; make replay", cocotb, teeth_note=TESTED,
+              lambda job: job in ("test", "replay"), "make -C test; make replay", rtl_tests,
+              accept=lambda found: {j["name"] for j in found} == {"test", "replay"},
+              teeth_note=TESTED,
               status="simulated"),
         Claim("The same on the hardened gate-level netlist", "gds",
               lambda job: job == "gl_test" or job.startswith("gl_replay ("),

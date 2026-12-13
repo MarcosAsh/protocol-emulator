@@ -27,6 +27,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check the RTL counts
+        run: python3 test/test_results.py
+
       - name: Write the results
         env:
           GH_TOKEN: ${{ github.token }}
