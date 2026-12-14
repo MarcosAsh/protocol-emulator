@@ -1,0 +1,5 @@
+24LC256 at 0x50
+byte write 0x7fbf: da -> db, 2 NACKs over 4 ms, read back db
+page write 0x7fc0, 64 bytes from db: 1 NACKs over 3 ms, read back db e8 f5 02 0f 1c 29 36 ..., equal
+faults 0x0
+PASS
