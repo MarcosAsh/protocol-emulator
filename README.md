@@ -6,6 +6,8 @@ A small chip that bit-bangs protocols from firmware, and won't start any firmwar
 timing it can't prove. Written in Hardcaml for Jane Street's protocol emulator ASIC
 competition, built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
 
+[Watch the demo on YouTube (7 min)](https://youtu.be/0gLVKmCeBdY)
+
 ![from firmware to silicon](docs/chain.svg)
 
 Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is

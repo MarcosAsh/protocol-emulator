@@ -14,6 +14,7 @@ ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at
 </div>
 
 <div class="demo-links">
+  <a href="https://youtu.be/0gLVKmCeBdY">YouTube demo (7 min)</a>
   <a href="die/">Watch the live die</a>
   <a href="flexibility.html">14 protocols on one FPGA build</a>
   <a href="writeup.pdf">Read the write-up (PDF)</a>
