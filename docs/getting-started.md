@@ -46,7 +46,7 @@ under cocotb.
 
 You need OxCaml, Jane Street's branch of the OCaml compiler, as an opam switch, plus OSS CAD
 Suite and cocotb for `formal/` and `test/`. Without
-OCaml, the [latest release](https://github.com/MarcosAsh/protocol-emulator/releases/latest)
+OCaml, the [v0.6.0 release](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.0)
 has `generate-linux-x86_64` (Ubuntu 24.04 or newer).
 
 On Ubuntu 24.04 with opam 2.3, CI makes the switch with the OxCaml repository pinned:
