@@ -84,6 +84,14 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
   })();
 </script>
 
+<figure class="bench-photo">
+  <a href="_static/bench.jpg">
+    <img src="_static/bench.jpg" width="998" height="1331" loading="lazy"
+         alt="Two purple carrier boards. The one at the back holds the Icepi Zero and two Raspberry Pi Picos.">
+  </a>
+  <figcaption>A spare <a href="hardware.html#bench">carrier board</a> in front of the working bench.</figcaption>
+</figure>
+
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline
   ([Verification](verification.md)).
 - Six protocols drawn by a public random beacon and eight sealed in advance ran on one

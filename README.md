@@ -79,8 +79,12 @@ the kernel in your browser. Paste firmware and it accepts or refuses it, and say
 
 ## Run it on the real board
 
-The bench is an Icepi Zero FPGA on my desk running the chip's RTL at 48 MHz. Open an issue
-with a waveform and it runs your job and answers there. [Issue #2](https://github.com/MarcosAsh/protocol-emulator/issues/2)
+The Icepi Zero FPGA on my desk runs the chip's RTL at 48 MHz. I designed a
+[carrier board](https://github.com/MarcosAsh/protocol-emulator-bench) to connect it to
+two Raspberry Pi Picos and two logic analysers.
+
+Open an issue with a waveform and the bench runs your job and answers there.
+[Issue #2](https://github.com/MarcosAsh/protocol-emulator/issues/2)
 sent two UART bytes at 1.846 Mbaud this way. The
 [lab page](https://marcosash.github.io/protocol-emulator/playground/lab.html) checks a job in
 your browser and fills in the issue for you, and [Run it on the board](docs/lab.md) says what

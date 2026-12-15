@@ -70,3 +70,10 @@ html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
 .uart-pair span { font-size: 0.93rem; }
 .uart-demo small { display: block; margin-top: 0.8rem; color: #c1ccdb; }
 .demo-links { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; }
+
+.bd-article section:has(> .bench-photo) { display: flow-root; }
+.bd-article .bench-photo { max-width: 18rem; margin: 1rem auto; }
+.bench-photo img { width: 100%; height: auto; }
+@media (min-width: 720px) {
+  .bd-article .bench-photo { float: right; width: 34%; margin: 0 0 1rem 1.5rem; }
+}

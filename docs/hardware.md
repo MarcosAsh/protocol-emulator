@@ -44,6 +44,13 @@ equals the RTL (`formal/icepi_equiv`, the `icepi_equiv` job).
 
 ## Bench
 
+<figure class="bench-photo">
+  <a href="_static/bench.jpg">
+    <img src="_static/bench.jpg" width="998" height="1331" loading="lazy"
+         alt="The spare carrier in front shows the sockets for the Icepi Zero and two Picos fitted to the board behind it.">
+  </a>
+</figure>
+
 The bench has one permanent wiring, the carrier PCB's. That PCB is
 [protocol-emulator-bench](https://github.com/MarcosAsh/protocol-emulator-bench), KiCad,
 CERN-OHL-P v2. `src/bench_wiring.ml` says which logic analyser channel each chip pin
