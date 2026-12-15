@@ -18,6 +18,8 @@ on:
       - info.yaml
       - test/evidence.py
       - test/evidence.sha256
+      - test/board/lin/**
+      - test/lin_followup/**
       - test/*.asm
       - test/*.ml
       - test/diagrams/**
@@ -227,6 +229,8 @@ jobs:
             /info.yaml
             /test/evidence.py
             /test/evidence.sha256
+            /test/board/lin/
+            /test/lin_followup/
           sparse-checkout-cone-mode: false
           path: repo
 

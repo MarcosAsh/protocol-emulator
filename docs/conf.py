@@ -1,4 +1,9 @@
 # The site at marcosash.github.io/protocol-emulator, built by pages.yaml.
+import subprocess
+import sys
+from pathlib import Path
+
+
 project = "protocol-emulator"
 copyright = "2026, Marcos Ashton Iglesias"
 author = "Marcos Ashton Iglesias"
@@ -28,3 +33,13 @@ html_theme_options = {
     "use_repository_button": True,
     "navigation_with_keys": False,
 }
+
+
+def lin_traces(app, error):
+    if error is None and app.builder.name == "html":
+        plot = Path(app.srcdir).parent / "test/lin_followup/plot.py"
+        subprocess.run([sys.executable, plot, app.outdir], check=True)
+
+
+def setup(app):
+    app.connect("build-finished", lin_traces)

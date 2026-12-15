@@ -77,3 +77,30 @@ html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
 @media (min-width: 720px) {
   .bd-article .bench-photo { float: right; width: 34%; margin: 0 0 1rem 1.5rem; }
 }
+
+.lin-traces { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.lin-traces input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lin-traces label {
+  flex: 1 0 auto;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--pst-color-border);
+  border-radius: 4px;
+  color: var(--pst-color-text-base);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.lin-traces label:hover { border-color: currentColor; }
+.lin-traces input:checked + label { background: #124ab3; color: white; border-color: #124ab3; }
+.lin-traces input:focus-visible + label { outline: 3px solid #ce8500; outline-offset: 2px; }
+.lin-traces figure { display: none; width: 100%; margin: 0.35rem 0 0; }
+#lin-reply:checked ~ .lin-reply,
+#lin-other:checked ~ .lin-other,
+#lin-original:checked ~ .lin-original { display: block; }
+.lin-traces img { width: 100%; border-radius: 4px; }
+.lin-traces figcaption { margin-top: 0.55rem; font-size: 0.95rem; }
+@media (max-width: 540px) {
+  .lin-traces label:first-of-type { flex-basis: 100%; }
+  .lin-traces label { padding-inline: 0.4rem; }
+}

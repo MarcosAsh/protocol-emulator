@@ -1,8 +1,43 @@
 # Flexibility
 
 I ran six protocols drawn by a public beacon and eight sealed in advance on one frozen
-FPGA build. All 14 passed the deadline check. Thirteen passed on the board. For LIN I
-captured the header and got no reply.
+FPGA build. All 14 passed the deadline check. Thirteen passed on the board. In that
+trial I captured the LIN header and got no reply.
+
+## A LIN reply on the same FPGA
+
+On 15 December I tried LIN again with the November bitstream. Engine 0 ran the original
+master. I loaded a responder on engine 1. The two engines shared IO5 and the 48 MHz clock.
+I kept this follow-up separate from the original 14 results.
+
+<div class="lin-traces" role="group" aria-label="Compare LIN captures">
+  <input type="radio" id="lin-reply" name="lin" checked>
+  <label for="lin-reply">Two engines · ID 0x16</label>
+  <input type="radio" id="lin-other" name="lin">
+  <label for="lin-other">Other ID · 0x3B</label>
+  <input type="radio" id="lin-original" name="lin">
+  <label for="lin-original">Original · ID 0x16</label>
+  <figure class="lin-reply">
+    <img src="lin_pair.svg" alt="Break, sync, protected ID D6, then data 4C 49 4E and checksum 45.">
+    <figcaption>15 December. The master read back <code>4C 49 4E</code> (“LIN”) and the enhanced checksum <code>45</code>. The logic analyser saw the same four bytes.</figcaption>
+  </figure>
+  <figure class="lin-other">
+    <img src="lin_other_id.svg" alt="Break, sync and protected ID FB followed by an idle line.">
+    <figcaption>15 December. I changed the ID to <code>0x3B</code>. The responder saw the protected byte <code>0xFB</code> and stayed silent. The master received nothing.</figcaption>
+  </figure>
+  <figure class="lin-original">
+    <img src="lin_november.svg" alt="Break, sync and protected ID D6 followed by an idle line.">
+    <figcaption>7 November. The master sent the same header as in the first trace. There was no responder on IO5.</figcaption>
+  </figure>
+</div>
+
+The axis shows milliseconds from the start of the break. Analyser A sampled IO5 on D7
+at 24 MS/s. This checks the exchange on a pulled-up logic pin. I haven't tested a LIN
+transceiver or a peer with an independent clock here.
+
+<a href="lin-reply.zip" download>Download the three captures and the checker</a>.
+Unzip the files and run `python3 check.py`. It reads the edges, checks the identifier
+parity and checksum, and compares the bytes with sigrok and the Pico logs.
 
 ## Which timing limits came from the spec?
 
@@ -33,11 +68,8 @@ I chose these tests after the draw and kept them separate from the 14 FPGA resul
   on OUT0 with the bits I expected from [RFC 1662, section 5](https://www.rfc-editor.org/rfc/rfc1662.html#section-5).
   This tests framing only. It doesn't negotiate a PPP link.
 - [LIN on two engines](https://github.com/MarcosAsh/protocol-emulator/blob/main/python/demo_lin_pair.py)
-  uses the original master on engine 0. Engine 1 watches IO5 for a break, sync and
-  the protected identifier `0xD6`. It answers with `4C 49 4E` (“LIN”) and checksum
-  `45`. The test also sends a different identifier and checks that the responder stays
-  silent. The bench command is `demo/outside.sh lin_pair`. The original
-  `demo/outside.sh lin` still checks the header alone.
+  runs the same two exchanges in simulation. The bench command is `demo/outside.sh lin_pair`.
+  The original `demo/outside.sh lin` still checks the header alone.
 
 ## Protocols drawn at random
 
