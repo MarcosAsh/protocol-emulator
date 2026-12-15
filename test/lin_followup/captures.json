@@ -1,0 +1,41 @@
+{
+  "bitstream_sha256": "012dc5e1b0769f12efaf6f47a34d56f5ffd4ed225f891e43e81a25e3518bb009",
+  "captures": {
+    "november": {
+      "time": "2026-11-07T19:32:26",
+      "commit": "87f76069e5f9268687fdc3e39366d9d3ebc77a06",
+      "sha256": "8c86239185f954b816acc21a09f9b506c48a8d5b77e71f94ea23ae4a16b5cd94",
+      "decode": [
+        "lin-1: Break condition",
+        "lin-1: Sync",
+        "lin-1: ID: 16 Parity: 3 (ok)"
+      ]
+    },
+    "lin_pair": {
+      "time": "2026-12-15T18:02:39Z",
+      "commit": "8c4dba350d4b921d5d0eb1f1c37a14671ab8a25a",
+      "sha256": "a28dc8956bf3f8ac5353552a9b480cabc9aa3b60dc1a3e1b35e4ead14d9e1199",
+      "decode": [
+        "lin-1: Break condition",
+        "lin-1: Sync",
+        "lin-1: ID: 16 Parity: 3 (ok)",
+        "lin-1: Data: 0x4C",
+        "lin-1: Data: 0x49",
+        "lin-1: Data: 0x4E",
+        "lin-1: Checksum: 0x45"
+      ],
+      "pico": "reply 4c 49 4e 45\r\nresponder irq 0\r\nPASS\r\n"
+    },
+    "lin_other_id": {
+      "time": "2026-12-15T18:03:01Z",
+      "commit": "8c4dba350d4b921d5d0eb1f1c37a14671ab8a25a",
+      "sha256": "c7457985a9fb748d313e7299a2553d8ce0e722ae836f783f5951204e348e89e3",
+      "decode": [
+        "lin-1: Break condition",
+        "lin-1: Sync",
+        "lin-1: ID: 3B Parity: 3 (ok)"
+      ],
+      "pico": "reply \r\nresponder irq 1\r\nPASS\r\n"
+    }
+  }
+}
