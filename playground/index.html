@@ -296,7 +296,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
 </details>
 </div>
 <div>
-<p id="table-verdict"></p>
+<p id="table-verdict" role="status"></p>
 <pre id="table-detail"></pre>
 </div>
 </div>
@@ -830,6 +830,13 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     li.append(button, " ", Object.assign(document.createElement("span"), { className: "muted", textContent: cited }));
     $("table-examples").append(li);
   });
+  $("table-source").oninput = () => {
+    $("table-verdict").className = "muted";
+    $("table-verdict").textContent = "Edited. Press Make firmware to check this table.";
+    for (const id of ["table-detail", "table-limits", "table-firmware", "table-host", "table-listing"]) {
+      $(id).replaceChildren();
+    }
+  };
   $("table-run").onclick = runTable;
   $("table-clock").onchange = runTable;
 
