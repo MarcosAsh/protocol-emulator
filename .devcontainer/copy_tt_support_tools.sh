@@ -1,6 +1,5 @@
 #! /bin/sh
 
-if [ ! -L tt ]; then
-    cp -R /ttsetup/tt-support-tools tt
-    cd tt && git pull && cd ..
+if [ ! -e tt ] && [ ! -L tt ]; then
+    cp -R /ttsetup/tt-support-tools tt && git -C tt pull --ff-only
 fi

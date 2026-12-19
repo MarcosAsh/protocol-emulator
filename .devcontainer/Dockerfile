@@ -3,7 +3,7 @@ FROM mcr.microsoft.com/vscode/devcontainers/base:${VARIANT}
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PDK_ROOT=/home/vscode/ttsetup/pdk
-ENV PDK=ihp-sg13g2
+ENV PDK=ihp-sg13cmos5l
 ARG TT_SUPPORT_TOOLS_BRANCH=main
 
 RUN apt update
@@ -17,13 +17,11 @@ COPY test/requirements.txt /ttsetup/test_requirements.txt
 COPY .devcontainer/copy_tt_support_tools.sh /ttsetup
 
 RUN python -m venv /ttsetup/venv
-RUN /ttsetup/venv/bin/pip install -r /ttsetup/test_requirements.txt -r /ttsetup/tt-support-tools/requirements.txt
+RUN /ttsetup/venv/bin/pip install -r /ttsetup/test_requirements.txt \
+    -r /ttsetup/tt-support-tools/requirements.txt librelane==3.1.0rc1
 
 # Install verible (for formatting)
 RUN umask 022 && \
     curl -L https://github.com/chipsalliance/verible/releases/download/v0.0-4023-gc1271a00/verible-v0.0-4023-gc1271a00-linux-static-x86_64.tar.gz | \
     tar zxf - -C /usr/local --strip-components=1 && \
     chmod 755 /usr/local/bin
-
-# Install LibreLane
-RUN /ttsetup/venv/bin/pip install librelane==3.0.0.dev44
