@@ -253,7 +253,7 @@ end
 
 module First_pass = struct
   type t =
-    { side_set_count : int
+    { side_set_count : int option
     ; labels : (string * int) list
     ; address : int
     ; wrap_bottom : int option
@@ -261,7 +261,12 @@ module First_pass = struct
     }
 
   let empty =
-    { side_set_count = 0; labels = []; address = 0; wrap_bottom = None; wrap_top = None }
+    { side_set_count = None
+    ; labels = []
+    ; address = 0
+    ; wrap_bottom = None
+    ; wrap_top = None
+    }
   ;;
 end
 
@@ -287,11 +292,17 @@ let assemble_with_lines source =
             line
             (let open Or_error.Let_syntax in
              match parsed with
+             | Directive ("side_set", [ _ ]) when Option.is_some first.side_set_count ->
+               Or_error.error_s [%message "duplicate .side_set"]
              | Directive ("side_set", [ count ]) ->
-               let%map side_set_count = int_of_token count in
-               { first with side_set_count }
+               let%map count = int_of_token count in
+               { first with side_set_count = Some count }
+             | Directive ("wrap_target", []) when Option.is_some first.wrap_bottom ->
+               Or_error.error_s [%message "duplicate .wrap_target"]
              | Directive ("wrap_target", []) ->
                Ok { first with wrap_bottom = Some first.address }
+             | Directive ("wrap", []) when Option.is_some first.wrap_top ->
+               Or_error.error_s [%message "duplicate .wrap"]
              | Directive ("wrap", []) ->
                if first.address = 0
                then Or_error.error_s [%message ".wrap before any instruction"]
@@ -318,6 +329,7 @@ let assemble_with_lines source =
   let { First_pass.side_set_count; labels; address = length; wrap_bottom; wrap_top } =
     first
   in
+  let side_set_count = Option.value side_set_count ~default:0 in
   let parsed =
     List.filter_map lines ~f:(fun (number, line, parsed) ->
       match parsed with

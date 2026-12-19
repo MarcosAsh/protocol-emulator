@@ -175,17 +175,28 @@ let%expect_test "errors name the line" =
     |}]
 ;;
 
+let refuses line source message =
+  match Asm.assemble_with_lines source with
+  | Error [ (number, error) ] ->
+    [%test_result: int] ~expect:line number;
+    [%test_result: bool]
+      ~message:source
+      ~expect:true
+      (String.is_substring (Error.to_string_hum error) ~substring:message)
+  | _ -> raise_s [%message "expected one error" source]
+;;
+
+let%test_unit "the second directive points at the line that repeats it" =
+  refuses 2 ".side_set 0\n.side_set 1\nnop side 0" "duplicate .side_set";
+  refuses 2 ".side_set 2\n.side_set 1\nnop side 1" "duplicate .side_set";
+  refuses
+    3
+    ".wrap_target\nset pins, 1\n.wrap_target\nset pins, 0\n.wrap"
+    "duplicate .wrap_target";
+  refuses 4 "set pins, 1\n.wrap\nset pins, 0\n.wrap" "duplicate .wrap"
+;;
+
 let%test_unit "each instruction takes at most one delay and one side" =
-  let refuses line source message =
-    match Asm.assemble_with_lines source with
-    | Error [ (number, error) ] ->
-      [%test_result: int] ~expect:line number;
-      [%test_result: bool]
-        ~message:source
-        ~expect:true
-        (String.is_substring (Error.to_string_hum error) ~substring:message)
-    | _ -> raise_s [%message "expected one error" source]
-  in
   List.iter [ "[13] [12]"; "[12] [13]"; "[0] [0]" ] ~f:(fun modifiers ->
     refuses 1 ("out pins, 1 " ^ modifiers) "duplicate delay");
   refuses 2 ".side_set 1\nset x, 1 side 0 side 1" "duplicate side";
