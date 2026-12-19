@@ -54,7 +54,7 @@ My entry is a chip that drives protocols from firmware. I built two small cores 
 
 \begin{itemize}
 \item I ran 14 new protocols on one frozen FPGA bitstream. Thirteen passed. For LIN I captured the header in the original trial and a reply in a separate run (Figure~\ref{fig:lin}). Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
-\item The library has 72 firmwares for 40 protocols. All pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
+\item The library has 72 firmwares. All pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time. Under the assumptions on page~\pageref{sec:assumptions}, a program the kernel accepts never misses a deadline on the core. A program can still send the wrong bits.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz. I have no silicon yet. All the board measurements are from the FPGA.
 \end{itemize}
