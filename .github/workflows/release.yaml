@@ -130,7 +130,7 @@ jobs:
           echo "The chip is from gds run $run at $commit." > notes.md
           [ -z "$kept" ] || echo "Release $kept keeps that run's artifacts past GitHub's 90 days." >> notes.md
           cat >> notes.md <<'EOF'
-          Assemble and check firmware with no OCaml: `chmod +x generate-linux-x86_64 && ./generate-linux-x86_64 assemble uart_tx.asm`
+          Assemble and check firmware with no OCaml: `tar -xzf firmware.tar.gz && chmod +x generate-linux-x86_64 && ./generate-linux-x86_64 assemble test/uart_tx.asm | cmp - test/uart_tx.hex`
 
           The bitstream is built from this tag, whose Verilog is the one that gds run hardened, and the ocaml workflow's fpga job simulated its netlist.
 
