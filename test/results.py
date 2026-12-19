@@ -303,8 +303,7 @@ def board(names, single=False):
             if not m or m[2] not in names:
                 continue
             if m[1] in ("PASS", "PARTIAL"):
-                r.passes += 1
-                if m[1] == "PARTIAL":
+                if m[1] == "PARTIAL" and m[2] not in partial:
                     partial.append(m[2])
                 passed[m[2]] = m[3]
                 bitstreams += re.findall(r"bitstream ([0-9a-f]{16})", m[3])
@@ -312,6 +311,7 @@ def board(names, single=False):
                 r.teeth += 1
             else:
                 r.wrong += 1
+        r.passes = len(passed)
         r.absent = [n for n in names if n not in passed]
         if single and passed:
             r.note = next(iter(passed.values()))
@@ -490,6 +490,12 @@ def spec_ids(tsv):
 BOARD = sorted(p.parent.name for p in (ROOT / "test/board").glob("*/witness.json"))
 HELD_OUT = spec_ids("demo/heldout_specs.tsv")
 LEARNED = [n for n in BOARD if n.startswith("learn_")]
+
+BOARD_RUNS = Claim(
+    "Every run committed in test/board: its hashes, sigrok's decode, the bytes sent "
+    "and the timing windows check again, and each tooth is refused", "ocaml",
+    exactly("decode"), "demo/witness.py check test/board/*/", board(BOARD),
+    step="Board witnesses", status="on the board")
 
 CLAIMS = [
     ("The theorem", [
@@ -680,10 +686,7 @@ CLAIMS = [
               accept=engine_scope),
     ]),
     ("On the board", [
-        Claim("Every run committed in test/board: its hashes, sigrok's decode, the bytes sent "
-              "and the timing windows check again, and each tooth is refused", "ocaml",
-              exactly("decode"), "demo/witness.py check test/board/*/", board(BOARD),
-              step="Board witnesses", status="on the board"),
+        BOARD_RUNS,
         Claim("The eight sealed held-out protocols, written blind from their specs, on the "
               "board (LIN only in part, see docs/flexibility.md)", "ocaml",
               exactly("decode"), "demo/witness.py check test/board/*/", board(HELD_OUT),
@@ -763,6 +766,8 @@ class Row:
 
     def evidence(self, passed=""):
         """The passes, covers, failures and notes. passed is appended to the count of passes."""
+        if self.claim.status == "on the board":
+            passed = " rechecked"
         counts = [f"{self.passes}{passed}"] if self.passes else []
         counts += [f"{self.covers} cover{'s' * (self.covers > 1)} reached"] if self.covers else []
         counts += [f"{self.wrong} failed"] if self.wrong else []
@@ -927,11 +932,13 @@ def headline(rows):
     for label, target in [("RTL tests", "make -C test; make replay"),
                           ("Gate-level tests", "tt-gds-action/gl_test; make replay GATES=yes"),
                           ("Gate-level tests with the router's delays",
-                           "make -C test sdf_slow sdf_typ sdf_fast"),
-                          ("Board runs checked again", "demo/witness.py check test/board/*/")]:
+                           "make -C test sdf_slow sdf_typ sdf_fast")]:
         r = by_target.get(target)
         if r and shown(r):
             cells.append((label, link(r, str(r.passes))))
+    board_row = rows.get(id(BOARD_RUNS))
+    if board_row and shown(board_row):
+        cells.append(("Board recordings rechecked", link(board_row, str(board_row.passes))))
     return "".join(f'<div><div class="figure">{figure}</div><div class="muted">{e(label)}'
                    "</div></div>" for label, figure in cells)
 

@@ -43,5 +43,45 @@ class RtlTests(unittest.TestCase):
         self.assertEqual(self.report().status, "not verified")
 
 
+class BoardTests(unittest.TestCase):
+    def report(self, names):
+        claims = [c for _, group in results.CLAIMS for c in group
+                  if c.target == "demo/witness.py check test/board/*/"]
+        run = {"databaseId": 1, "url": "run"}
+        lines = [(None, f"{'PARTIAL' if name == 'lin' else 'PASS'} {name}: capture")
+                 for name in names]
+        evaluation = (run, [{"name": "decode"}], True)
+        with (patch.object(results.Claim, "evaluate", return_value=evaluation),
+              patch.object(results, "step_lines", return_value=lines),
+              patch.object(results, "seconds", return_value=1)):
+            return {id(c): results.row(c) for c in claims}
+
+    def test_headline_counts_every_recording_once(self):
+        rows = self.report(results.BOARD)
+        headline = results.headline(rows)
+        self.assertIn(f">{len(results.BOARD)}</a>", headline)
+        self.assertEqual(results.headline(dict(reversed(rows.items()))), headline)
+        self.assertEqual(sorted(r.passes for r in rows.values()),
+                         [len(results.HELD_OUT), len(results.BOARD)])
+        for row in rows.values():
+            self.assertIn("partial: lin", row.note)
+            self.assertIn("rechecked", row.evidence())
+
+    def test_repeated_line_counts_once(self):
+        rows = self.report(results.BOARD + ["lin"])
+        self.assertIn(f">{len(results.BOARD)}</a>", results.headline(rows))
+        for row in rows.values():
+            self.assertEqual(row.note.count("lin"), 1)
+
+    def test_partial_and_failure_stay_visible_after_a_pass(self):
+        verdicts = ["PASS", "PARTIAL", "FAIL", "PASS"]
+        result = results.board(["lin"])([(None, f"{v} lin: header") for v in verdicts])
+        self.assertEqual((result.passes, result.wrong), (1, 1))
+        self.assertIn("partial: lin", result.note)
+
+    def test_held_out_alone_cannot_stand_in_for_the_board(self):
+        self.assertEqual(results.headline(self.report(results.HELD_OUT)), "")
+
+
 if __name__ == "__main__":
     unittest.main()
