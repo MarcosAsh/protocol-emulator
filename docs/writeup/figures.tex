@@ -188,8 +188,37 @@ runs in CI, and each has weakened copies that must fail.}
   \fill[hollow] (7.3,-2.6) rectangle (7.9,-2.1); \node[lab, anchor=west] at (8,-2.35) {no useful bound};
   \fill[ok!35] (12,-2.6) rectangle (12.6,-2.1); \node[lab, anchor=west] at (12.7,-2.35) {in part};
 \end{tikzpicture}
-\caption{All 14 programs passed the deadline check. On the FPGA, 13 passed and LIN sent the header.}
+\caption{All 14 were certified. In the first board trial, 13 passed and LIN sent only its header.}
 \label{fig:flex}
+\end{figure}}
+
+\newcommand{\figlin}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=30mm, y=1mm]
+  \foreach \t in {0,1,2,3,4} {
+    \draw[ink!20] (\t,-1) -- (\t,20);
+    \node[lab, below] at (\t,-1) {\t};
+  }
+  \node[lab, anchor=east] at (-0.08,-3) {time (ms)};
+  \foreach \x/\field in {0.39/break,1.04/sync,1.56/protected ID} {
+    \node[lab] at (\x,22) {\field};
+  }
+  \foreach \x/\byte in {1.875/4C,2.396/49,2.917/4E,3.438/45} {
+    \fill[ok!10] (\x,7) rectangle (\x+0.51,16);
+    \node[lab, text=ok, font=\scriptsize\ttfamily] at (\x+0.26,14) {\byte};
+  }
+  \node[lab, anchor=east] at (-0.08,17.5) {7 Nov, ID \texttt{0x16}};
+  \node[lab, anchor=east] at (-0.08,9.5) {15 Dec, ID \texttt{0x16}};
+  \node[lab, anchor=east] at (-0.08,1.5) {15 Dec, ID \texttt{0x3B}};
+  \begin{scope}[y=3mm, semithick, draw=ink]
+    \draw[yshift=16mm] \linnovember;
+    \draw[yshift=8mm] \linreply;
+    \draw \linother;
+  \end{scope}
+\end{tikzpicture}
+\caption{LIN on IO5 at 24\,MS/s, aligned on the break. Only the middle trace has a reply. The analyser and the master read the same four bytes. \href{https://marcosash.github.io/protocol-emulator/lin-reply.zip}{\underline{Download the captures and checker}}.}
+\label{fig:lin}
 \end{figure}}
 
 \newcommand{\figdie}{%
