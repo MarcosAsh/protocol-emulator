@@ -349,10 +349,10 @@ async def test_mouse_draw(dut):
         assert taken[n] < frames[3 * n][0], f"report {n} logged before it was taken"
 
 
-# test_keyboard_slow_host charges each call what it costs Pico A and enumerates like the
-# bench laptop did, in real time (48 MHz cycles, also for sleeps and ms()), as a compressed
-# millisecond would let a reload outlast the 10 ms after SET_ADDRESS. That is 330 ms of chip,
-# an hour on icarus, so only Verilator runs it. PICO_SCALE=k multiplies every cost.
+# test_keyboard_slow_host counts 48 cycles per us even for sleeps. A reload
+# can exceed USB's 2 ms after SET_ADDRESS and still fit the bench laptop's 10.7 ms.
+#
+# Only Verilator runs this test. PICO_SCALE multiplies the costs below.
 
 # Pico A's costs in microseconds: before the call's SPI frame, after it, per word moved,
 # then the bytes allocated per call and per word. The frame's simulated wire time is
@@ -562,7 +562,8 @@ class Pico:
 
         # the laptop enumerates from the start, so detach before attach takes no time
         self.patch(demo_usb, "time",
-                   types.SimpleNamespace(ticks_ms=self.ticks_ms, sleep_ms=lambda ms: None))
+                   types.SimpleNamespace(ticks_ms=self.ticks_ms, ticks_diff=lambda a, b: a - b,
+                                         sleep_ms=lambda ms: None))
         if hasattr(usb_board, "gc"):
             self.patch(usb_board, "gc", types.SimpleNamespace(collect=self.collect))
         se0_reset = demo_usb.se0_reset
