@@ -57,7 +57,9 @@ The competition asks for flexibility first, so I tested on protocols I didn't ch
 public random beacon (drand round 33346612) drew six from sigrok's decoders, and an agent
 wrote each firmware blind from the pinned spec. I sealed eight more as a SHA-256 on
 2026-10-02 and opened the list on 2026-11-02. All 14 passed the deadline check. On one
-frozen FPGA build, 13 passed on the board. For LIN I captured only the header.
+frozen FPGA build, 13 passed on the board. I captured only the LIN header in that trial.
+In a [separate run](https://marcosash.github.io/protocol-emulator/flexibility.html#a-lin-reply-on-the-same-fpga)
+on the same bitstream, the second engine answered ID `0x16` and stayed silent for `0x3B`.
 [Flexibility](docs/flexibility.md) gives the timing assumptions and each result.
 
 ## At a glance

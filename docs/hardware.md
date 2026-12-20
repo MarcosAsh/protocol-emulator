@@ -60,7 +60,7 @@ decoders the bench uses.
 
 ## Downloads
 
-[Release v0.6.0](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.0) has
+[Release v0.6.1](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.1) has
 `generate-linux-x86_64`, the Icepi Zero bitstream, and the chip's GDS and render.
 [Evidence 2026-11-03](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-11-03)
 holds the

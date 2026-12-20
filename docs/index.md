@@ -96,7 +96,9 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline
   ([Verification](verification.md)).
 - Six protocols drawn by a public random beacon and eight sealed in advance ran on one
-  FPGA build. Thirteen passed. LIN sent the header but had no device to answer it.
+  FPGA build. Thirteen passed. LIN had no responder in that trial. In a
+  [later run](flexibility.md#a-lin-reply-on-the-same-fpga) on the same bitstream,
+  the second engine answered the LIN header.
   [Flexibility](flexibility.md) lists the timing limits and the assumptions I made.
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
   runs. Nothing has run on silicon yet ([Hardware](hardware.md)).
