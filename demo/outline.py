@@ -28,7 +28,8 @@ SEGMENTS = 1500
 def read(path=DIE_BIN):
     """Returns the die's size, its cells as (x, y, w, h, block) in steps from its corner,
     and each block's colour."""
-    blob = gzip.decompress(open(path, "rb").read())
+    with open(path, "rb") as f:
+        blob = gzip.decompress(f.read())
     if blob[:4] != b"DIE1":
         raise ValueError("%s is not demo/live_die.py's output" % path)
     (length,) = struct.unpack_from("<I", blob, 4)

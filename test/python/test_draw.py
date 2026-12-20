@@ -154,8 +154,10 @@ def test_the_die():
     with tempfile.TemporaryDirectory() as out:
         png, svg = os.path.join(out, "draw.png"), os.path.join(out, "draw.svg")
         draw.render(die, cells, colours, found, strokes, drawn, lifted, 800, png, svg)
-        assert open(png, "rb").read(8) == b"\x89PNG\r\n\x1a\n"
-        assert open(svg).read().count("<polyline") == 2 * len(strokes) + len(lifted)
+        with open(png, "rb") as f:
+            assert f.read(8) == b"\x89PNG\r\n\x1a\n"
+        with open(svg) as f:
+            assert f.read().count("<polyline") == 2 * len(strokes) + len(lifted)
 
 
 test_small_die()
