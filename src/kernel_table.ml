@@ -311,8 +311,9 @@ module Make_timer (Timer : Engine.Timer) = struct
       }
     in
     let rejected =
-      List.filter_map (List.range 0 size) ~f:(fun pc ->
-        let w = word pc in
+      List.init size ~f:(fun pc -> pc, word pc)
+      |> List.filter ~f:(fun (pc, _) -> not (Bits.to_bool (K.is_empty table.(pc))))
+      |> List.filter_map ~f:(fun (pc, w) ->
         let next, target = K.successors ~wrap_top ~wrap_bottom ~pc:(pc_bits pc) ~word:w in
         let row pc = table.(Bits.to_unsigned_int pc) in
         let conjuncts =

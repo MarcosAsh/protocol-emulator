@@ -317,6 +317,9 @@ module Make_timer (_ : Engine.Timer) : sig
     (** The row bounds nothing. [check] asks this of the row at pc 0, where the core
         starts with every register and the capture state unknown and no edge yet. *)
     val starts_open : Comb.t Row.t -> spacing:Comb.t Spaced.t -> Comb.t
+
+    (** No state fits the row's bounds. *)
+    val is_empty : Comb.t Row.t -> Comb.t
   end
 
   module Table : sig

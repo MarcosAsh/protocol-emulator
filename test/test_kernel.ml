@@ -1783,3 +1783,76 @@ let%expect_test "edge bounds are widened only where they have not settled by wid
     ws2812: nothing lost from 3 joins
     |}]
 ;;
+
+let%expect_test "the host can skip empty rows" =
+  let module Step = Load_check.Step.Make (G) in
+  let side_set_count = G.input "side_set_count" 2 in
+  let fraction = G.input "fraction" 1 in
+  let loaded =
+    let open Kernel.Loaded in
+    map2 port_names port_widths ~f:(fun name width -> G.input ("loaded_" ^ name) width)
+  in
+  let capture =
+    let open Kernel.Capture in
+    map2 port_names port_widths ~f:(fun name width -> G.input ("capture_" ^ name) width)
+  in
+  let word = G.input "word" Isa.data_bits in
+  let row = row_input "row" in
+  let next = row_input "next" in
+  let target = row_input "target" in
+  let accepted =
+    K.accepts
+      ~side_set_count
+      ~fraction
+      ~loaded
+      ~capture
+      ~spacing:(spacing_input "spacing")
+      ~word
+      ~row
+      ~next
+      ~target
+  in
+  let stored = G.input "stored" 1 in
+  let stored_row = row_input "stored" in
+  let after, fails, _, _ =
+    Step.step
+      ~side_set_count
+      ~fraction
+      ~loaded
+      ~capture
+      ~pc:(G.input "pc" Isa.pc_bits)
+      ~word
+      ~row
+      ~stored
+      ~stored_row
+      ~next_pc:(G.input "next_pc" Isa.pc_bits)
+      ~next
+      ~target
+  in
+  let expected =
+    Kernel.Row.map2
+      stored_row
+      (Kernel.Table.of_analyser []).(1)
+      ~f:(fun saved absent ->
+        G.mux2 stored saved (G.of_constant (Bits.to_constant absent)))
+  in
+  let same =
+    Kernel.Row.map2 after expected ~f:G.( ==: )
+    |> Kernel.Row.to_list
+    |> G.reduce ~f:G.( &: )
+  in
+  let cases = [ stored; G.(~:stored) ] in
+  Checked_unsat.prove
+    "every conjunct holds on an empty row"
+    ~cases
+    ~claim:G.(~:(K.is_empty row) |: accepted);
+  Checked_unsat.prove
+    "the walk takes the stored row or the empty row"
+    ~cases
+    ~claim:G.(~:(K.is_empty row) |: (~:fails &: same));
+  [%expect
+    {|
+    (QED "every conjunct holds on an empty row")
+    (QED "the walk takes the stored row or the empty row")
+    |}]
+;;

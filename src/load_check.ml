@@ -424,31 +424,39 @@ let walk
           ~word:w
       in
       let stored = ptr < count && (entry ptr).pc = pc + 1 in
-      let after, fails, reason, _ =
-        Step.Of_bits.step
-          ~side_set_count
-          ~fraction
-          ~loaded
-          ~capture
-          ~pc:(pc_bits pc)
-          ~word:w
-          ~row
-          ~stored:(Bits.of_bool stored)
-          ~stored_row:(if stored then decode (entry ptr) else empty)
-          ~next_pc
-          ~next:(lookup (Bits.to_unsigned_int next_pc))
-          ~target:(lookup (Bits.to_unsigned_int target_pc))
+      let stored_row = if stored then decode (entry ptr) else empty in
+      let advance after =
+        if pc + 1 = size
+        then
+          if ptr + Bool.to_int stored = count
+          then Ok (Array.copy rows)
+          else Error { Rejection.pc = size; reason = "a table entry left over" }
+        else step (pc + 1) after (ptr + Bool.to_int stored)
       in
-      if Bits.to_bool fails
-      then
-        reject
-          (List.nth_exn (Kernel.Conjuncts.to_list names) (Bits.to_unsigned_int reason))
-      else if pc + 1 = size
-      then
-        if ptr + Bool.to_int stored = count
-        then Ok (Array.copy rows)
-        else Error { Rejection.pc = size; reason = "a table entry left over" }
-      else step (pc + 1) after (ptr + Bool.to_int stored))
+      (* An empty row cannot fall through. A stored row still starts at the next pc. *)
+      if Bits.to_bool (K.is_empty row)
+      then advance stored_row
+      else (
+        let after, fails, reason, _ =
+          Step.Of_bits.step
+            ~side_set_count
+            ~fraction
+            ~loaded
+            ~capture
+            ~pc:(pc_bits pc)
+            ~word:w
+            ~row
+            ~stored:(Bits.of_bool stored)
+            ~stored_row
+            ~next_pc
+            ~next:(lookup (Bits.to_unsigned_int next_pc))
+            ~target:(lookup (Bits.to_unsigned_int target_pc))
+        in
+        if Bits.to_bool fails
+        then
+          reject
+            (List.nth_exn (Kernel.Conjuncts.to_list names) (Bits.to_unsigned_int reason))
+        else advance after))
   in
   step 0 full 0
 ;;
