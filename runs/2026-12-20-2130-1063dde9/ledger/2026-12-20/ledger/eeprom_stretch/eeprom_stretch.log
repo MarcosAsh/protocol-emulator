@@ -1,0 +1,5 @@
+24LC256 at 0x50
+byte write 0x7fbf: ee -> ef, 2 NACKs over 4 ms, read back ef
+page write 0x7fc0, 64 bytes from ef: 1 NACKs over 3 ms, read back ef fc 09 16 23 30 3d 4a ..., equal
+faults 0x0
+PASS
