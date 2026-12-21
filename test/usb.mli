@@ -29,6 +29,13 @@ val rx_config : Program_config.t
     NAK 2.5 bit times after its EOP, or the queued reply. D+ is IO0, D- IO1. *)
 val device : address:int -> half_period:int -> string
 
+(** Starts at address zero. Append [device_token ~address ~endpoint:0] to each IN reply.
+    The core takes that address on ACK. A nonzero sixth SETUP word means a bad CRC. *)
+val live_device : half_period:int -> string
+
+(** The sixteen bits after the PID, including CRC5, first bit in the high position. *)
+val device_token : address:int -> endpoint:int -> int
+
 val device_dp_pin : int
 val device_dm_pin : int
 val device_config : Program_config.t

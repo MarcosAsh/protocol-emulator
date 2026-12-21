@@ -397,25 +397,14 @@ let usb_bus (t : Machine.t) ~host =
   pin Usb.device_dp_pin, pin Usb.device_dm_pin
 ;;
 
-let run_usb_device ?(queue = []) ~address packets ~idle =
+let simulate_device ?(drain = true) ~program ~queue (lines : Usb_ls.Line.t list) =
   let bit_period = 32 in
-  let t =
-    Machine.create
-      ~config:Usb.device_config
-      ~program:(assemble (Usb.device ~address ~half_period:(bit_period / 2)))
-    |> ok_exn
-  in
+  let t = Machine.create ~config:Usb.device_config ~program |> ok_exn in
   let t =
     List.fold (bit_period :: queue) ~init:t ~f:(fun t word ->
       Machine.write_tx t word |> ok_exn)
   in
   let words = ref [] in
-  let lines =
-    List.concat_map packets ~f:(fun packet ->
-      List.init 8 ~f:(fun _ -> Usb_ls.Line.J)
-      @ Usb_ls.encode packet
-      @ List.init idle ~f:(fun _ -> Usb_ls.Line.J))
-  in
   let levels =
     List.concat_map lines ~f:(fun line ->
       let level =
@@ -445,7 +434,7 @@ let run_usb_device ?(queue = []) ~address packets ~idle =
         let inputs = (dp lsl Usb.device_dp_pin) lor (dm lsl Usb.device_dm_pin) in
         let t = Machine.step t ~inputs in
         let t =
-          match Machine.read_rx t with
+          match if drain then Machine.read_rx t else None with
           | Some (word, t) ->
             words := word :: !words;
             t
@@ -463,13 +452,25 @@ let run_usb_device ?(queue = []) ~address packets ~idle =
     List.rev_map !reply_delays ~f:(fun cycles ->
       Float.of_int cycles /. Float.of_int bit_period)
   in
+  t, sniffer, reply_after_bit_times, List.rev !words
+;;
+
+let run_usb_device ?(queue = []) ~address packets ~idle =
+  let program = assemble (Usb.device ~address ~half_period:16) in
+  let lines =
+    List.concat_map packets ~f:(fun packet ->
+      List.init 8 ~f:(fun _ -> Usb_ls.Line.J)
+      @ Usb_ls.encode packet
+      @ List.init idle ~f:(fun _ -> Usb_ls.Line.J))
+  in
+  let t, sniffer, reply_after_bit_times, words = simulate_device ~program ~queue lines in
   (* The first bit received is the top bit of a word. *)
   let reverse byte =
     List.init 8 ~f:(fun i -> ((byte lsr i) land 1) lsl (7 - i))
     |> List.sum (module Int) ~f:Fn.id
   in
   let tag, bytes =
-    match List.rev !words with
+    match words with
     | [] -> None, []
     | tag :: words ->
       ( Some tag
@@ -698,6 +699,101 @@ let usb_reply ?(endpoint = 0) ~pid payload =
   (endpoint lor (pid lsl 8))
   :: (8 * List.length payload lor (List.length data lsl 8))
   :: data
+;;
+
+let%test_unit "SET_ADDRESS leaves room for the first SETUP while the Pico is idle" =
+  let program = assemble (Usb.live_device ~half_period:16) in
+  let address = 16 in
+  let queue = usb_reply ~pid:Usb.data1 [] @ [ Usb.device_token ~address ~endpoint:0 ] in
+  let idle n = List.init n ~f:(fun _ -> Usb_ls.Line.J) in
+  let poll = usb_token ~pid:0x69 ~address:0 () in
+  let setup = usb_token ~pid:0x2d ~address () in
+  let data = usb_data ~pid:0xc3 [ 0x80; 6; 0; 1; 0; 0; 18; 0 ] in
+  let lines =
+    idle 8
+    @ Usb_ls.encode poll
+    @ idle 41
+    @ Usb_ls.encode [ Usb.ack ]
+    (* 2 ms at 1.5 Mbit/s, measured from the end of the status ACK. *)
+    @ idle 3000
+    @ Usb_ls.encode setup
+    @ idle 3
+    @ Usb_ls.encode data
+    @ idle 24
+  in
+  let t, sniffer, _, _ = simulate_device ~drain:false ~program ~queue lines in
+  [%test_eq: int list list]
+    (Usb_ls.Sniffer.packets sniffer)
+    [ poll; usb_data ~pid:Usb.data1 []; [ Usb.ack ]; setup; data; [ Usb.ack ] ];
+  [%test_eq: int list] t.rx_fifo [ 3; 1; 0x0160; 0x0080; 0; 0x4800; 0x072f; 0 ];
+  assert (Machine.Fault.equal t.fault Machine.Fault.none)
+;;
+
+let%test_unit "SET_ADDRESS with a bad CRC leaves a marker for the host" =
+  let program = assemble (Usb.live_device ~half_period:16) in
+  let setup = usb_token ~pid:0x2d ~address:0 () in
+  let packet = usb_data ~pid:0xc3 [ 0; 5; 16; 0; 0; 0; 0; 0 ] in
+  let idle n = List.init n ~f:(fun _ -> Usb_ls.Line.J) in
+  for bit = 0 to 15 do
+    let bad =
+      List.mapi packet ~f:(fun i byte ->
+        if i = 9 + (bit / 8) then byte lxor (1 lsl (bit % 8)) else byte)
+    in
+    let lines = idle 8 @ Usb_ls.encode setup @ idle 3 @ Usb_ls.encode bad @ idle 24 in
+    let t, _, delays, words = simulate_device ~program ~queue:[] lines in
+    assert (List.is_empty delays && t.irq);
+    [%test_eq: int] (List.length words) 7;
+    assert (List.last_exn words <> 0)
+  done
+;;
+
+let%test_unit "SET_ADDRESS changes both endpoints on the status ACK" =
+  let program = assemble (Usb.live_device ~half_period:16) in
+  let idle n = List.init n ~f:(fun _ -> Usb_ls.Line.J) in
+  let poll address endpoint = usb_token ~pid:0x69 ~address ~endpoint () in
+  let status = usb_data ~pid:Usb.data1 [] in
+  let check address handshake accepted =
+    let queue = usb_reply ~pid:Usb.data1 [] @ [ Usb.device_token ~address ~endpoint:0 ] in
+    let active = if accepted then address else 0 in
+    let other = if active = 0 then 1 else 0 in
+    let polls = [ poll other 0; poll active 0; poll active 1 ] in
+    let lines =
+      idle 8
+      @ Usb_ls.encode (poll 0 0)
+      @ idle (5 + List.length (Usb_ls.encode status))
+      @ handshake
+      @ List.concat_map polls ~f:(fun p -> idle 4 @ Usb_ls.encode p @ idle 24)
+    in
+    let t, sniffer, delays, tags = simulate_device ~program ~queue lines in
+    let packets = Usb_ls.Sniffer.packets sniffer in
+    [%test_eq: int list list] (List.take packets 2) [ poll 0 0; status ];
+    (* A broken EOP can also make the sniffer miss the next token. Count the device's
+       replies on the pins, then decode the two addressed polls. *)
+    [%test_eq: int] (List.length delays) 3;
+    [%test_eq: int list list]
+      (List.drop packets (List.length packets - 4))
+      [ poll active 0; [ Usb.nak ]; poll active 1; [ Usb.nak ] ];
+    [%test_eq: int list] tags [ (if accepted then 3 else 4) ];
+    [%test_eq: int list] t.tx_fifo [];
+    assert (Machine.Fault.equal t.fault Machine.Fault.none);
+    assert (List.for_all delays ~f:(fun d -> Float.(d >= 2. && d <= 6.5)))
+  in
+  let ack = Usb_ls.encode [ Usb.ack ] in
+  for address = 0 to 127 do
+    check address ack true
+  done;
+  let reject packet = check 127 packet false in
+  reject [];
+  reject (Usb_ls.encode [ Usb.nak ]);
+  for bit = 0 to 7 do
+    reject (Usb_ls.encode [ Usb.ack lxor (1 lsl bit) ])
+  done;
+  List.iteri ack ~f:(fun i state ->
+    List.iter
+      Usb_ls.Line.[ J; K; Se0 ]
+      ~f:(fun replacement ->
+        if not (Usb_ls.Line.equal state replacement)
+        then reject (List.mapi ack ~f:(fun j s -> if i = j then replacement else s))))
 ;;
 
 let%expect_test "usb device answers an IN with the data the host queued" =

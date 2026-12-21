@@ -291,25 +291,30 @@ module Usb_line = struct
   let both f = List.concat_map [ J; K ] ~f
 end
 
-(* USB low speed device. [mov x, pins] reads J as 2, K as 1, SE0 as 0. The previous line
-   state lives in the pc (each sampling piece exists for J and K), so y counts bits. Token
-   address and endpoint are compared, CRC5 included, against a constant for [address]
-   endpoint 0, so the CRC unit stays on CRC-16. Endpoint 1 is the only other. *)
-let device ~address ~half_period =
+let bits_of value ~count = List.init count ~f:(fun i -> (value lsr i) land 1)
+
+let device_token ~address ~endpoint =
+  let bits = bits_of address ~count:7 @ bits_of endpoint ~count:4 in
+  let crc5 =
+    List.fold bits ~init:0x1f ~f:(fun crc bit ->
+      Crc.step ~width:5 ~poly:0x14 ~reflect:true crc ~bit)
+    lxor 0x1f
+  in
+  List.fold (bits @ bits_of crc5 ~count:5) ~init:0 ~f:(fun acc bit -> (acc lsl 1) lor bit)
+;;
+
+(* J reads as 2, K as 1 and SE0 as 0. The pc remembers the last bit. Comparing the whole
+   token with osr leaves the CRC unit free for CRC-16. *)
+let device_program ~address ~half_period =
   let open Usb_line in
   let label name line = [%string "%{name}_%{suffix line}"] in
-  let bits_of value ~count = List.init count ~f:(fun i -> (value lsr i) land 1) in
-  let msb_first bits = List.fold bits ~init:0 ~f:(fun acc bit -> (acc lsl 1) lor bit) in
-  (* The sixteen bits after a token's PID, for one of our endpoints. *)
-  let token endpoint =
-    let bits = bits_of address ~count:7 @ bits_of endpoint ~count:4 in
-    let crc5 =
-      List.fold bits ~init:0x1f ~f:(fun crc bit ->
-        Crc.step ~width:5 ~poly:0x14 ~reflect:true crc ~bit)
-      lxor 0x1f
-    in
-    msb_first (bits @ bits_of crc5 ~count:5)
+  let address, live =
+    match address with
+    | `Fixed address -> address, false
+    | `Set_address -> 0, true
   in
+  let when_live code = if live then code else [] in
+  let token endpoint = device_token ~address ~endpoint in
   (* A constant in isr, most significant chunk first. It goes in more than a bit at a
      time, so the CRC and stuff counter do not see it. *)
   let load_isr ?(through = "y") value ~bits =
@@ -358,7 +363,13 @@ let device ~address ~half_period =
     @ first
     @ [ [%string "    jmp x--, %{stays}"]; [%string "    jmp %{moves}"] ]
   in
-  let node name ~one ~zero = both (fun line -> sample name line ~one ~zero) in
+  (* Once SYNC has matched, the line before each PID branch is known. The fixed program
+     skips SYNC and still needs both copies. *)
+  let node name line ~one ~zero =
+    if live
+    then sample name line ~one ~zero
+    else both (fun line -> sample name line ~one ~zero)
+  in
   (* [count] bits that are only counted. *)
   let skip name ~count ~next =
     both (fun line ->
@@ -370,14 +381,14 @@ let device ~address ~half_period =
         ])
   in
   (* [count] bits shifted into isr, past the CRC and the stuff counter. *)
-  let field name ~count ~next =
+  let field ?se0 name ~count ~next =
     both (fun line ->
       [ [%string "%{label name line}:"]
       ; [%string "    set y, %{count - 1#Int}"]
       ; [%string "%{label (name ^ \"_b\") line}:"]
       ; [%string "    jmp stuff, %{label (name ^ \"_f\") line}"]
       ]
-      @ sample (name ^ "_s") line ~one:(name ^ "_1") ~zero:(name ^ "_0")
+      @ sample ?se0 (name ^ "_s") line ~one:(name ^ "_1") ~zero:(name ^ "_0")
       @ [ [%string "%{label (name ^ \"_1\") line}:"]
         ; "    set x, 1"
         ; "    in x, 1"
@@ -404,27 +415,151 @@ let device ~address ~half_period =
   let anchor =
     List.map (adds half_period) ~f:(fun n -> [%string "    add t, %{n#Int}"])
   in
-  let handshake word = [ "    wait t+" ] @ load_isr word ~bits:16 @ [ "    jmp hs" ] in
+  (* The live program keeps the address in osr between packets and in isr while sending.
+     The last word of each IN reply is the address to use after its ACK. *)
+  let handshake word =
+    [ "    wait t+" ]
+    @ load_isr word ~bits:16
+    @ when_live [ "    mov x, osr" ]
+    @ [ "    jmp hs" ]
+  in
+  let drop =
+    [ "    mov x, osr"
+    ; "    pull"
+    ; "    mov osr, x"
+    ; "    set x, 4"
+    ; "    mov isr, x"
+    ; "    push"
+    ]
+  in
+  (* SYNC and ACK have no stuffed bits. Compare two pins per sample, including the PID
+     complement, before accepting a change of address. *)
+  let ack = Usb_ls.encode [ 0xd2 ] in
+  let pattern first count =
+    let value =
+      List.take (List.drop ack first) count
+      |> List.fold ~init:0 ~f:(fun n (line : Usb_ls.Line.t) ->
+        (n lsl 2)
+        lor
+        match line with
+        | J -> 2
+        | K -> 1
+        | Se0 -> 0)
+    in
+    load_isr value ~bits:(2 * count)
+  in
+  let sync =
+    if not live
+    then
+      [ "    jmp sync_j" ]
+      @ skip "sync" ~count:8 ~next:"pid0"
+      @ node "pid0" K ~one:"pid1" ~zero:"acked"
+    else
+      [ "    set y, 7"
+      ; "sync:"
+      ; "    wait t+"
+      ; "    in pins, 2"
+      ; "    jmp y--, sync"
+      ; "    mov x, isr"
+      ]
+      @ pattern 0 8
+      @ [ "    mov y, isr"
+        ; "    mov isr, null"
+        ; "    jmp x!=y, bad_sync"
+        ; "    wait t+"
+        ; "    mov x, pins"
+        ; "    set y, 1"
+        ; "    jmp x!=y, acked_j"
+        ; "    jmp !pin, pid1_k"
+        ]
+      (* The host may have retried the IN. Drop the pending address, then require a token
+         PID so a damaged ACK can't start a data packet. *)
+      @ drop
+      @ [ "    wait t+"
+        ; "    mov x, pins"
+        ; "    set y, 2"
+        ; "    jmp x!=y, skip"
+        ; "    jmp pid2_j"
+        ]
+  in
+  let acked =
+    if not live
+    then
+      both (fun line ->
+        [ [%string "%{label \"acked\" line}:"]
+        ; "    set x, 3"
+        ; "    mov isr, x"
+        ; "    push"
+        ; "    jmp skip"
+        ])
+    else
+      [ "bad_sync:"
+      ; "    jmp pin, no_ack"
+      ; "    jmp skip"
+      ; "acked_j:"
+      ; "    jmp !pin, skip"
+      ; "    set y, 2"
+      ; "    jmp x!=y, no_ack"
+      ; "    set y, 6"
+      ; "ack_bit:"
+      ; "    wait t+"
+      ; "    in pins, 2"
+      ; "    jmp y--, ack_bit"
+      ; "    mov x, isr"
+      ]
+      @ pattern 9 7
+      @ [ "    mov y, isr"
+        ; "    jmp x!=y, no_ack"
+        ; "    wait t+"
+        ; "    mov x, pins"
+        ; "    jmp x--, no_ack"
+        ; "    wait t+"
+        ; "    mov x, pins"
+        ; "    jmp x--, no_ack"
+        ; "    wait t+"
+        ; "    mov x, pins"
+        ; "    set y, 2"
+        ; "    jmp x!=y, no_ack"
+        ; "    pull"
+        ; "    set x, 3"
+        ; "    mov isr, x"
+        ; "    push"
+        ; "    jmp idle"
+        ; "no_ack:"
+        ]
+      @ drop
+      @ [ "    jmp idle" ]
+  in
   List.concat
-    [ [ "    pull"; "    mov p, osr"; "idle:"; "    set pins, 2"; "    set pindirs, 4" ]
-    ; load_isr (token 0) ~bits:16
-    ; [ "    mov osr, isr"
-      ; "    mov isr, null"
-      ; "    stuff_reset"
-      ; "    capture_arm"
+    [ [ "    pull"; "    mov p, osr" ]
+    ; (if live
+       then
+         [ [%string "    set x, %{token 0#Int}"]
+         ; "    mov osr, x"
+         ; "idle:"
+         ; "    set pins, 2"
+         ; "expect_ack:"
+         ; "    set pindirs, 4"
+         ]
+       else
+         [ "idle:"; "    set pins, 2"; "    set pindirs, 4" ]
+         @ load_isr (token 0) ~bits:16
+         @ [ "    mov osr, isr" ])
+    ; [ "    mov isr, null"; "    stuff_reset" ]
+      (* A bad handshake can leave D+ high when we get here. Arm on the low side. *)
+    ; when_live [ [%string "    wait 0 pin %{device_dp_pin#Int}"] ]
+    ; [ "    capture_arm"
       ; [%string "    wait 1 pin %{device_dp_pin#Int}"]
       ; "    mov t, capture"
       ]
     ; anchor
-    ; [ "    jmp sync_j" ]
-    ; skip "sync" ~count:8 ~next:"pid0"
-    ; node "pid0" ~one:"pid1" ~zero:"acked"
-    ; node "pid1" ~one:"data2" ~zero:"pid2"
-    ; node "data2" ~one:"ignore" ~zero:"data3"
-    ; node "data3" ~one:"data1" ~zero:"data0"
-    ; node "pid2" ~one:"tok_setup3" ~zero:"tok_inout3"
-    ; node "tok_setup3" ~one:"out_token" ~zero:"ignore"
-    ; node "tok_inout3" ~one:"in_token" ~zero:"out_token"
+    ; sync
+    ; node "pid1" K ~one:"data2" ~zero:"pid2"
+    ; node "data2" K ~one:"ignore" ~zero:"data3"
+    ; node "data3" J ~one:"data1" ~zero:"data0"
+    ; node "pid2" J ~one:"tok_setup3" ~zero:"tok_inout3"
+    ; node "tok_setup3" J ~one:"out_token" ~zero:"ignore"
+    ; node "tok_inout3" K ~one:"in_token" ~zero:"out_token"
     ; both (fun line ->
         [ [%string "%{label \"in_token\" line}:"]
         ; "    set pins, 6"
@@ -439,7 +574,7 @@ let device ~address ~half_period =
         ; "    mov isr, null"
         ; [%string "    jmp %{label \"token\" line}"]
         ])
-    ; field "token" ~count:16 ~next:"match"
+    ; field ?se0:(if live then Some "idle" else None) "token" ~count:16 ~next:"match"
     ; join "match"
     ; [ "    mov x, isr"
       ; "    mov isr, null"
@@ -504,18 +639,18 @@ let device ~address ~half_period =
           ; "    stuff_reset"
           ; [%string "    jmp %{label \"data_b\" (other line)}"]
           ])
-    ; [ "data_end:"; "    push"; "    in crc, 16"; "    mov x, isr"; "    wait t+" ]
+    ; [ "data_end:" ]
+    ; (if live then [] else [ "    push" ])
+    ; [ "    in crc, 16"; "    mov x, isr"; "    wait t+" ]
     ; load_isr residual ~bits:16
-    ; [ "    mov y, isr"; "    mov isr, null"; "    jmp x!=y, bad_crc" ]
+    ; (if live
+       then
+         (* A SETUP fills five words. A nonzero sixth word tells the Pico to discard it. *)
+         [ "    xor x, isr"; "    mov isr, x"; "    push"; "    jmp x--, bad_crc" ]
+       else [ "    mov y, isr"; "    mov isr, null"; "    jmp x!=y, bad_crc" ])
     ; handshake 0xd280
     ; [ "bad_crc:"; "    irq"; "    jmp idle" ]
-    ; both (fun line ->
-        [ [%string "%{label \"acked\" line}:"]
-        ; "    set x, 3"
-        ; "    mov isr, x"
-        ; "    push"
-        ; "    jmp skip"
-        ])
+    ; acked
     ; join "other"
     ; [ "other_eop:"
       ; "    wait t+"
@@ -531,9 +666,9 @@ let device ~address ~half_period =
     ; [ "    jmp skip" ]
     ; join "ignore"
     ; [ "skip:"; "    wait t+"; "    mov x, pins"; "    jmp x--, skip"; "    jmp idle" ]
-    ; [ "send:"
-      ; "    wait t+"
-      ; "    pull"
+    ; [ "send:"; "    wait t+" ]
+    ; when_live [ "    mov isr, osr" ]
+    ; [ "    pull"
       ; "    out x, 8"
       ; "    jmp x!=y, wrong_endpoint"
       ; "    stuff_reset"
@@ -563,18 +698,17 @@ let device ~address ~half_period =
         ; [%string "drain_%{n#Int}:"]
         ; "    pull"
         ])
-    ; [ "    jmp x--, drain_4"
-      ; "    jmp drained"
-      ; "drain_4:"
-      ; "    pull"
-      ; "drained:"
-      ; "    set x, 4"
+    ; [ "    jmp x--, drain_4"; "    jmp drained"; "drain_4:"; "    pull"; "drained:" ]
+    ; when_live [ "    pull"; "    mov osr, isr" ]
+    ; [ "    set x, 4"
       ; "    mov isr, x"
       ; "    push"
       ; "    jmp nak"
       ; "hs:"
       ; "    mov osr, isr"
-      ; "    wait t+"
+      ]
+    ; when_live [ "    mov isr, x" ]
+    ; [ "    wait t+"
       ; "    wait t+"
       ; "    set pins, 2"
       ; "    set pindirs, 7"
@@ -588,7 +722,18 @@ let device ~address ~half_period =
       ; "    jmp y--, hs_bit"
       ; "    jmp pin, payload_tx"
       ; "eop_tx:"
-      ; "    wait t+"
+      ]
+      (* EOP drives the flag high. Remember whether this was a data packet so only its ACK
+         can consume a word from the host. *)
+    ; when_live
+        [ "    mov osr, isr"
+        ; "    crc_init"
+        ; "    set y, 0"
+        ; "    jmp !pin, eop_begin"
+        ; "    set y, 1"
+        ; "eop_begin:"
+        ]
+    ; [ "    wait t+"
       ; "    nop [2]"
       ; "    set pins, 4"
       ; "    wait t+"
@@ -596,7 +741,9 @@ let device ~address ~half_period =
       ; "    nop [2]"
       ; "    set pins, 6"
       ; "    wait t+"
-      ; "    jmp idle"
+      ]
+    ; when_live [ "    jmp y--, expect_ack" ]
+    ; [ "    jmp idle"
       ; "payload_tx:"
       ; "    pull"
       ; "    out y, 8"
@@ -624,11 +771,11 @@ let device ~address ~half_period =
           ; "    stuff_reset"
           ; [%string "    jmp %{name}_bit"]
           ])
-    ; [ "tx_crc:"
-      ; "    in crc, 16"
-      ; "    mov osr, !isr"
-      ; "    mov isr, null"
-      ; "    set y, 15"
+    ; [ "tx_crc:" ]
+    ; (if live
+       then [ "    mov osr, null"; "    crc_send" ]
+       else [ "    in crc, 16"; "    mov osr, !isr"; "    mov isr, null" ])
+    ; [ "    set y, 15"
       ; "    jmp crc_bit"
       ; "crc_done:"
       ; "    jmp stuff, last_stuff"
@@ -643,6 +790,8 @@ let device ~address ~half_period =
   |> String.concat ~sep:"\n"
 ;;
 
+let device ~address ~half_period = device_program ~address:(`Fixed address) ~half_period
+let live_device ~half_period = device_program ~address:`Set_address ~half_period
 let bit_period = 32
 let ack = 0xd2
 let nak = 0x5a
