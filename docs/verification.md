@@ -189,6 +189,12 @@ its bitstream hash:
   device, on the FS=1 build, sha256 25d1deeeb29b3c58
 - 6 protocol-learning runs (`learn_*`), committed 2026-11-03
 
+In a separate test on 20 December, a host circuit on the FPGA sent a request
+2 ms after the status ACK for `SET_ADDRESS`. The recorded keyboard firmware
+missed it in all 18 trials. With `python/usb_live.py`, the engine switched
+addresses on the ACK and answered all 18. The [recordings and checker](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-20/icepi-lin-and-usb.zip)
+also cover three enumerations on Linux, where the host waited longer.
+
 ## Trying to break it
 
 A checker is only worth something if it fails when it should, so most checks here come with

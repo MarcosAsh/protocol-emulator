@@ -32,12 +32,17 @@ I kept this follow-up separate from the original 14 results.
 </div>
 
 The axis shows milliseconds from the start of the break. Analyser A sampled IO5 on D7
-at 24 MS/s. This checks the exchange on a pulled-up logic pin. I haven't tested a LIN
-transceiver or a peer with an independent clock here.
+at 24 MS/s. These traces show the logic pin, without a LIN transceiver.
 
 <a href="lin-reply.zip" download>Download the three captures and the checker</a>.
 Unzip the files and run `python3 check.py`. It reads the edges, checks the identifier
 parity and checksum, and compares the bytes with sigrok and the Pico logs.
+
+On 20 December a second Pico sent the header on its own clock. The same FPGA
+bitstream ran the responder on IO2. It answered three times at each of 19,008,
+19,200 and 19,392 baud. A different ID, a bad parity bit and a short break each
+left the line quiet. The [recordings and checker](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-20/icepi-lin-and-usb.zip)
+include a control with the responder off. This was also a logic-level test.
 
 ## Which timing limits came from the spec?
 
