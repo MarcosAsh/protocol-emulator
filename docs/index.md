@@ -10,7 +10,7 @@ ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at
     <a href="playground/?delay=12"><code>out pins, 1 <b>[12]</b></code><span>Accepted with zero slack</span></a>
     <a href="playground/?delay=13"><code>out pins, 1 <b>[13]</b></code><span>Try loading it after the warning</span></a>
   </div>
-  <small>Open either example in the playground to run the timing check.</small>
+  <small>Open either example in the playground to run the timing check. <a href="playground/board.html">Predict the FPGA result</a> (3,735 cases).</small>
 </div>
 
 <div class="demo-links">

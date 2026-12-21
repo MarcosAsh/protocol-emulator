@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will the chip start? · Protocol emulator</title>
+<style>
+:root {
+  color-scheme:light dark;
+  --bg:#f4f6fa;--fg:#152b44;--sub:#475c73;--line:#cbd5e1;--panel:#fff;--faint:#eaf0f6;
+  --blue:#165aab;--tint:#e7f1ff;--green:#006654;--amber:#914606;--dark:#102132;
+}
+@media (prefers-color-scheme:dark) {
+  :root {--bg:#10151d;--fg:#f0f5ff;--sub:#b1c1d4;--line:#354556;--panel:#19232f;--faint:#223141;
+    --blue:#98caff;--tint:#233f5c;--green:#6fe4c8;--amber:#ffd07b;--dark:#0d1926}
+}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(960px,92%);background:var(--bg);color:var(--fg);font:16px/1.48 system-ui,sans-serif}
+header,footer,.row,.brand,nav,.buttons,.adjust,.readings,.handle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,footer,.handle{justify-content:space-between}
+header,footer{font-size:14px;padding:17px 0}
+header{border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line);margin:28px 0;color:var(--sub)}
+nav{gap:20px}
+a{color:var(--blue);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+.brand{font-size:18px;font-weight:650;color:var(--fg);text-decoration:none;letter-spacing:-.02em}
+.brand svg{height:27px;width:40px;color:var(--blue)}
+h1,h2,p,pre{margin:0}
+h1{font-size:clamp(31px,5vw,47px);letter-spacing:-.044em;line-height:1.12;margin:26px 0 8px}
+h2{font-size:clamp(19px,2.4vw,25px);letter-spacing:-.025em;line-height:1.25}
+.lead{max-width:76ch;color:var(--sub);font-size:clamp(16px,1.8vw,18px)}
+#card{margin-top:22px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+.controls{padding:18px 22px;display:grid;grid-template-columns:1fr 1.36fr;gap:28px;align-items:start}
+label,.label,small,.fine{color:var(--sub);font-size:14px}
+button,input,select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px}
+button,select{cursor:pointer;font-weight:600;padding:8px 14px}
+button:hover,select:hover{border-color:var(--blue)}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+select{font-size:16px;width:100%;margin-top:6px;max-width:100%}
+.adjust{flex-wrap:nowrap;gap:6px;margin-top:6px}
+.adjust button{font-size:21px;font-weight:500;min-width:43px;line-height:1;padding:5px}
+.adjust input[type=number]{font:600 19px ui-monospace,monospace;text-align:center;padding:0;width:74px;appearance:textfield}
+.adjust input::-webkit-inner-spin-button,.adjust input::-webkit-outer-spin-button{appearance:none}
+input[type=range]{accent-color:var(--blue);flex:1;min-width:42px;width:100%;margin:0 7px 0 0;padding:0;cursor:ew-resize}
+.handle{gap:4px}
+#examples{background:none;color:var(--blue);border:none;min-height:0;font:500 14px/1.4 system-ui;padding:0}
+#examples:hover{text-decoration:underline}
+#question{grid-column:1/-1;color:var(--sub);margin-top:-14px}
+.scope{background:var(--dark);padding:17px 22px 18px;color:#e5efff}
+.scope .row{font-size:14px;gap:6px}
+#mark{color:#ffd17a}
+#scale{font:13px/1.5 ui-monospace,monospace;color:#c3d6e8}
+#rail{height:70px;position:relative;margin:14px 0 1px}
+#track{position:absolute;inset:10px 0 29px;background:#304356;border-radius:4px}
+#fill,#grid{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#88baff;transition:width .14s ease}
+#fill.ok{background:#70d9bf} #fill.stop{background:#ffbf78}
+#grid{width:100%;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--step) - 2px),var(--dark) calc(var(--step) - 2px) var(--step))}
+#cursor{position:absolute;top:-9px;bottom:-6px;border-left:2px solid #fff}
+#boundary{position:absolute;inset:-9px auto -6px;border-left:2px dashed #ffcf6d}
+.ticks{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:end;color:#c3d6e8;font-size:13px;line-height:18px}
+#caption{font-size:14px;color:#d9e8f7}
+#ask,#answer{padding:19px 22px}
+.primary{background:#195ca7;color:#fff;border-color:#195ca7}
+.primary:hover{background:#0b4a91;border-color:#0b4a91}
+#ask .buttons button{min-width:139px}
+.small{background:none;color:var(--blue);border:none;padding-inline:0;font-size:14px;min-height:36px}
+.small:hover{text-decoration:underline}
+.readings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 8px}
+.stat{background:var(--faint);border-radius:10px;padding:13px 15px}
+.stat strong{display:block;font-size:21px;font-weight:660;letter-spacing:-.02em;line-height:1.35;margin:3px 0}
+.stat p,#why{font-size:15px;color:var(--sub)}
+.good{color:var(--green)} .bad{color:var(--amber)}
+#why{margin:11px 0 14px}
+#experiment{margin-bottom:13px}
+#answer .buttons button{font-size:15px}
+#answer .buttons .small{margin-left:auto}
+#bits{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:390px;margin:12px 0}
+#bits button{font:18px ui-monospace,monospace;min-width:0;padding:5px}
+#bits [aria-pressed=true]{color:white;background:#195ca7;border-color:#195ca7}
+#byte-demo{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px;margin:12px 0}
+#byte-demo .handle{justify-content:flex-start}
+#byte-demo select{width:auto;min-width:0}
+#trial{font-size:17px;font-weight:650}
+details{border-top:1px solid var(--line);padding:15px 0}
+details:last-of-type{padding-bottom:0}
+summary{font-size:16px;font-weight:600;cursor:pointer;color:var(--blue)}
+details p{max-width:80ch;color:var(--sub);margin:10px 0}
+#proof{margin-top:16px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;background:var(--faint);padding:10px 12px;font-size:14px}
+code{font:14px ui-monospace,monospace;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--sub);margin:14px 0 22px}
+table{width:100%;border-collapse:collapse;font:15px/1.4 system-ui;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--sub);font-weight:550}
+#table button{padding:4px 11px;min-height:38px;font-size:14px;background:var(--tint);color:var(--blue)}
+.scroll{overflow:auto}
+[hidden]{display:none!important}
+@media(max-width:675px){
+  header{gap:8px;padding:13px 0}nav{gap:14px}h1{margin-top:19px}
+  .controls{grid-template-columns:1fr;gap:11px;padding:13px 14px}
+  #question{margin-top:0;font-size:15px}
+  .scope,#ask,#answer{padding:14px}
+  #rail{height:64px;margin:8px 0 2px}
+  #mark,#scale,#caption{font-size:13px}
+  .buttons{gap:7px;width:100%}
+  #ask .buttons button,#answer .buttons button{flex:1;min-width:110px;padding:7px 9px}
+  #ask .small{min-height:31px}
+  .readings{gap:8px;margin:9px 0}
+  .stat{padding:10px}.stat strong{font-size:18px}.stat p{font-size:14px}
+  .stat .label{font-size:13px}
+  td,th{font-size:13px}#table button{font-size:13px;padding:4px 7px}
+}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="index.html"><svg viewBox="0 0 40 27" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" d="M1 22H8V5H19V22H27V13H39"/></svg>Protocol emulator</a>
+ <nav aria-label="Project"><a href="index.html">Playground</a><a href="#all">All eight programs</a></nav>
+</header>
+<main>
+<h1>Will the chip start?</h1>
+<p class="lead">Add a delay just before a deadline. Predict the chip’s decision, then compare it with a real FPGA recording.</p>
+<div id="card">
+ <div class="controls">
+  <div><div class="handle"><label for="program">Program</label><button id="examples">Next case →</button></div><select id="program"></select></div>
+  <div>
+   <div class="handle"><label for="cycles">Added cycles</label><span id="bounds" class="fine"></span></div>
+   <div class="adjust">
+    <input id="delay" type="range" min="0" aria-label="Added delay in clock cycles" step="1">
+    <button id="less" aria-label="Remove one cycle">−</button>
+    <input id="cycles" type="number" step="1" min="0" inputmode="numeric">
+    <button id="more" aria-label="Add one cycle">+</button>
+   </div>
+  </div>
+  <p id="question"></p>
+ </div>
+ <div class="scope" aria-label="Delay in clock cycles">
+  <div class="row"><strong id="scale"></strong><span id="mark"></span></div>
+  <div id="rail" aria-hidden="true">
+   <div id="track"><div id="fill"></div><div id="grid"></div><div id="boundary" hidden></div><div id="cursor"></div></div>
+   <div class="ticks"><span id="lo"></span><span id="ticknote"></span><span id="hi"></span></div>
+  </div>
+  <p id="caption"></p>
+ </div>
+ <div id="ask" class="row">
+  <h2>Make a prediction</h2>
+  <div class="buttons"><button id="yes" class="primary">It starts</button><button id="no">It stays halted</button></div>
+  <button class="small" id="reveal">Show me the result</button>
+ </div>
+ <div id="answer" hidden>
+  <div class="row"><h2 id="outcome" role="status"></h2><a id="link" class="fine" href="#">Link to this case</a></div>
+  <div class="readings">
+   <div class="stat"><span class="label">Load check model</span><strong id="model"></strong><p id="prediction"></p></div>
+   <div class="stat"><span class="label">Icepi Zero FPGA</span><strong id="board"></strong><p id="measured"></p></div>
+  </div>
+  <p id="why"></p>
+  <p id="experiment" hidden><a href="#can">Flip one bit in the CAN simulator</a></p>
+  <div class="buttons">
+   <button id="adjacent" class="primary"></button>
+   <button id="next">Next program</button>
+   <button class="small" id="reset">Guess again</button>
+  </div>
+  <details id="proof">
+   <summary>Check the original log</summary>
+   <p><a id="log" target="_blank" rel="noopener">Pico log on GitHub</a></p><pre id="raw"></pre>
+   <p id="explain"></p>
+   <p><a id="verdict" target="_blank" rel="noopener">Recorded model decision on GitHub</a></p>
+   <p>When the chip accepted a program, engine 0 ran it and engine 1 timed its edges. On a refusal, the Pico still sent the start command and read the halted flag.</p>
+  </details>
+ </div>
+</div>
+<p class="note" id="count"></p>
+<details id="can"><summary>Flip one bit and miss a deadline</summary>
+ <p>The CAN test used byte <code>0x61</code>. With 1,786 extra cycles the simulator still got every edge right. The FPGA refused to start. Try changing the data to see why.</p>
+ <div id="byte-demo">
+  <div class="handle"><label for="extra">Extra cycles</label><select id="extra"><option value="0">1,785</option><option value="1" selected>1,786</option><option value="2">1,787</option><option value="3">1,788</option></select></div>
+  <p>CAN ID <code>0x04A</code> · One data byte · Click a bit to flip it</p>
+  <div id="bits" role="group" aria-label="CAN data bits, most significant first"></div>
+  <div class="buttons"><button id="flip" class="primary">Flip the last bit</button><button id="original">Use 0x61</button><button id="pair">Use 0x65</button></div>
+  <p id="trial" role="status"></p>
+  <p id="totals"></p>
+  <p id="check"></p>
+  <button id="compare">See this load attempt</button>
+ </div>
+ <p>The bytes <code>0x65</code> and <code>0x64</code> differ by one bit. They take different paths into the wait for the first CRC bit. At 1,786 extra cycles only the second arrives late.</p>
+ <p>The cycle model ran the instructions for all 256 bytes with the load check left out. The FPGA checked the program before seeing the byte. The log shows one load per delay.</p>
+ <p><a id="sample" href="#">Original test</a> · <a id="byte-source" href="#">Simulation code for all 256 bytes</a></p>
+</details>
+<details id="all"><summary>Compare the eight programs</summary>
+ <p>The numbers are added cycles. Select a row to compare the last delay the chip accepted with the next cycle.</p>
+ <div class="scroll"><table><thead><tr><th>Program</th><th>Starts</th><th>Halted</th><th>Exact edges per run</th></tr></thead><tbody id="table"></tbody></table></div>
+</details>
+<details><summary>How the experiment worked</summary>
+ <p>The test inserted no-op instructions before the wait with the least spare time. In the editable UART playground the delay goes on the output instruction instead. A no-op can also spend extra cycles waiting. Large delays need several instructions, so the recorded program counter can move.</p>
+ <p>The model checked the program and its timing certificate. The host Pico then loaded the same words and certificate into the chip on an Icepi Zero. These are stored results from the 48 MHz FPGA, so the page works without access to the board. It covers the delays and inputs in this experiment.</p>
+ <p><a id="source" href="#">Test code on GitHub</a> · <a id="records" href="#">Recording and hashes</a> · <a href="index.html">Try editing firmware</a></p>
+ <p>FPGA image SHA-256<br><code id="image"></code></p>
+</details>
+</main>
+<footer><span>Protocol emulator · FPGA timing</span><a href="index.html">Firmware playground →</a></footer>
+<script>
+'use strict';
+const data=BOARD_RECORDS;
+const $=id=>document.getElementById(id);
+const names={
+ uart_tx16:'UART · 16 cycles per bit',uart_tx:'UART · 8 cycles per bit',
+ spi_master:'SPI master',jtag:'JTAG',can:'CAN',sent:'SENT',wiegand:'Wiegand',
+ uart_tx_host_rate:'UART · host sets the rate'
+};
+const keys=Object.keys(names);
+const source='https://github.com/MarcosAsh/protocol-emulator/';
+const rev='1d19f067da6b32a5f353b348b9d9fad60aa0d7dc';
+const folder='test/board/kernel_vs_board/';
+const log=source+'blob/'+rev+'/'+folder;
+const programs=data.programs;
+const num=x=>x.toLocaleString('en-GB');
+const cycles=x=>num(x)+(x===1?' cycle':' cycles');
+let name='uart_tx16', k=12, shown=false;
+function select(which,n,reveal=false){
+ name=which;
+ const p=programs[name],max=p.rows.length-1;
+ k=Math.max(0,Math.min(max,n));
+ shown=reveal;
+ $('program').value=name;
+ $('cycles').max=$('delay').max=max;
+ $('bounds').textContent='0 to '+num(max);
+ const bit={uart_tx16:16,uart_tx:8,uart_tx_host_rate:434}[name];
+ $('question').textContent=bit ?
+    'Each bit lasts '+num(bit)+' cycles. The loop needs four. Does the extra delay still fit?' :
+    'The program has '+cycles(p.slack)+' to spare before its tightest wait. Can it reach the wait on time?';
+ $('proof').open=false;
+ render();
+}
+function render(guess){
+ const p=programs[name],max=p.rows.length-1;
+ const [modelLine,decision,boardLine,line]=p.rows[k];
+ const fields=line.split(' '), ran=fields[3]==='ran';
+ const left=p.slack-k,from=Math.max(0,Math.min(k-6,max-15)),to=Math.min(max,from+15);
+ $('delay').value=$('cycles').value=k;
+ $('delay').setAttribute('aria-valuetext',cycles(k));
+ $('less').disabled=k===0;
+ $('more').disabled=k===max;
+ $('ask').hidden=shown;$('answer').hidden=!shown;
+ $('scale').textContent='Delay · '+cycles(k);
+ $('lo').textContent=num(from);$('hi').textContent=num(to);
+ $('ticknote').textContent='1 block = 1 cycle';
+ $('mark').textContent=shown?'Limit · '+cycles(p.slack):'Original wait · PC '+p.pc;
+ const position=n=>100*(n-from)/(to-from)+'%';
+ $('fill').style.width=$('cursor').style.left=position(k);
+ $('grid').style.setProperty('--step',100/(to-from)+'%');
+ $('fill').className=shown?(ran?'ok':'stop'):'';
+ $('boundary').hidden=!shown||p.slack>to;
+ $('boundary').style.left=position(p.slack);
+ $('caption').textContent=shown?
+    (left<0?cycles(-left)+' over the limit.':left===0?'Exactly on the limit. No cycles to spare.':cycles(left)+' to spare.') :
+    (max>15?'The strip follows the selected delay. Use + or − for one clock cycle.':'Move the white marker with the slider or the + and − buttons.');
+ const target=new URL(location.href);
+ target.search='';target.hash='';
+ target.searchParams.set('program',name);
+ target.searchParams.set('k',String(k));
+ target.searchParams.set('show','1');
+ $('link').href=target.href;
+ if(!shown)return;
+ $('outcome').textContent=(guess===undefined?'':guess===ran?'Correct. ':'')+
+     (ran?'The chip started.':'The chip stayed halted.');
+ $('model').textContent=decision==='accepted'?'Accepted':'Refused';
+ $('model').className=decision==='accepted'?'good':'bad';
+ $('prediction').textContent=decision==='accepted'?'The certificate passed.':'Timing check at PC '+decision.split(' ')[2].slice(0,-1)+'.';
+ $('board').textContent=ran?'Ran on time':'Stayed halted';
+ $('board').className=ran?'good':'bad';
+ $('measured').textContent=ran?fields[4]+' edges at the expected cycles.':'Refused at PC '+fields[4]+'. Start had no effect.';
+ const can=name==='can'&&!ran;
+ $('experiment').hidden=!can;
+ $('why').textContent=can ?
+    'The cycle simulator stayed on time for the test input. That input missed the path with the least spare time. The load check still refused the program.' :
+    (ran ? 'The chip accepted the program before running it. The second engine checked the edge times.' :
+    'The Pico sent a start command after the refusal and read back the halted flag.');
+ $('adjacent').textContent=k===p.slack?'Add one cycle':k===p.slack+1?'Remove one cycle':'Try the limit';
+ $('log').href=log+'board.log#L'+boardLine;
+ $('verdict').href=log+'verdicts.tsv#L'+modelLine;
+ $('raw').textContent=line;
+ $('explain').textContent=ran?'After “ran” come counts of exact, close and out-of-range edges, then a fault word for each engine. Both fault words are zero.':
+    'After “refused” come the failing instruction address, the reason (0 means the timing check failed) and the halted flag after a start attempt.';
+}
+function another(){
+ const i=keys.indexOf(name);
+ const next=keys[(i+1)%keys.length];
+ select(next,programs[next].slack+Math.floor(Math.random()*2));
+ $('program').focus({preventScroll:true});
+ $('card').scrollIntoView({block:'nearest'});
+}
+function adjust(n){
+ if(!Number.isSafeInteger(n))return;
+ k=Math.max(0,Math.min(n,programs[name].rows.length-1));
+ render();
+}
+function reveal(guess){
+ shown=true;render(guess);
+ $('adjacent').focus({preventScroll:true});
+ $('answer').scrollIntoView({block:'nearest'});
+}
+function loadCase(){
+ const q=new URLSearchParams(location.search);
+ const which=keys.includes(q.get('program'))?q.get('program'):'uart_tx16';
+ const delay=q.get('k'),initial=Number(delay);
+ select(which,delay!==null&&/^\d+$/.test(delay)&&Number.isSafeInteger(initial)?initial:programs[which].slack,q.get('show')==='1');
+}
+function range(from,to){return from===to?num(from):num(from)+'–'+num(to)}
+let total=0,runs=0;
+for(const which of keys){
+ const p=programs[which];
+ const option=document.createElement('option');
+ option.value=which;option.textContent=names[which];$('program').append(option);
+ total+=p.rows.length;
+ runs+=p.rows.filter(r=>r[3].split(' ')[3]==='ran').length;
+ const row=$('table').insertRow(),btn=document.createElement('button');
+ btn.textContent=names[which];
+ btn.onclick=()=>{select(which,p.slack,true);$('card').scrollIntoView({block:'start'});$('adjacent').focus({preventScroll:true})};
+ row.insertCell().append(btn);
+ for(const x of [range(0,p.slack),range(p.slack+1,p.rows.length-1),p.rows[0][3].split(' ')[4]]){
+  row.insertCell().textContent=x;
+ }
+}
+$('count').textContent='Icepi Zero · '+new Date(data.date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+
+   ' · '+num(total)+' recorded cases · '+num(runs)+' started · '+num(total-runs)+' stayed halted';
+$('image').textContent=data.image;
+$('source').href=source+'blob/'+rev+'/test/delay_variants.ml';
+$('records').href=source+'tree/'+rev+'/'+folder;
+$('program').onchange=e=>select(e.target.value,programs[e.target.value].slack);
+$('examples').onclick=$('next').onclick=another;
+$('delay').oninput=e=>adjust(+e.target.value);
+$('cycles').oninput=e=>{
+ const n=e.target.valueAsNumber;
+ if(Number.isInteger(n)&&n>=0&&n<=Number(e.target.max))adjust(n);
+ else if(e.target.value!=='')adjust(Math.max(0,Math.round(n)));
+};
+$('cycles').onchange=e=>adjust(e.target.value===''?k:Math.round(e.target.valueAsNumber));
+$('less').onclick=()=>adjust(k-1);$('more').onclick=()=>adjust(k+1);
+$('yes').onclick=()=>reveal(true);
+$('no').onclick=()=>reveal(false);
+$('reveal').onclick=()=>reveal();
+$('reset').onclick=()=>{shown=false;render();$('yes').focus()};
+$('adjacent').onclick=()=>adjust(programs[name].slack+(k===programs[name].slack?1:0));
+$('all').addEventListener('toggle',()=>{if($('all').open)$('all').scrollIntoView({block:'nearest'})});
+document.querySelector('a[href="#all"]').onclick=()=>{$('all').open=true};
+$('sample').href=source+'blob/'+rev+'/test/test_delay_variants.ml#L13-L49';
+$('byte-source').href=source+'blob/main/playground/can_bytes.ml';
+let byte=0x65;
+const bits=[];
+function showByte(){
+ const extra=+$('extra').value;
+ const late=data.can[byte][extra]==='1';
+ const total=data.can.filter(r=>r[extra]==='1').length;
+ const hex='0x'+byte.toString(16).padStart(2,'0').toUpperCase();
+ for(let i=0;i<8;i++){
+  const bit=(byte>>(7-i))&1;
+  bits[i].textContent=bit;
+  bits[i].setAttribute('aria-pressed',String(bit===1));
+ }
+ $('trial').className=late?'bad':'good';
+ $('trial').textContent=hex+' · '+(late?'Missed a deadline':'Every edge on time')+' in simulation';
+ $('totals').textContent=total+' of 256 bytes missed a deadline with '+cycles(1785+extra)+' added.';
+ $('check').textContent=extra===0?'The FPGA accepted the program.':'The FPGA refused the program. The load check has to cover every input.';
+}
+for(let i=7;i>=0;i--){
+ const bit=document.createElement('button');
+ bit.setAttribute('aria-label','Bit '+i);
+ bit.onclick=()=>{byte^=1<<i;showByte()};
+ bits.push(bit);
+ $('bits').append(bit);
+}
+$('extra').onchange=showByte;
+$('flip').onclick=()=>{byte^=1;showByte()};
+$('original').onclick=()=>{byte=0x61;showByte()};
+$('pair').onclick=()=>{byte=0x65;showByte()};
+$('experiment').querySelector('a').onclick=()=>{
+ $('extra').value=String(k-1785);
+ byte=0x65;showByte();
+ $('can').open=true;
+};
+$('compare').onclick=()=>{select('can',1785+(+$('extra').value),true);$('card').scrollIntoView({block:'start'});$('adjacent').focus({preventScroll:true})};
+showByte();
+loadCase();
+if(location.hash==='#all')$('all').open=true;
+if(location.hash==='#can')$('can').open=true;
+</script>
+</body>
+</html>

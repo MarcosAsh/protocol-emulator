@@ -12,6 +12,8 @@ on:
       - pio/src/**
       - pio/test/pico_examples/i2c.pio
       - playground/**
+      - demo/kernel_vs_board.py
+      - test/board/kernel_vs_board/**
       - pages/**
       - docs/**
       - README.md
@@ -64,8 +66,9 @@ jobs:
           path: |
             _build/default/playground/index.html
             _build/default/playground/lab.html
+            _build/default/playground/board.html
             _build/default/playground/playground.bc.js
-          key: playground-${{ hashFiles('src/**', 'pio/src/**', 'pio/test/pico_examples/i2c.pio', 'playground/**', 'test/*.asm', 'test/*.ml', 'test/dune', 'test/diagrams/**', 'bin/**', 'ppx/**', 'dune-project', 'protocol_emulator.opam.locked', '.github/workflows/pages.yaml') }}
+          key: playground-${{ hashFiles('demo/kernel_vs_board.py', 'test/board/kernel_vs_board/**', 'src/**', 'pio/src/**', 'pio/test/pico_examples/i2c.pio', 'playground/**', 'test/*.asm', 'test/*.ml', 'test/dune', 'test/diagrams/**', 'bin/**', 'ppx/**', 'dune-project', 'protocol_emulator.opam.locked', '.github/workflows/pages.yaml') }}
 
       - name: Set up OxCaml
         if: steps.built.outputs.cache-hit != 'true'
@@ -141,6 +144,7 @@ jobs:
           path: |
             _build/default/playground/index.html
             _build/default/playground/lab.html
+            _build/default/playground/board.html
             _build/default/playground/playground.bc.js
 
   # test/corpus.py's pages, built from the library and the repo's data files. The site
