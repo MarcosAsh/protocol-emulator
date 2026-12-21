@@ -4,14 +4,15 @@ import sys
 
 sys.path.insert(0, sys.argv[1])
 import usb_board  # noqa: E402
+import usb_live  # noqa: E402
 
 DESCRIPTORS = {1: [18] + [0] * 17, 2: [9] * 9, 0x22: [0] * 8}
 SET_CONFIGURATION = [0x00, 9, 1, 0, 0, 0, 0, 0]
 
 
-def setup(board, request):
+def setup(board, request, error=0):
     """Feeds a SETUP's eight bytes the way the core pushes them (bit reversed), plus its CRC words."""
-    data = request + [0, 0, 0, 0]
+    data = request + [0, 0, 0, error]
     board.feed(usb_board.TAG_DATA0)
     for i in range(0, 12, 2):
         board.feed(usb_board._REVERSED[data[i]] << 8 | usb_board._REVERSED[data[i + 1]])
@@ -44,4 +45,44 @@ def test_set_configuration_resets_the_report_toggle():
     assert report_pid(board, 6) == usb_board.DATA1
 
 
+def test_address_on_status_ack():
+    restarts = []
+    board = usb_live.Board(DESCRIPTORS, lambda: restarts.append(0))
+    for address in range(127, -1, -1):
+        old = board.address
+        setup(board, [0, 5, address, 0, 0, 0, 0, 0])
+        token = usb_live.firmware.TOKENS[address]
+        status = board.replies.pop()
+        assert status == usb_board.reply(0, usb_board.DATA1, []) + [token]
+        board.feed(usb_board.TAG_DROPPED)
+        assert board.address == old and board.reload is None
+        assert board.replies == [status]
+        acknowledge(board)
+        assert board.address == address and board.reload is None
+        board.report([0] * 8)
+        assert board.replies[0][-1] == token
+        acknowledge(board)
+    assert len(restarts) == 1
+    setup(board, [0, 5, 1, 0, 0, 0, 0, 0])
+    board.reset()
+    assert len(restarts) == 2 and board.address == 0 and not board.replies
+    setup(board, [0, 5, 16, 0, 0, 0, 0, 0], error=1)
+    assert board.new_address is None and not board.replies
+    for request in ([0, 5, 128, 0, 0, 0, 0, 0], [0, 5, 1, 0, 1, 0, 0, 0]):
+        setup(board, request)
+        assert board.new_address is None and not board.replies
+
+
+def test_certificate_space():
+    size = 513 - len(usb_live.firmware.CERTIFICATE)
+    try:
+        usb_live.start(None, [], [0] * size)
+    except ValueError as ex:
+        assert "513 words" in str(ex)
+    else:
+        raise AssertionError("both certificates must fit before loading either")
+
+
 test_set_configuration_resets_the_report_toggle()
+test_address_on_status_ack()
+test_certificate_space()

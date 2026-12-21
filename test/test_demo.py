@@ -24,6 +24,7 @@ import demo_usb
 import sweep_firmware
 import usb_board
 import usb_device_firmware
+import usb_live
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "demo"))
 import draw  # noqa: E402
@@ -718,7 +719,7 @@ class Laptop:
         await self.idle(RESET_RECOVERY_US)
 
 
-async def enumerate_and_type(laptop, text):
+async def enumerate_and_type(laptop, text, address_us=SET_ADDRESS_US):
     """Replay what the bench laptop did: hub_port_init's two resets around the first read,
     then the descriptors, the configuration, usbhid's requests, and EP1 polling until text
     is typed. Returns the reports and the cycle of each one's ACK."""
@@ -737,7 +738,7 @@ async def enumerate_and_type(laptop, text):
     await laptop.reset()
     await laptop.control_write(0, [0, 5, ADDRESS, 0, 0, 0, 0, 0], "SET_ADDRESS")
     laptop.addressed = cycle()
-    await laptop.idle(SET_ADDRESS_US)
+    await laptop.idle(address_us)
     await read(ADDRESS, get(1, 18), "device descriptor read/all", demo_usb.DEVICE)
     configuration = demo_usb.CONFIGURATION
     await read(ADDRESS, get(2, 9), "config index 0 descriptor/start", configuration[:9])
@@ -793,6 +794,16 @@ def timeline(laptop, levels, halts, pico, start, end, span_us=12_000):
 @cocotb.test(skip=cocotb.SIM_NAME != "Verilator")
 async def test_keyboard_slow_host(dut):
     """Demo 3 as demo_usb.run runs it on Pico A, at Pico A's speed, against the bench laptop."""
+    await keyboard(dut, live=False)
+
+
+@cocotb.test(skip=cocotb.SIM_NAME != "Verilator")
+async def test_keyboard_address_recovery(dut):
+    """Send the first SETUP at the new address as soon as USB 2.0 section 9.2.6.3 allows."""
+    await keyboard(dut, live=True)
+
+
+async def keyboard(dut, live):
     await reset(dut)
     start = cycle()
     scale = float(os.environ.get("PICO_SCALE", 1))
@@ -822,14 +833,18 @@ async def test_keyboard_slow_host(dut):
 
     def run():
         try:
-            demo_usb.run("hi", say=pico.costly("say", said.append))
+            say = pico.costly("say", said.append)
+            if live:
+                usb_live.run(demo_usb.reports("hi"), say=say)
+            else:
+                demo_usb.run("hi", say=say)
         except Done:
             pass
 
     server = cocotb.start_soon(bridge(run)())
     laptop = Laptop(dut, lambda: overflowed)
     try:
-        reports, taken = await enumerate_and_type(laptop, b"hi")
+        reports, taken = await enumerate_and_type(laptop, b"hi", 2000 if live else SET_ADDRESS_US)
     except Failed as failure:
         failed, failed_at = failure, cycle()
     else:
@@ -851,7 +866,14 @@ async def test_keyboard_slow_host(dut):
     if laptop.waits:
         waited, what, kind = max(laptop.waits)
         dut._log.info(f"longest wait for an answer {waited / (1000 * US):.3f} ms, {kind} of {what}")
-    if laptop.addressed is not None:
+    if live and not failed and not overflowed:
+        after = [(at - laptop.addressed, packet) for at, packet in laptop.events
+                 if at > laptop.addressed]
+        assert after[0] == (2000 * US, f"SETUP {ADDRESS}"), after[:3]
+        assert after[2][1] == "ACK", after[:3]
+        assert not any(at >= laptop.addressed and stopped for at, stopped in halts), halts
+        dut._log.info(f"first packets after the SET_ADDRESS ACK (clocks) {after[:3]}")
+    elif not live and laptop.addressed is not None:
         ready = next((at for at, halted in halts if not halted and at > laptop.addressed), None)
         dut._log.info(
             "engine 0 never started at the new address" if ready is None else

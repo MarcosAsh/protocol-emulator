@@ -32,6 +32,16 @@
 
 (rule
  (with-stdout-to
+  usb_live_firmware.py.gen
+  (run ./write_usb_firmware.exe live)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff ../../python/usb_live_firmware.py usb_live_firmware.py.gen)))
+
+(rule
+ (with-stdout-to
   usb_fs_device_firmware.py.gen
   (run ./write_usb_fs_firmware.exe)))
 
@@ -128,6 +138,9 @@
 (rule
  (alias runtest)
  (deps
+  ../../python/demo_usb.py
+  ../../python/usb_live.py
+  ../../python/usb_live_firmware.py
   ../../python/usb_board.py
   ../../python/usb_device_firmware.py
   ../../python/protocol_emulator.py)
