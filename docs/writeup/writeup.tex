@@ -255,7 +255,7 @@ My original count of nine included the caliper and left out NEC infrared. In bot
 \figflex
 \figlin
 
-Each firmware also has a window of clock frequencies inside which its limits stay certified. Against the Tiny Tapeout demo board's clock (Tiny Tapeout measured one board at +92 ppm) and the Icepi's oscillator (50 ppm), every firmware but three has at least 1,092 ppm of margin. DMX512 and the two asymmetric I2C firmwares sit exactly on a limit at 48.000 MHz, because the limit as extracted has no tolerance of its own.
+I checked the \href{https://github.com/MarcosAsh/protocol-emulator/blob/c3fabe6436a4dcd7df8d6cdde45be398f655f01f/python/clock_cliffs.py}{\underline{clock limits}} for 41 bench configurations. DMX512 and both asymmetric I2C configurations sit on a limit at 48 MHz. Of the other 38, S/PDIF comes closest. Its upper limit is 48,052,433 Hz, or 1,092 ppm above nominal. For comparison, Tiny Tapeout \href{https://blog.janestreet.com/protocol-emulator-asic-competition/\#faq}{\underline{measured}} +92 ppm on one demo board. The \href{https://github.com/cheyao/icepi-zero/blob/c40cd7db8f5d5fe89fabb62617a3a542e867a83c/hardware/v1.4/production/bom.csv}{\underline{Icepi Zero v1.4}} oscillator is \href{https://www.lcsc.com/product-detail/C390526.html}{\underline{rated}} at $\pm$50 ppm.
 
 \section*{The bench}
 
