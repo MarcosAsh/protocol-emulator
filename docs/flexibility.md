@@ -105,10 +105,15 @@ readings disagreed somewhere and were ruled by hand. I haven't published those r
 
 The board runs were on 2026-11-07, DMX512 and S/PDIF again on 2026-11-18, on the Icepi Zero
 with the frozen 8x4 bitstream (sha256 012dc5e1b0769f12), each witnessed in `test/board/`.
-That bitstream is older than two RTL fixes made on 19 November. One keeps an engine start
-from racing a load check (`2c7886f1`). The other updates an engine's kept data word when
-that word is overwritten (`830ccd6a`). The nightly bench runs its 12 demos on the fixed RTL,
-but I haven't rerun these 14 protocols on it.
+That bitstream is older than four RTL fixes made on 19 November:
+
+- An engine start can't race a load check (`2c7886f1`).
+- Overwriting a data word an engine has kept updates the kept copy (`830ccd6a`).
+- A USB packet with a stuffing error is never reported good (`2c0f2fd0`).
+- The USB receiver checks the PID's check bits (`bb99e25d`).
+
+The nightly bench runs its 12 demos on the fixed RTL, but I haven't rerun these 14
+protocols on it.
 
 | Protocol | Spec | Verdict | Board | Agent run |
 |---|---|---|---|---|
