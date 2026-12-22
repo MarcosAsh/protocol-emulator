@@ -42,8 +42,8 @@
   \draw[arr, draw=bad] (ker) -- (r1);
   \draw[arr, draw=bad] (walk) -- (r2);
 \end{tikzpicture}
-\caption{The analyser flags the 13-cycle delay on the host. The chip makes its own decision.
-Only a successful check of the loaded program and its certificate enables a start.}
+\caption{The host's analyser flags the 13-cycle delay. The chip runs its own check.
+It lets the engine start only if the loaded program matches its certificate.}
 \label{fig:chain}
 \end{figure}}
 
@@ -91,12 +91,12 @@ Only a successful check of the loaded program and its certificate enables a star
   }
   \node[lab, below] at (40, -36) {ms after the first start bit};
 \end{tikzpicture}
-\caption{A capture from the FPGA board, taken at 2\,MS/s, of the chip sending
-\texttt{Jane St!} at 9600 baud. The top trace is the wire with 38 SPI frames on the host port. For
-the second, the host floods the port with 200. The plot under them puts each of the 88
-edges that follow a start bit against its deadline, which the program counts in periods of 5,000
-cycles from the start bit of that byte. Dots are the first run and rings are the flooded one. The
-shaded band is one analyser sample either way, 0.5\,\textmu{}s, and every edge is inside it.}
+\caption{The FPGA sends \texttt{Jane St!} at 9600 baud, sampled at 2\,MS/s.
+The host sent 38 SPI frames during the top trace and flooded the port with 200 during the second.
+For each byte the program counts deadlines in periods of 5,000 cycles from the start bit.
+The plot compares all 88 edges after the start bits with their deadlines.
+Dots mark the first run and rings the second. Every edge falls within the shaded band,
+one analyser sample (0.5\,\textmu{}s) either side of the deadline.}
 \label{fig:timing}
 \end{figure}}
 
@@ -130,8 +130,8 @@ shaded band is one analyser sample either way, 0.5\,\textmu{}s, and every edge i
   \draw[arr, draw=ok] (27,5) -- (27,30) -| (e0.north);
   \node[lab, text=ok] at (64,32.5) {a start reaches an engine only once its walk is accepted (drawn for engine 0)};
 \end{tikzpicture}
-\caption{The chip. One load checker serves both engines, and the engines read the shared
-data memory on alternate cycles.}
+\caption{One load checker serves both engines.
+The engines read the shared data memory on alternate cycles.}
 \label{fig:block}
 \end{figure}}
 
@@ -156,8 +156,8 @@ data memory on alternate cycles.}
   \draw[arr] (sram.north) -- (sram.north |- thm.south);
   \node[lab] at (0,-63) {the proofs that tie the theorem to the chip that gets built};
 \end{tikzpicture}
-\caption{The deadline theorem and what holds it to the hardware. Every box is a proof that
-runs in CI, and each has weakened copies that must fail.}
+\caption{How the deadline proof connects the kernel to the RTL.
+Each box is a proof that runs in CI. Its weakened copies must fail.}
 \label{fig:proof}
 \end{figure}}
 
@@ -244,10 +244,10 @@ runs in CI, and each has weakened copies that must fail.}
   \fill[ok] (-6, -3.2) rectangle (-5.4, -2.7); \node[lab, anchor=west] at (-5.3, -2.95) {ran, every edge on time};
   \fill[bad] (0.6, -3.2) rectangle (1.2, -2.7); \node[lab, anchor=west] at (1.3, -2.95) {refused by the chip and the kernel};
 \end{tikzpicture}
-\caption{The chip's check on the FPGA across \clifftotal{} delay variants of 8 firmwares.
-Zero uses up the last cycle of slack. The 16-cycle example on page~1 is \texttt{uart\_tx16}. The \cliffrest{} variants
-to the left of what is drawn all ran on time. In all, \cliffran{} ran and \cliffrefused{} were
-refused, and no variant ran late.}
+\caption{I tried \clifftotal{} delay variants of 8 firmwares on the FPGA. At zero, the program
+has used its last cycle of slack. The 16-cycle example on page~1 is \texttt{uart\_tx16}.
+The \cliffrest{} variants off the left of the plot all ran on time. In total the chip
+accepted \cliffran{} and refused \cliffrefused{}. None ran late.}
 \label{fig:cliff}
 \end{figure}}
 
@@ -269,8 +269,8 @@ refused, and no variant ran late.}
   \node[lab, text=ok, align=center, above] at (\holdhwat, 3.05) {the RP2040's I2C block\\\holdhwcount{} STARTs, \holdhwshort{} short};
   \end{scope}
 \end{tikzpicture}
-\caption{How long each START is held, from SDA falling to SCL falling, as a logic analyser
-sampling at 24 MS/s reads the two captures in \texttt{test/board}.}
+\caption{START hold time runs from the falling edge of SDA to the falling edge of SCL.
+I sampled both captures in \texttt{test/board} at 24 MS/s with a logic analyser.}
 \label{fig:starthold}
 \end{figure}}
 
@@ -312,9 +312,9 @@ sampling at 24 MS/s reads the two captures in \texttt{test/board}.}
     \node[lab, below] at (-6.5, -2.5) {cycles from the deadline the wait is heading for};
   \end{scope}
 \end{tikzpicture}
-\caption{Arrival times at the three deadline waits in \texttt{test/uart\_tx.asm}, in cycles relative to each deadline. Left of the dashed line is
-early. With 12 more cycles on the \texttt{out}, two of the ranges reach the deadline and the program is
-accepted. With 13, the loop falls one cycle further behind on every pass, the ranges have no upper
-end, and the program is refused.}
+\caption{Arrival times at the three deadline waits in \texttt{test/uart\_tx.asm}, in cycles
+from each deadline. Left of the dashed line is early. With 12 cycles of delay on the \texttt{out},
+two ranges reach the deadline and the program passes. With 13 the loop loses a cycle on every pass.
+The ranges have no upper bound and the analyser refuses the program.}
 \label{fig:ranges}
 \end{figure}}
