@@ -21,6 +21,7 @@ from pathlib import Path
 from queue import Queue
 
 ALLOW = Path(__file__).with_name("mutation_allow.txt")
+MUTANT_ID = re.compile(r"[0-9a-f]{8}\b")
 # file ## operator ## line ## formula ## why it holds: the inputs over which a checker
 # survivor is compared with the original, for mutants that differ only outside them
 ASSUME = Path(__file__).with_name("mutation_assume.txt")
@@ -493,9 +494,18 @@ def read_allowed():
     allowed = {}
     for entry in ALLOW.read_text().splitlines():
         if entry and not entry.startswith("#"):
-            file, name, text, reason = [field.strip() for field in entry.split(" ## ")]
-            allowed[(file, name, text)] = reason
-    return allowed
+            file, name, text, *mutant, reason = [field.strip() for field in entry.split(" ## ")]
+            key = (file, name, text, mutant[0] if mutant else None)
+            ids_fit = len(mutant) < 2 and all(MUTANT_ID.fullmatch(i) for i in mutant)
+            if not ids_fit or not reason or MUTANT_ID.match(reason) or key in allowed:
+                sys.exit(f"bad or repeated entry in {ALLOW.name}: {entry}")
+            allowed[key] = reason
+
+    def reason_for(r):
+        line = (r["file"], r["operator"], r["text"])
+        return allowed.get((*line, r["id"])) or allowed.get((*line, None))
+
+    return reason_for
 
 
 def wilson(k, n, z=1.96):
@@ -529,7 +539,7 @@ def report(results, planned):
     files = sorted({r["file"] for r in results}, key=lambda f: (order.index(f) if f in order else len(order), f))
 
     def survives(r):
-        timed_out_allowed = r["result"] == "timeout" and (r["file"], r["operator"], r["text"]) in allowed
+        timed_out_allowed = r["result"] == "timeout" and allowed(r)
         return (r["result"] in ("survived", "untested") or timed_out_allowed) and r.get(
             "class") not in ("LAX", "TESTED")
 
@@ -561,13 +571,12 @@ def report(results, planned):
     unexpected = []
     for r in sorted(valid, key=lambda r: (r["held_out"], files.index(r["file"]), r["line"])):
         if r["result"] in ("survived", "untested", "timeout"):
-            reason = allowed.get((r["file"], r["operator"], r["text"]))
+            reason = allowed(r)
             if "class" in r:
                 reason = r["class"] + (f" ({reason})" if reason and r["class"] not in PROVED_SAFE else "")
             elif r["result"] == "timeout" and not reason:
                 reason = "counted killed"
-            if survives(r) and r.get("class") not in PROVED_SAFE and not allowed.get(
-                    (r["file"], r["operator"], r["text"])):
+            if survives(r) and r.get("class") not in PROVED_SAFE and not allowed(r):
                 unexpected.append(r)
             tag = " held out" if r["held_out"] else ""
             print(f"{r['result']}: {r['operator']} at {r['file']}:{r['line']} [{r['id']}{tag}]:"
@@ -576,7 +585,7 @@ def report(results, planned):
                 print(f"    | {line if len(line) < 400 else line[:400] + ' ...'}")
     # no test can fail on an equivalent mutant, so a kill of one is a flaky test or a wrong entry
     for r in valid:
-        reason = allowed.get((r["file"], r["operator"], r["text"]))
+        reason = allowed(r)
         if r["result"] == "killed" and reason:
             unexpected.append(r)
             print(f"killed: {r['operator']} at {r['file']}:{r['line']} [{r['id']}] by"

@@ -181,7 +181,8 @@ def engine_scope():
 def equivalent_mutants():
     """The allowed mutants the engine scope makes. Wide makes more of the same files."""
     made = mutate.plan("engine", engine_scope(), None, 0)
-    return sum(1 for m in made if (m["file"], m["operator"], m["text"]) in mutate.read_allowed())
+    allowed = mutate.read_allowed()
+    return sum(1 for m in made if allowed(m))
 
 
 @cache

@@ -1,10 +1,10 @@
-# Mutants that no test can kill: file ## operator ## the source line ## why
+# Mutants that no test can kill: file ## operator ## the source line ## why, with the
+# mutant's id (mutate.py --list) before the why if another mutant has the same line and operator
 src/engine.ml ## greater ## (s >:. data_bits) ## both arms of the saturation give data_bits when the sum is exactly data_bits
 src/engine.ml ## constant zero ## (mux2 halted gnd ## seen is read only while holding, which only an arm sets, and the arm clears seen
 src/engine.ml ## unsigned compare ## mux2 line_out (mux2 (c.out_count >=: two) two c.out_count) shift_count ## at an out_count of two both arms give two
 src/host_fifo.ml ## int plus one ## ~capacity:(depth + 1) ## the level stays below 16, so a 17-word memory holds the same words in order, and only an empty fifo's head differs, which nothing reads
 src/host_spi.ml ## constant zero ## @@ mux2 sck_fall (d.:[6, 0] @: gnd) d) ## the filled bit never reaches the msb, as tx_byte reloads at every byte boundary after seven shifts
-src/data_memory.ml ## drop other enable ## let%hw last = reg spec ~enable:mine dout in ## two cycles running that are not an engine's turn come only during writes or after a clear, when every engine is halted, and else the cycle before is its turn and dout then is last
 src/engines.ml ## drop enable ## checked <-- reg spec ~enable:go chosen; ## checked then differs only while the checker is idle and not finishing, and the next walk overwrites what the checker samples then before using it (two-copy miter of the two-engine chip, from a clear)
 src/analyser.ml ## bool false ## if Option.value_map s.osr_count.lo ~default:false ~f:(fun lo -> ## osr_count always has both ends: it starts exact, a pull sets 0 and shift_out sets both
 src/analyser.ml ## bool true ## else if Option.value_map s.osr_count.hi ~default:true ~f:(fun hi -> ## osr_count always has both ends: it starts exact, a pull sets 0 and shift_out sets both
@@ -15,7 +15,6 @@ src/analyser.ml ## int equal ## if Array.for_all slopes ~f:(fun slope -> slope =
 src/analyser.ml ## int greater ## when config.Program_config.side_set_count > 0 ## side_edge is read only when side_set_count is above zero
 src/analyser.ml ## bool and to or ## if slope <> 0 && List.for_all loop ~f:(fun b -> slopes.(b) = 0) ## a loop that overlaps an earlier one holds that loop's jmp x--, which has no drift, so it never gets a slope
 src/analyser.ml ## int at least ## if b >= 0 && b <> config.wrap_top && slopes.(b) = 0 && Option.is_some (drift_at b) ## a run that reaches word 0 has no set x either way: past it, or at a word with a drift, which a set x has none of
-src/kernel_step.ml ## at least immediate ## let base = mux2 (base >=:. space) (base -:. space) base in ## only a base of 28 differs, and a base is a pin below 28
 src/kernel_step.ml ## less than immediate ## ( offset <: six count &: (offset <:. Isa.data_bits) ## no run is longer than 16 pins, so offset < count keeps it below 16
 src/kernel_step.ml ## constant zero ## let out_hit, _ = run ~base:spacing.out_base ~count:d.shift_count ~value:gnd in ## the value only makes the bit, which is dropped
 src/kernel_step.ml ## constant zero ## let mov_hit, _ = run ~base:spacing.out_base ~count:spacing.out_count ~value:gnd in ## the value only makes the bit, which is dropped
@@ -30,10 +29,9 @@ src/kernel_accepts.ml ## unsigned greater ## mux2 (by_mark >: h.since) by_mark h
 src/kernel_accepts.ml ## less than ## ; since = least ~lt:( <: ) ~top:since_limit ~f:(fun h -> h.since) ## a tie picks one of two equal values
 src/kernel_accepts.ml ## signed less than ## ; mark = least ~lt:( <+ ) ~top:mark_max ~f:(fun h -> h.mark) ## a tie picks one of two equal values
 src/kernel_accepts.ml ## signed greater ## { h with mark = mux2 (dt_known &: (by_since >+ h.mark)) by_since h.mark } ## a tie picks one of two equal values
-src/kernel_accepts.ml ## signed less than ## let released x = mux2 (x <+ zero wide_bits) (zero wide_bits) x in ## a tie gives zero either way
+src/kernel_accepts.ml ## signed less than ## let released x = mux2 (x <+ zero wide_bits) (zero wide_bits) x in ## 20ed506e ## a tie gives zero either way
+src/kernel_accepts.ml ## signed less than ## let released x = mux2 (x <+ zero wide_bits) (zero wide_bits) x in ## 416e504a ## a tie gives zero either way
 src/kernel_accepts.ml ## signed less than ## let stall = mux2 (stall <+ zero wide_bits) (zero wide_bits) stall in ## a tie gives zero either way
-src/kernel_accepts.ml ## signed greater ## ~lo:(mux2 (lo >+ offset_lo) lo offset_lo) ## a tie picks one of two equal values
-src/kernel_accepts.ml ## signed less than ## ~hi:(mux2 (hi <+ offset_hi) hi offset_hi) ## a tie picks one of two equal values
 src/kernel_accepts.ml ## unsigned greater ## let common_lo = mux2 (row.x_lo >: row.y_lo) row.x_lo row.y_lo in ## a tie picks one of two equal values
 src/kernel_accepts.ml ## less than ## let common_hi = mux2 (row.x_hi <: row.y_hi) row.x_hi row.y_hi in ## a tie picks one of two equal values
 src/kernel_accepts.ml ## not ## let capture_bounded = c.from_capture &: row.captured &: ~:(arm_is_full row) in ## edge_images keeps an image only where the class is bounded, which mov t, capture is not
@@ -41,8 +39,8 @@ src/kernel_accepts.ml ## int plus one ## ~width:(Isa.Field.set_value.width + 1) 
 src/kernel_accepts.ml ## and to or ## let fits = image_lo >=+ timer_min &: (image_hi <=+ timer_max) in ## the row's own ends lie inside the timer's, so the bounds that follow imply fits
 src/kernel_table.ml ## less than ## ; since = (if Bits.(to_bool (h.since <: g.since)) then h.since else g.since) ## a tie picks one of two equal values
 src/kernel_table.ml ## signed less than ## ; mark = (if Bits.(to_bool (h.mark <+ g.mark)) then h.mark else g.mark) ## a tie picks one of two equal values
-src/kernel_table.ml ## bool false ## ?(single_capture_edge = false) ## with_edges reads the capture only for a capturing wait, which edge_images never asks
-src/kernel_table.ml ## int not equal ## let fraction = Bits.of_bool (config.period_fraction <> 0) in ## with_edges reads the fraction only at a deadline's low image end, which its release keeps far from the timer's least
+src/kernel_table.ml ## bool false ## ?(single_capture_edge = false) ## e8fc82ed ## with_edges reads the capture only for a capturing wait, which edge_images never asks
+src/kernel_table.ml ## int not equal ## let fraction = Bits.of_bool (config.period_fraction <> 0) in ## 5cac0e46 ## with_edges reads the fraction only at a deadline's low image end, which its release keeps far from the timer's least
 src/kernel_table.ml ## constant one ## let spacing = { With_valid.valid = Bits.vdd; value = spacing } in ## edge_images reads only the spacing's value, not its valid
 src/osr_kernel.ml ## unsigned greater ## let max a b = mux2 (a >: b) a b ## a tie picks one of two equal values
 src/osr_kernel.ml ## less than ## let min a b = mux2 (a <: b) a b ## a tie picks one of two equal values
@@ -51,15 +49,16 @@ src/osr_kernel.ml ## greater ## (shifted >:. Isa.data_bits) ## at 16 both arms g
 src/osr_kernel.ml ## greater ## mux2 (v >:. shift_limit) (of_unsigned_int ~width:(width v) shift_limit) v ## at the limit both arms give the limit
 src/osr_kernel.ml ## unsigned compare ## max (wide row.shifted_lo) (mux2 (sum_lo >=: x_hi) (sum_lo -: x_hi) (zero wide_bits)) ## where the sum equals x both arms give zero
 src/osr_kernel.ml ## at most ## let known = ~:(c.writes_x) &: (image_sum_hi <=: wide sum_max) in ## near-equivalent: only an image sum ending exactly at 2^17 - 1, past any x + 32 the core holds, differs, and it only drops its low end
-src/osr_kernel.ml ## constant zero ## ; pulled = Bits.gnd ## an unreached row is empty, which join and ways read before its pulled, and propose replaces it with any image it must hold
+src/osr_kernel.ml ## constant zero ## ; pulled = Bits.gnd ## f414af84 ## an unreached row is empty, which join and ways read before its pulled, and propose replaces it with any image it must hold
 src/osr_kernel.ml ## int at most ## { Row.shifted_lo = pick ( <= ) a.shifted_lo b.shifted_lo ## a tie picks one of two equal values
 src/osr_kernel.ml ## int at least ## ; shifted_hi = pick ( >= ) a.shifted_hi b.shifted_hi ## a tie picks one of two equal values
 src/osr_kernel.ml ## int at most ## ; sum_lo = pick ( <= ) a.sum_lo b.sum_lo ## a tie picks one of two equal values
 src/osr_kernel.ml ## int at least ## ; sum_hi = pick ( >= ) a.sum_hi b.sum_hi ## a tie picks one of two equal values
 src/osr_kernel.ml ## int less than ## if joins.(to_) < widen_after ## near-equivalent: widening a join later changes only a pc that settles at exactly its 64th join, and check has the last word
 src/osr_kernel.ml ## int plus one ## joins.(to_) <- joins.(to_) + 1; ## near-equivalent: widening after 32 joins changes only a pc still moving after 32, which no firmware has, and check has the last word
-src/manchester_rx.ml ## int plus one ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## a bit wider holds the same signed counts
-src/manchester_rx.ml ## int add to subtract ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## in the chip the width is the same, and alone the count stops one cycle's samples past the timeout, which a bit fewer holds
+src/manchester_rx.ml ## int plus one ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## ab1aa28d ## the width is the same and so is the Verilog
+src/manchester_rx.ml ## int plus one ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## 1e89f6ca ## a bit wider holds the same signed counts
+src/manchester_rx.ml ## int add to subtract ## let count_bits = Int.ceil_log2 (timeout slowest + (2 * samples_per_cycle * one) + 1) + 1 ## 089dc7c0 ## in the chip the width is the same, and alone the count stops one cycle's samples past the timeout, which a bit fewer holds
 src/engine.ml ## int at least ## if n >= Isa.first_status_pin ## pin_out has no writable bit at the first status pin, so it stays 0 and the or gives the input
 src/decoder.ml ## less than immediate ## let in_pin_space index = uresize index ~width:(width index + 1) <:. Isa.pin_space in ## a 5-bit wait index never reaches the pin space of 32
 src/decoder.ml ## int plus one ## let in_pin_space index = uresize index ~width:(width index + 1) <:. Isa.pin_space in ## a wider zero extension compares the same
