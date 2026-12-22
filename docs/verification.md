@@ -75,9 +75,10 @@ is 65,536 cycles. A walk takes 8,192 to 30,545 cycles.
   1s in a row flag a stuffing error (`formal/usb_roundtrip.sby`). It assumes exactly 8
   samples a bit. `make -C formal usb_roundtrip_64` proves packets up to 64 bytes, and CI
   does not run it.
-- The 10BASE-T receiver writes a frame of any length to the data memory as it was sent,
-  with the right count and FCS verdict, at 40 and 50 MHz with jitter and drift
-  (`formal/frame_roundtrip.sby`).
+- The 10BASE-T receiver writes a frame to the data memory as it was sent, with the right
+  count and FCS verdict, at 40 and 50 MHz with jitter and drift
+  (`formal/frame_roundtrip.sby`). A frame that runs past the end of the 1,024-byte memory
+  loses its tail and sets the dropped flag, which is tested on the board and not proved.
 
 ### Firmware proved on its own
 
