@@ -101,10 +101,14 @@ Eight more protocols, none of them in the library when sealed, went into
 `test/heldout.sha256`, the SHA-256 of a salted list committed on 2026-10-02. The list was
 opened on 2026-11-02 (`test/heldout.txt`, specs pinned in `demo/heldout_specs.tsv`) and all
 eight went through the same pipeline. Each spec's limits were read twice blind. All eight
-readings disagreed somewhere and were ruled by hand (rulings in each run directory).
+readings disagreed somewhere and were ruled by hand. I haven't published those rulings.
 
 The board runs were on 2026-11-07, DMX512 and S/PDIF again on 2026-11-18, on the Icepi Zero
 with the frozen 8x4 bitstream (sha256 012dc5e1b0769f12), each witnessed in `test/board/`.
+That bitstream is older than two RTL fixes made on 19 November. One keeps an engine start
+from racing a load check (`2c7886f1`). The other updates an engine's kept data word when
+that word is overwritten (`830ccd6a`). The nightly bench runs its 12 demos on the fixed RTL,
+but I haven't rerun these 14 protocols on it.
 
 | Protocol | Spec | Verdict | Board | Agent run |
 |---|---|---|---|---|
