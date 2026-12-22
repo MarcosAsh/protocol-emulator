@@ -22,7 +22,8 @@ only if the kernel accepts the firmware and the chip's load check accepts the ce
 2. Press Check. Your browser runs the same check as the bench and shows the certificate or
    the refusal.
 3. Press "Send to the bench". It opens the issue form with the job filled in and the `lab`
-   label set. You can also copy the job into an
+   label set. The button is off for a job too long for a link (7,000 characters), so copy
+   that one into an
    [empty form](https://github.com/MarcosAsh/protocol-emulator/issues/new?template=lab.yml).
 
 This is the job from [issue #2](https://github.com/MarcosAsh/protocol-emulator/issues/2), two
@@ -44,8 +45,10 @@ a game has the PC, or another run has the board, so an answer can take hours.
 
 The bench takes a job if every pin it can drive is one of OUT0 to OUT3, an analyser sees at
 least one of them, the job reads nothing, and all the host's words fit the transmit FIFO
-before the start. Analyser A captures OUT0 and OUT2 and analyser B captures OUT3, each at
-24 MS/s in a pass of its own. No analyser sees OUT1, which goes to the CAN transceiver.
+before the start. A diagram that needs more than 400,000 cycles runs on the model, which stops
+there. A firmware job that asks for more is refused. Analyser A captures OUT0 and OUT2 and
+analyser B captures OUT3, each at 24 MS/s in a pass of its own. No analyser sees OUT1, which
+goes to the CAN transceiver.
 sigrok decodes the capture, and a long decode is cut in the answer and kept whole in
 `decode.txt`. Other jobs run on the model of the core. Each answer says which it was:
 captured on the bench, rehearsed on the RTL in cocotb, or simulated on the model.
