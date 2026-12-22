@@ -52,9 +52,9 @@ Those 14 protocols are public, so an AI model may have seen them in training. On
 I tried exchanges that didn't exist until that day.
 
 One AI model, Codex, invented 24 timed exchanges on a single open-drain wire. It knew the
-wire's limits but nothing about the chip. A second Codex run worked from the specs and their
-examples, and its answers matched the first on every hidden request. Fresh Claude agents then
-wrote the firmware. Each had one spec with a worked example, the chip's docs and a kit with a
+wire's limits but nothing about the chip. A second Codex run got the specs, their examples and
+the hidden requests without the answers. It worked out its own, and they matched the first
+run's on every request. Fresh Claude agents then wrote the firmware. Each had one spec with a worked example, the chip's docs and a kit with a
 simulator and notes on the chip's traps. I pushed
 [hashes of the specs and hidden requests](https://github.com/MarcosAsh/protocol-emulator/commit/3e37d45f)
 before any firmware existed, and
@@ -67,8 +67,13 @@ for it. I ran each one again with the engines stopped, and nothing replied.
 
 - I ran both AI models and set the wire limits, so this isn't an outside test.
 - The agents for 02, 04, 11 and 16 warned that their firmware can misjudge a pulse on the
-  edge of its allowed range, or a clock or two past it. The hidden requests didn't catch
-  that, and I haven't fixed it.
+  edge of its allowed range, or a clock or two past it. 16 also accepts two lows that differ
+  by 63 clocks where the spec asks for 64. The hidden requests didn't catch any of this, and
+  I haven't fixed it.
+- The worked examples overlap the scored set a little. 48 of the 1,928 requests are also in
+  an example, 30 of them with the same answer.
+- I sealed the inventor's references and the log comparing the two Codex runs, but not the
+  second run's own programs.
 - The first launch of 20 stopped before it reached the board, because the bench PC was short
   of memory. Its result comes from the second launch.
 - The bitstream is older than [four RTL fixes](#the-held-out-list) made on 19 November.
