@@ -77,6 +77,11 @@ for it. I ran each one again with the engines stopped, and nothing replied.
 - The first launch of 20 stopped before it reached the board, because the bench PC was short
   of memory. Its result comes from the second launch.
 - The bitstream is older than [four RTL fixes](#the-held-out-list) made on 19 November.
+  Later on 22 December I ran the same firmware on the nightly bench's bitstream, which has
+  those fixes. All 24 passed again. The
+  [second set of recordings](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-22/blind-rerun.zip)
+  has its own checker. My first try at 16 lost its connection to the bench PC before anything
+  was sent, so I launched it twice.
 
 [Download the specs, firmware and recordings](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-22/blind-exchanges.zip).
 Unzip them and run `python3 verify.py` to check the hashes and score all 48 recordings again.
