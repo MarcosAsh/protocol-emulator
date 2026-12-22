@@ -1,0 +1,31 @@
+Invented exchanges, rules fixed 2026-12-22 before any spec was written
+
+Who
+- Inventor: one fresh Codex run (gpt-6.3-astra) in an empty directory. It is told the wire,
+  the time unit and the capture limits. It is not told about the chip, its instruction set,
+  its memory or this repository.
+- Second reader: another fresh Codex run that sees the 24 specs and nothing else of the
+  inventor's. It writes its own reference for each.
+- Implementers: fresh Claude agents, one per exchange, with the repository, the spec and its
+  worked example. They never see the hidden requests, the key or either reference.
+- Both sides are AI models run by the entrant. Any published result says so.
+
+Order
+1. The inventor writes 24 specs, each with a reference program and hidden requests.
+2. The second reader writes references from the specs alone. Where its replies differ from
+   the inventor's on the hidden requests, the spec is ambiguous. It is excluded, listed and
+   not replaced. This happens before any firmware is written.
+3. SHA-256 of every spec, reference and key is pushed to the public repository.
+4. Implementers get up to four hours each. The firmware is hashed when the agent stops.
+5. One scored board run per exchange on bitstream sha256 012dc5e1b0769f12..., the November
+   build, then one run with the engines stopped. No chip or bitstream change.
+
+Scoring
+- judge.py decides, with the gap and tolerance the inventor set. Every hidden request must
+  be answered right and every silence kept.
+- The first scored capture counts. A run is repeated only if the bench itself failed (no
+  capture, wrong wiring, or requests on the wire differ from the key), and both are kept.
+- Refused by the kernel, out of time and wrong on the wire all count as not passed, each
+  under its own name. Later fixes are reported apart from the score.
+- The published figure is passed / specs left after step 2, with all 24 listed.
+- A transcript that shows a hidden file was opened voids that exchange, and it is listed.
