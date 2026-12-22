@@ -33,6 +33,40 @@ underflow, an overflow, a missed deadline or a word that does not decode. Side-s
 drives up to two pins on every instruction, which gives an SPI clock for free and, in
 pin-direction mode, an open-drain I2C bus.
 
+The top three bits of a word pick the opcode. In every opcode but `jmp`, bits 12 to 8 hold
+the side-set value above the delay, and `side_set_count` says how many of the five are
+side-set.
+
+| Bits 15-13 | Opcode | Other fields |
+|---|---|---|
+| 0 | `jmp` | 12-9 condition, 8-0 target |
+| 1 | `wait` | 7 polarity, 6-5 source, 4-0 pin |
+| 2 | `in` | 7-5 source, 4-0 count |
+| 3 | `out` | 7-5 destination, 4-0 count |
+| 4 | `mov` | 7-5 destination, 4-3 operation, 2-0 source |
+| 5 | `set` | 7-5 destination, 4-0 value |
+| 6 | `alu` | 7-6 destination, 5-4 operation, 3 register operand, 2-0 operand |
+| 7 | `sys` | 3-0 operation |
+
+Each field counts from 0 in this order:
+
+| Field | Values |
+|---|---|
+| `jmp` condition | always, `x--`, `y--`, `x!=y`, `pin`, `!pin`, osr not empty, stuff pending, tx not empty, tx empty, rx not full, rx full |
+| `wait` source | pin level, pin edge, deadline (polarity 1 is `t+`), fifo (polarity 1 waits for tx, 0 for rx) |
+| `in` source | pins, x, y, null, isr, osr, crc, capture |
+| `out` destination | pins, x, y, null, pindirs, isr, p, t |
+| `mov` destination | pins, x, y, pindirs, isr, osr, p, t |
+| `mov` operation | copy, invert, reverse |
+| `mov` source | pins, x, y, null, isr, osr, now, capture |
+| `set` destination | pins, x, y, pindirs, p |
+| `alu` destination | x, y, p, t |
+| `alu` operation | add, subtract, xor |
+| `alu` register | x, y, p, isr, osr |
+| `sys` operation | nop, halt, irq, push, pull, crc init, stuff reset, capture arm, seek, crc send |
+
+So `wait t+` with no delay is `20c0`.
+
 A UART transmitter at 115200 baud from the 48 MHz clock. The host sends the bit period,
 417 cycles, as its first word:
 
@@ -84,7 +118,7 @@ words in one frame repeat the access, which streams the fifos and the program wi
 | 11 | select | 0 or 1, the core every register but the program and data addresses, 64 to 66, 70 and 72 to 81 reaches; status bit 15 says the other core has its irq up |
 | 12 | data address | |
 | 13 | data word | write increments the address; only while both cores are halted |
-| 16 on | config | pin bases and counts, side-set, shift directions, autopush and autopull, CRC, stuffing, wrap, period fraction, autopull from data (45), Manchester (46) |
+| 16 on | config | pin bases and counts, side-set, shift directions, autopush and autopull, CRC, stuffing, wrap, period fraction, autopull from data (45), Manchester (46), line code (47), routing pushes to the other core (48), the high halves of the CRC polynomial (49) and initial value (50), CRC complement (51) |
 | 43, 44 | reserved | read as zero and take no write |
 | 64 | check base | where the certificate starts in the data memory |
 | 65 | check loaded | the period every run-time load of `p` carries, or with flag bit 2 the least |
