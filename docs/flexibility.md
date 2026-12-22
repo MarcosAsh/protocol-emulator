@@ -46,6 +46,64 @@ bitstream ran the responder on IO2. It answered three times at each of 19,008,
 left the line quiet. The [recordings and checker](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-20/icepi-lin-and-usb.zip)
 include a control with the responder off. This was also a logic-level test.
 
+## Twenty-four invented exchanges
+
+Those 14 protocols are public, so an AI model may have seen them in training. On 22 December
+I tried exchanges that didn't exist until that day.
+
+One AI model, Codex, invented 24 timed exchanges on a single open-drain wire. It knew the
+wire's limits but nothing about the chip. A second Codex run worked from the specs and their
+examples, and its answers matched the first on every hidden request. Fresh Claude agents then
+wrote the firmware. Each had one spec with a worked example, the chip's docs and a kit with a
+simulator and notes on the chip's traps. I pushed
+[hashes of the specs and hidden requests](https://github.com/MarcosAsh/protocol-emulator/commit/3e37d45f)
+before any firmware existed, and
+[hashes of the firmware](https://github.com/MarcosAsh/protocol-emulator/commit/23cb5a47)
+before the board runs.
+
+All 24 passed on their first scored capture, on the November bitstream. The chip got 1,210
+replies right within each spec's tolerance and stayed silent on all 718 requests that called
+for it. I ran each one again with the engines stopped, and nothing replied.
+
+- I ran both AI models and set the wire limits, so this isn't an outside test.
+- The agents for 02, 04, 11 and 16 warned that their firmware can misjudge a pulse on the
+  edge of its allowed range, or a clock or two past it. The hidden requests didn't catch
+  that, and I haven't fixed it.
+- The first launch of 20 stopped before it reached the board, because the bench PC was short
+  of memory. Its result comes from the second launch.
+- The bitstream is older than [four RTL fixes](#the-held-out-list) made on 19 November.
+
+[Download the specs, firmware and recordings](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-22/blind-exchanges.zip).
+Unzip them and run `python3 verify.py` to check the hashes and score all 48 recordings again.
+The agents' transcripts aren't in there, only their hashes.
+
+| | Exchange | Level | Replies | Silences | Board | Agent run |
+|---|---|---|---|---|---|---|
+| 01 | Lever gauge | easy | 40 | 24 | PASS | 10 min |
+| 02 | Coin tray | easy | 45 | 27 | PASS | 9 min |
+| 03 | Three pans | easy | 42 | 24 | PASS | 41 min |
+| 04 | Two contacts | easy | 45 | 27 | PASS | 15 min |
+| 05 | Ratchet dial | easy | 48 | 24 | PASS | 15 min |
+| 06 | Paper comb | easy | 44 | 24 | PASS | 32 min |
+| 07 | Door chime | easy | 44 | 36 | PASS | 19 min |
+| 08 | Pace glass | easy | 48 | 24 | PASS | 16 min |
+| 09 | Seam finder | medium | 50 | 30 | PASS | 25 min |
+| 10 | Fare box | medium | 48 | 29 | PASS | 38 min |
+| 11 | Lamp wheel | medium | 48 | 24 | PASS | 19 min |
+| 12 | Ticket rack | medium | 53 | 29 | PASS | 26 min |
+| 13 | Hill recorder | medium | 48 | 28 | PASS | 10 min |
+| 14 | Chalk rover | medium | 48 | 32 | PASS | 19 min |
+| 15 | Frost probe | medium | 48 | 34 | PASS | 22 min |
+| 16 | Seed sorter | medium | 48 | 24 | PASS | 19 min |
+| 17 | Drum loop | hard | 55 | 33 | PASS | 20 min |
+| 18 | Parts drawers | hard | 60 | 36 | PASS | 27 min |
+| 19 | Ribbon printer | hard | 56 | 33 | PASS | 40 min |
+| 20 | Maze board | hard | 56 | 38 | PASS | 44 min |
+| 21 | Gear jig | hard | 56 | 36 | PASS | 24 min |
+| 22 | Pocket calculator | hard | 57 | 39 | PASS | 23 min |
+| 23 | Rehearsal keys | hard | 63 | 31 | PASS | 52 min |
+| 24 | Beacon mixer | hard | 60 | 32 | PASS | 36 min |
+
 ## Which timing limits came from the spec?
 
 The deadline check asks whether the firmware reaches its waits on time. A separate

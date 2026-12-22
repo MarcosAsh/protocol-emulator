@@ -101,6 +101,9 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
   [later run](flexibility.md#a-lin-reply-on-the-same-fpga) on the same bitstream,
   the second engine answered the LIN header.
   [Flexibility](flexibility.md) lists the timing limits and the assumptions I made.
+- The same build also passed [24 exchanges](flexibility.md#twenty-four-invented-exchanges)
+  that one AI model invented and another wrote firmware for without seeing the hidden
+  requests. I ran both models, so it isn't an outside test.
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
   runs. Nothing has run on silicon yet ([Hardware](hardware.md)).
 - You can send a job to that board yourself by opening an issue
