@@ -21,7 +21,7 @@ only if the kernel accepts the firmware and the chip's load check accepts the ce
    decoders, with uart, spi, i2c, can, ps2, dali, ir_nec and rgb_led_ws281x among them.
 2. Press Check. Your browser runs the same check as the bench and shows the certificate or
    the refusal.
-3. Press "Run on the real chip". It opens the issue form with the job filled in and the `lab`
+3. Press "Send to the bench". It opens the issue form with the job filled in and the `lab`
    label set. You can also copy the job into an
    [empty form](https://github.com/MarcosAsh/protocol-emulator/issues/new?template=lab.yml).
 
