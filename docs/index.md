@@ -96,7 +96,8 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline
   ([Verification](verification.md)).
 - Six protocols drawn by a public random beacon and eight sealed in advance ran on one
-  FPGA build. Thirteen passed. LIN had no responder in that trial. In a
+  FPGA build. Eleven passed the first time and two more on a rerun with the same
+  firmware. LIN had no responder in that trial. In a
   [later run](flexibility.md#a-lin-reply-on-the-same-fpga) on the same bitstream,
   the second engine answered the LIN header.
   [Flexibility](flexibility.md) lists the timing limits and the assumptions I made.

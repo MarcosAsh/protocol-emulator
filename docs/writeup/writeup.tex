@@ -53,7 +53,7 @@ My entry is a chip that drives protocols from firmware. I built two small cores 
 \section*{Results before fabrication}
 
 \begin{itemize}
-\item I ran 14 new protocols on one frozen FPGA bitstream. Thirteen passed. For LIN I captured the header in the original trial and a reply in a separate run (Figure~\ref{fig:lin}). Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
+\item I ran 14 new protocols on one frozen FPGA bitstream. Eleven passed the first time and two more on a rerun with the same firmware. For LIN I captured the header in the original trial and a reply in a separate run (Figure~\ref{fig:lin}). Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
 \item The library has 72 firmwares. All pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time. Under the assumptions on page~\pageref{sec:assumptions}, a program the kernel accepts never misses a deadline on the core. A program can still send the wrong bits.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz. I have no silicon yet. All the board measurements are from the FPGA.
@@ -189,7 +189,7 @@ Induction for 78 firmwares, including all 72 in the library. \\[4pt]
 The hardened netlist and FPGA netlists match the RTL. &
 ASIC equivalence from zero and again after reset from any state. FPGA equivalence at 48 and 40\,MHz. \\[4pt]
 USB packets and 10BASE-T frames reach memory intact. &
-Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ethernet frames of any length at 40 or 50\,MHz. \\
+Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ethernet frames at 40 or 50\,MHz, as long as the memory has room. \\
 \midrule
 \textbf{What I tested} & \textbf{What passed} \\
 \midrule
@@ -246,7 +246,7 @@ I tried 14 protocols without changing the chip. Every board run used the same fr
 
 Six protocols were drawn at random. A public randomness beacon (drand round 33346612) picked six of sigrok's decoders. I pinned each spec by URL and hash before any run. An agent wrote the firmware blind from the spec. Two readers pulled the timing limits out of the spec separately, and I ruled where they disagreed. Each took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
 
-Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight passed the deadline check. Seven passed on the board. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
+Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight passed the deadline check. Five passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same firmware, once the test gave sigrok a clean start. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
 
 On 15 December I \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{tried LIN again}} on the same FPGA bitstream. I kept the original master on engine 0 and loaded a responder on engine 1. For ID \texttt{0x16} the master read back \texttt{4C 49 4E} (LIN) and the enhanced checksum \texttt{0x45}. When I changed the ID to \texttt{0x3B}, the responder stayed silent. I kept this follow-up separate from the 14 results in Figure~\ref{fig:flex}.
 
@@ -300,7 +300,7 @@ Not every check is independent of the agents. One agent wrote the DShot600, SENT
 \item I rely on Yosys, SymbiYosys and the solvers, the translation from Hardcaml gates to clauses, IHP's SRAM model, the PDK's cell models, the flow's timing analysis, and the steps from the checked netlist to the GDS.
 \item What the bits mean is tested and unproved. For all but five transmitters, that the pins carry the right host words rests on sigrok's decoders and my own models.
 \item The chip is stricter than the kernel. Its certificate rows carry no spacing and no slope, so it refuses firmware that needs either, even where the host's kernel accepts it.
-\item The LIN master and responder shared a pulled-up pin and the same 48\,MHz clock. I haven't tested a LIN transceiver or a peer with its own clock.
+\item The LIN responder has answered a Pico running on its own clock, but only over a logic pin. I haven't tested a LIN transceiver.
 \item Four protocols lack useful timing bounds at 48 MHz. Three firmwares sit exactly on a clock limit.
 \end{itemize}
 

@@ -1,8 +1,10 @@
 # Flexibility
 
 I ran six protocols drawn by a public beacon and eight sealed in advance on one frozen
-FPGA build. All 14 passed the deadline check. Thirteen passed on the board. In that
-trial I captured the LIN header and got no reply.
+FPGA build. All 14 passed the deadline check. Eleven passed on the board the first time.
+DMX512 and S/PDIF came out in part, because sigrok lost the start of each capture. I
+changed what the test sends first and reran both on 18 November with the same firmware and
+bitstream, and both passed. For LIN I captured the header and got no reply.
 
 ## A LIN reply on the same FPGA
 
