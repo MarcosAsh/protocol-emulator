@@ -24,6 +24,10 @@ def slowest(triples):
     return "(" + ":".join(f"{max(t[i] for t in triples):.3f}" for i in range(3)) + ")"
 
 
+# Icarus reads the middle value. Some headers leave it blank at a fixed corner.
+FIXED_HEADER = re.compile(r"^(\s*\((?:VOLTAGE|TEMPERATURE)\s+)([+-]?\d+(?:\.\d+)?)::\2(\)\s*)$")
+
+
 def sdf(lines):
     buses = {}
     depth = 0
@@ -31,6 +35,7 @@ def sdf(lines):
         if depth or line.strip() == "(TIMINGCHECK":
             depth += line.count("(") - line.count(")")
             continue
+        line = FIXED_HEADER.sub(r"\1\2:\2:\2\3", line)
         if "sram_macro" in line:
             if "INTERCONNECT" in line:
                 continue
