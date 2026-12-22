@@ -116,7 +116,7 @@ only if the kernel accepts it and the chip's load check accepts its certificate.
 <details open id="how">
 <summary><strong>How this runs</strong></summary>
 <p>Your diagram becomes data for a table interpreter that the kernel certified once. A firmware job brings its program and the certificate the chip checks it against. This page checks either in your browser first.</p>
-<p>The run happens on an Icepi Zero FPGA (ECP5) running the chip's RTL at 48 MHz, on my desk. It is not on silicon. None exists yet.</p>
+<p>A job the bench takes runs on an Icepi Zero FPGA (ECP5) on my desk, with the chip's RTL at 48 MHz. Other jobs run on the model. No silicon exists yet.</p>
 <p>The bench is a home PC. Jobs queue and are answered when it is free. It pauses while I am using it, sometimes for hours. Each person gets 3 bench runs an hour and 10 a day, and 30 jobs an hour. The whole lab takes 30 bench runs an hour.</p>
 <p>A job may drive OUT0 to OUT3. The rest of the pins reach parts that could fight it or keep what it sends. Analyser A captures OUT0 and OUT2, analyser B OUT3, each at 24 MS/s, one pass each. OUT1 goes to the CAN transceiver, which no analyser sees directly.</p>
 <p>The reply says which run it was: captured on the bench, rehearsed on the RTL in cocotb, or simulated on the model.</p>
