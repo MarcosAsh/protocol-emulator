@@ -44,7 +44,8 @@ cover it:
   `src/load_check.ml` (`formal/complete.sby`).
 
 Their covers and weakened copies use a short walk and a 32 cycle turn, because a full turn
-is 65,536 cycles. A walk takes 8,192 to 30,545 cycles.
+is 65,536 cycles. An accepted walk takes 8,192 to 30,545 cycles, and a refusal can end
+sooner.
 
 ### Isolation and faults
 
