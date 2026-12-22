@@ -497,7 +497,9 @@ def read_allowed():
             file, name, text, *mutant, reason = [field.strip() for field in entry.split(" ## ")]
             key = (file, name, text, mutant[0] if mutant else None)
             ids_fit = len(mutant) < 2 and all(MUTANT_ID.fullmatch(i) for i in mutant)
-            if not ids_fit or not reason or MUTANT_ID.match(reason) or key in allowed:
+            mixed = {k[3] is None for k in (*allowed, key) if k[:3] == key[:3]}
+            if (not ids_fit or not reason or MUTANT_ID.match(reason) or key in allowed
+                    or len(mixed) > 1):
                 sys.exit(f"bad or repeated entry in {ALLOW.name}: {entry}")
             allowed[key] = reason
 
