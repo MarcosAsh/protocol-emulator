@@ -69,6 +69,7 @@ html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
 .uart-pair b { color: #ffcf56; }
 .uart-pair span { font-size: 0.93rem; }
 .uart-demo small { display: block; margin-top: 0.8rem; color: #c1ccdb; }
+.bd-article .uart-demo small a { color: #9ecbff; }
 .demo-links { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; }
 
 .bd-article section:has(> .bench-photo) { display: flow-root; }
