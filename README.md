@@ -2,13 +2,35 @@
 
 # protocol-emulator: proved on time, or it doesn't run
 
-A small chip that bit-bangs protocols from firmware, and won't start any firmware whose
-timing it can't prove. Written in Hardcaml for Jane Street's protocol emulator ASIC
-competition, built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
+This is a small chip that bit-bangs protocols from firmware. If a program fails its timing
+check, the chip won't start it. It's written in Hardcaml for Jane Street's protocol emulator
+ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
 
 [Watch the demo on YouTube (7 min)](https://youtu.be/0gLVKmCeBdY)
 
-![from firmware to silicon](docs/chain.svg)
+There are two cores, each with a deadline register, and `wait t+` releases on the exact cycle
+of the deadline. One bit of my UART takes 16 cycles and the loop needs four, so
+[a delay of 12](https://marcosash.github.io/protocol-emulator/playground/?delay=12) just fits.
+[At 13](https://marcosash.github.io/protocol-emulator/playground/?delay=13) the check fails.
+
+To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six,
+and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and
+two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header,
+with a reply in a separate run.
+
+An AI model could have seen all of those in training, so I had Codex invent
+[24 timed exchanges](docs/flexibility.md#twenty-four-invented-exchanges). It knew the wire
+and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the
+chip's docs and a simulator. All 24 passed their first scored run on the same build. I ran
+both models and set those limits, so it isn't an outside test.
+
+I've proved against the RTL that a program the chip accepts never misses a deadline on its
+core, under [stated assumptions](docs/verification.md#what-is-not-proved). It can still send
+the wrong bits, and the proof can't see how slowly a wire rises.
+
+There's no silicon yet, so every board result is from the FPGA.
+
+## How it works
 
 Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is
 time. Each core has a 24-bit clock, a deadline register `t` and a period `p`. `wait t+`
@@ -25,6 +47,8 @@ against its certificate, and it refuses the start if the walk fails. If a deadli
 missed anyway, the engine lets go of its pins and halts, and that is proved too. The chip
 also takes USB full speed packets off the pins into the data memory with their CRCs
 checked, and 10BASE-T frames when clocked at 40 or 50 MHz.
+
+![from firmware to silicon](docs/chain.svg)
 
 ## A timing bug is a compile error
 
@@ -53,7 +77,7 @@ late.asm: 3 of 3 deadline waits may be missed
 
 ## Protocols it wasn't built for
 
-The competition asks for flexibility first, so I tested on protocols I didn't choose. A
+The competition asks for flexibility first, so I tested on protocols my library didn't have. A
 public random beacon (drand round 33346612) drew six from sigrok's decoders, and an agent
 wrote each firmware blind from the pinned spec. I sealed eight more as a SHA-256 on
 2026-10-02 and opened the list on 2026-11-02. All 14 passed the deadline check. On one

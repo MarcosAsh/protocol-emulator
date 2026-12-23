@@ -40,24 +40,30 @@
 {\sffamily\bfseries\color{ink}\fontsize{23}{26}\selectfont
 A chip that refuses firmware\\it can't prove is on time\par}
 
-I can break my UART transmitter by changing one delay from 12 cycles to 13. I get 16 clock cycles per bit. The loop itself takes four, so a delay of 12 leaves no time to spare. At 13 the loop falls another cycle behind with every bit.
+This is a small chip that bit-bangs protocols from firmware. If a program fails its timing check, the chip won't start it.
 
-Open the 13-cycle version below. After the warning, try loading it into the chip model.
+There are two cores, each with a deadline register, and \texttt{wait t+} releases on the exact cycle of the deadline. One bit of my UART takes 16 cycles and the loop needs four, so a delay of 12 just fits. At 13 the check fails.
 
 \noindent\demo{12}{ok}{Accepted with zero cycles to spare}\hfill
 \demo{13}{bad}{Three waits can run late}\par
 
-I built two small cores in Hardcaml to run protocol firmware. Each has a clock and a deadline register. Even if the host skips its own check, the chip checks a timing certificate against the program in each core's memory before letting that core start.
+To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six, and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header, with a reply in a separate run (Figure~\ref{fig:lin}).
+
+An AI model could have seen all of those in training, so I had Codex invent \href{https://github.com/MarcosAsh/protocol-emulator/blob/main/docs/flexibility.md\#twenty-four-invented-exchanges}{\underline{24 timed exchanges}}. It knew the wire and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the chip's docs and a simulator. All 24 passed their first scored run on the same build. I ran both models and set those limits, so it isn't an outside test.
+
+I've proved against the RTL that a program the chip accepts never misses a deadline on its core, under the assumptions on page~\pageref{sec:assumptions}. It can still send the wrong bits, and the proof can't see how slowly a wire rises.
+
+There's no silicon yet, so every board result is from the FPGA.
 
 \figchain
 
 \section*{Results before fabrication}
 
 \begin{itemize}
-\item I ran 14 new protocols on one frozen FPGA bitstream. Eleven passed the first time and two more on a rerun with the same firmware. For LIN I captured the header in the original trial and a reply in a separate run (Figure~\ref{fig:lin}). Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
+\item Eight of the 14 protocols had timing limits that constrained the test. For two more I chose minimums from nominal values.
 \item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
-\item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time. Under the assumptions on page~\pageref{sec:assumptions}, a program the kernel accepts never misses a deadline on the core. A program can still send the wrong bits.
-\item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz. I have no silicon yet. All the board measurements are from the FPGA.
+\item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time.
+\item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz.
 \end{itemize}
 \clearpage
 
