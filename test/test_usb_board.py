@@ -187,7 +187,7 @@ async def setup(wire, address, request):
     await wire.send(token(0x2D, address, 0))
     await wire.drive(J, 3)
     await wire.send(data_packet(0xC3, request))
-    await wire.drive(J, 60)
+    return await wire.listen()
 
 
 def check_setup(words, request):
@@ -205,7 +205,7 @@ async def change_address(dut, image, board):
 
     await wire.drive(J, 7)
     request = [0, 5, 16, 0, 0, 0, 0, 0]
-    await setup(wire, 0, request)
+    assert await setup(wire, 0, request) == [0xD2]
     words = await receive(host)
     check_setup(words, request)
     for word in words:
@@ -214,31 +214,35 @@ async def change_address(dut, image, board):
     await host.write(TX, board.replies[0])
 
     await wire.send(token(0x69, 0, 0))
-    await wire.drive(J, 41)
+    assert await wire.listen() == data_packet(0x4B, [])
     await wire.send([0xD2])
     # The Icepi host waits 3,000 bit periods after the status ACK.
     await wire.drive(J, 3000)
     descriptor = [0x80, 6, 0, 1, 0, 0, 18, 0]
-    await setup(wire, 16, descriptor)
+    handshake = await setup(wire, 16, descriptor)
     words = await receive(host)
     assert words and words[0] == usb_board.TAG_ACK, words
     for word in words:
         board.feed(word)
     assert board.address == 16
-    return words[1:], descriptor
+    return wire, host, handshake, words[1:], descriptor
 
 
 @cocotb.test()
 async def test_set_address_needs_reload(dut):
     board = usb_board.Board({})
-    words, _ = await change_address(dut, firmware, board)
+    _, _, handshake, words, _ = await change_address(dut, firmware, board)
     assert board.reload == 16 and board.setups == 1
-    assert words == []
+    assert handshake is None and words == []
 
 
 @cocotb.test()
 async def test_set_address_on_ack(dut):
     board = usb_live.Board({}, lambda: None)
-    words, descriptor = await change_address(dut, usb_live_firmware, board)
+    wire, host, handshake, words, descriptor = await change_address(dut, usb_live_firmware, board)
+    assert handshake == [0xD2]
     check_setup(words, descriptor)
     assert board.reload is None and board.setups == 2
+    # the old address goes quiet
+    assert await setup(wire, 0, descriptor) is None
+    assert await receive(host) == []
