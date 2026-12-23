@@ -10,6 +10,8 @@ sys.path.insert(0, "../python")
 from protocol_emulator import CONFIG_FIELDS, CONTROL, PROGRAM_ADDR, PROGRAM as PROGRAM_REG, RX, STATUS, TX, config_writes
 import usb_board
 import usb_device_firmware as firmware
+import usb_live
+import usb_live_firmware
 from test import AsyncHost, Pins, reset, padded
 
 BIT = firmware.BIT_PERIOD
@@ -100,17 +102,17 @@ class Wire:
         return [sum(b << i for i, b in enumerate(bits[n:n + 8])) for n in range(8, len(bits) - 7, 8)]
 
 
-async def load(host, address):
+async def load(host, image, words):
     fields = {name for name in CONFIG_FIELDS if name}
-    assert set(firmware.CONFIG) == fields, "the firmware sets every config field"
+    assert set(image.CONFIG) == fields, "the firmware sets every config field"
     await host.write(CONTROL, [4])
     await host.write(CONTROL, [8])
-    for reg, word in config_writes(firmware.CONFIG):
+    for reg, word in config_writes(image.CONFIG):
         await host.write(reg, [word])
     await host.write(PROGRAM_ADDR, [0])
-    await host.write(PROGRAM_REG, padded(firmware.words(address)))
-    await host.certify(firmware.CERTIFICATE, loaded=firmware.BIT_PERIOD, single_edge=True)
-    await host.write(TX, [firmware.BIT_PERIOD])
+    await host.write(PROGRAM_REG, padded(words))
+    await host.certify(image.CERTIFICATE, loaded=image.BIT_PERIOD, single_edge=True)
+    await host.write(TX, [image.BIT_PERIOD])
     await host.write(CONTROL, [1])
 
 
@@ -126,7 +128,7 @@ async def serve(dut, host, board, faults, loads):
                 board.feed(word)
         if board.reload is not None:
             address, board.reload = board.reload, None
-            await load(host, address)
+            await load(host, firmware, firmware.words(address))
             board.flushed()
             loads.append(address)
         elif board.replies and ((status >> 6) & 15) + len(board.replies[0]) <= 8:
@@ -173,3 +175,74 @@ async def test_get_descriptor(dut):
     dut._log.info(f"the core sent {naks} NAKs while the board caught up over SPI")
     assert naks > 0
     assert not any(faults), faults
+
+
+async def receive(host):
+    status = (await host.read(STATUS))[0]
+    assert status & 0x403F == 0, hex(status)
+    return await host.read(RX, (status >> 10) & 15)
+
+
+async def setup(wire, address, request):
+    await wire.send(token(0x2D, address, 0))
+    await wire.drive(J, 3)
+    await wire.send(data_packet(0xC3, request))
+    return await wire.listen()
+
+
+def check_setup(words, request):
+    assert len(words) == 7 and words[0] == usb_board.TAG_DATA0, words
+    data = [byte for word in words[1:] for byte in usb_board.word_bytes(word)]
+    assert data == data_packet(0xC3, request)[1:] + [0, 0]
+
+
+async def change_address(dut, image, board):
+    await reset(dut)
+    dut.uio_in.value = 2
+    wire = Wire(dut)
+    host = AsyncHost(Pins(dut).transfer)
+    await load(host, image, image.WORDS)
+
+    await wire.drive(J, 7)
+    request = [0, 5, 16, 0, 0, 0, 0, 0]
+    assert await setup(wire, 0, request) == [0xD2]
+    words = await receive(host)
+    check_setup(words, request)
+    for word in words:
+        board.feed(word)
+    assert board.address == 0 and board.new_address == 16
+    await host.write(TX, board.replies[0])
+
+    await wire.send(token(0x69, 0, 0))
+    assert await wire.listen() == data_packet(0x4B, [])
+    await wire.send([0xD2])
+    # The Icepi host waits 3,000 bit periods after the status ACK.
+    await wire.drive(J, 3000)
+    descriptor = [0x80, 6, 0, 1, 0, 0, 18, 0]
+    handshake = await setup(wire, 16, descriptor)
+    words = await receive(host)
+    assert words and words[0] == usb_board.TAG_ACK, words
+    for word in words:
+        board.feed(word)
+    assert board.address == 16
+    return wire, host, handshake, words[1:], descriptor
+
+
+@cocotb.test()
+async def test_set_address_needs_reload(dut):
+    board = usb_board.Board({})
+    _, _, handshake, words, _ = await change_address(dut, firmware, board)
+    assert board.reload == 16 and board.setups == 1
+    assert handshake is None and words == []
+
+
+@cocotb.test()
+async def test_set_address_on_ack(dut):
+    board = usb_live.Board({}, lambda: None)
+    wire, host, handshake, words, descriptor = await change_address(dut, usb_live_firmware, board)
+    assert handshake == [0xD2]
+    check_setup(words, descriptor)
+    assert board.reload is None and board.setups == 2
+    # the old address goes quiet
+    assert await setup(wire, 0, descriptor) is None
+    assert await receive(host) == []

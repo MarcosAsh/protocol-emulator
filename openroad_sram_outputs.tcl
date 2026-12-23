@@ -60,6 +60,12 @@ if { $buffered == 0 } {
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 if { $::env(GRT_DESIGN_REPAIR_RUN_GRT) } {
     source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
+
+    # The new routes can put slow transitions on neighbouring nets.
+    estimate_parasitics -global_routing
+    repair_design -slew_margin 10
+    source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
+    source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
 }
 
 write_views

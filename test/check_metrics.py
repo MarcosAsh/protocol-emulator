@@ -19,12 +19,9 @@ EXACTLY_ZERO = [
     "route__drc_errors",
     "klayout__drc_error__count",
     "design__lvs_error__count",
+    "design__max_cap_violation__count",
+    "design__max_slew_violation__count",
 ]
-# main's green run 42268510223 had these, so any more is new
-AT_MOST = {
-    "design__max_cap_violation__count": 1,
-    "design__max_slew_violation__count": 8,
-}
 
 COLUMNS = [
     ("setup_slow_ns", SLOW),
@@ -39,19 +36,16 @@ COLUMNS = [
 
 
 def failures(metrics):
-    for key in AT_LEAST_ZERO + EXACTLY_ZERO + list(AT_MOST):
+    for key in AT_LEAST_ZERO + EXACTLY_ZERO:
         value = metrics.get(key)
         if value is None:
             # a flow that stopped early leaves the metric out, and that isn't a pass
             ok = False
         elif key in AT_LEAST_ZERO:
             ok = value >= 0
-        elif key in AT_MOST:
-            ok = value <= AT_MOST[key]
         else:
             ok = value == 0
-        limit = f" (at most {AT_MOST[key]})" if key in AT_MOST else ""
-        print(f"{'ok  ' if ok else 'FAIL'} {key} = {value}{limit}")
+        print(f"{'ok  ' if ok else 'FAIL'} {key} = {value}")
         if not ok:
             yield key
 

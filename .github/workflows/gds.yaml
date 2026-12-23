@@ -51,6 +51,9 @@ on:
       - python/protocol_emulator.py
       - python/usb_device_firmware.py
       - python/usb_board.py
+      - python/usb_live.py
+      - python/usb_live_firmware.py
+      - python/demo_usb.py
       - python/certified_firmware.py
       - python/ethernet.py
       - python/board_blame.py
