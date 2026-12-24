@@ -6,46 +6,12 @@ No install: the [playground](https://marcosash.github.io/protocol-emulator/playg
 the kernel and a model of the chip's own check in your browser. Paste firmware and it accepts
 or refuses it, and says why.
 
-With the OxCaml switch, `5.2.0+ox`, here's the same thing on the command line.
-`test/uart_tx.asm` is a UART transmitter at 16 cycles a bit, with 12 of them to spare. Give its
-`out` 12 cycles of delay and it still passes, at slack 0. At 13 the bit loop no longer fits in a
-period, so the assembler says where and exits 1.
-
-```
-$ dune exec -- bin/generate.exe assemble -listing test/uart_tx.asm
-...
-15 words, 3 deadline waits, worst slack 12
-kernel: accepted, so no deadline is missed by the step lemma
-chip: its load check accepts the 15-word certificate
-$ sed 's/out pins, 1/out pins, 1 [13]/' test/uart_tx.asm > late.asm
-$ dune exec -- bin/generate.exe assemble late.asm
-late.asm: 3 of 3 deadline waits may be missed
-  8  wait t+                      phase -13..?  slack ?..13  MAY MISS
-...
-```
-
-Over SPI with `python/protocol_emulator.py`, the host loads the words, `test/uart_tx.hex`,
-and the certificate the chip checks them against before a start, `test/uart_tx.cert.hex`:
-
-```python
-import demo_board
-from protocol_emulator import DEFAULT_CONFIG, hex_words
-
-host = demo_board.host()
-host.configure(DEFAULT_CONFIG)  # set and out base at pin 5, which is uo[1]
-host.load(hex_words(open("uart_tx.hex").read()))
-host.certify(hex_words(open("uart_tx.cert.hex").read()))  # raises Refused if the chip says no
-host.push([0x55, 0xA3])
-host.start()
-```
-
-On the Tiny Tapeout demo board that sends 0x55 and 0xA3 as two frames on `uo[1]`. No Tiny
-Tapeout board has run it yet. `make -C test COCOTB_TEST_FILTER=test_uart_over_spi` runs it
-under cocotb.
+With no hardware, the [remote lab](https://marcosash.github.io/protocol-emulator/playground/lab.html)
+can run a program on my board.
 
 ## Your own program
 
-You don't need OCaml for this. On Ubuntu 24.04 or newer, with `libgmp10` installed, download
+You don't need OCaml. On Ubuntu 24.04 or newer, with `libgmp10` installed, download
 the assembler from the [v0.6.1 release](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.1):
 
 ```
@@ -103,7 +69,28 @@ The chip needs the program and its certificate:
 ./generate-linux-x86_64 assemble -certificate pwm.asm > pwm.cert.hex
 ```
 
-Load them with the Python under [Try it](#try-it), using these names in place of `uart_tx`.
+### Load it
+
+The host loads both files over SPI with `python/protocol_emulator.py`, and the chip checks the
+words against the certificate before a start. This loads the library's UART, `test/uart_tx.hex`
+and `test/uart_tx.cert.hex`. For your own program, use its two files.
+
+```python
+import demo_board
+from protocol_emulator import DEFAULT_CONFIG, hex_words
+
+host = demo_board.host()
+host.configure(DEFAULT_CONFIG)  # set and out base at pin 5, which is uo[1]
+host.load(hex_words(open("uart_tx.hex").read()))
+host.certify(hex_words(open("uart_tx.cert.hex").read()))  # raises Refused if the chip says no
+host.push([0x55, 0xA3])
+host.start()
+```
+
+On the Tiny Tapeout demo board that sends 0x55 and 0xA3 as two frames on `uo[1]`. No Tiny
+Tapeout board has run it yet. `make -C test COCOTB_TEST_FILTER=test_uart_over_spi` runs it
+under cocotb.
+
 For an [Icepi Zero](hardware.md#icepi-zero) with a Raspberry Pi Pico as the host, copy
 `python/pico_board.py`, `python/protocol_emulator.py` and the two hex files to the Pico. The
 top of `pico_board.py` lists the four wires. Change two lines, the import and the host:
@@ -113,9 +100,6 @@ import pico_board
 
 host = pico_board.host()
 ```
-
-With no hardware, the [remote lab](https://marcosash.github.io/protocol-emulator/playground/lab.html)
-can run a program on my board.
 
 ### Syntax
 
@@ -150,7 +134,7 @@ assembler and the host `side_set_base=6` to drive a second one. For `.wrap_targe
 `.wrap`, set `wrap_bottom` and `wrap_top` to the addresses of the loop's first and last
 instructions.
 
-## Build
+## Build from source
 
 You need OxCaml, Jane Street's branch of the OCaml compiler, as an opam switch, plus OSS CAD
 Suite and cocotb for `formal/` and `test/`. Without
@@ -169,6 +153,24 @@ make -C formal sat_tools   # cadical and cake_lpr; put formal/sat_tools/bin on P
 dune build @runtest
 dune exec -- bin/generate.exe top -sram -engines 2 > src/protocol_emulator.v
 make -C formal             # hours; CI runs the long proofs in jobs of their own
+```
+
+With the switch, `dune exec` runs the assembler you built.
+`test/uart_tx.asm` is a UART transmitter at 16 cycles a bit, with 12 of them to spare. Give its
+`out` 12 cycles of delay and it still passes, at slack 0. At 13 the bit loop no longer fits in a
+period, so the assembler says where and exits 1.
+
+```
+$ dune exec -- bin/generate.exe assemble -listing test/uart_tx.asm
+...
+15 words, 3 deadline waits, worst slack 12
+kernel: accepted, so no deadline is missed by the step lemma
+chip: its load check accepts the 15-word certificate
+$ sed 's/out pins, 1/out pins, 1 [13]/' test/uart_tx.asm > late.asm
+$ dune exec -- bin/generate.exe assemble late.asm
+late.asm: 3 of 3 deadline waits may be missed
+  8  wait t+                      phase -13..?  slack ?..13  MAY MISS
+...
 ```
 
 For the RTL simulations, use Python 3.11 to 3.13, which cocotb 2.0.1 needs, and
