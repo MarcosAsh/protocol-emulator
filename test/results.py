@@ -931,23 +931,29 @@ def html_page(rows, now):
 </head>
 <body>
 <div class="tool results">
-<p class="muted">The claims CI checks, the job that checks each, and its last run on main where
-every job behind it was green. Written by <code>test/results.py</code> at {e(now)} from the
-job logs, so it shows only what CI printed. Teeth are weakened copies and mutants that have
-to fail. Job time adds up jobs that ran in parallel. The assumptions and the tools trusted
-are under
-<a href="../verification.html#what-is-not-proved">What is not proved</a>. The board runs are
-recorded in <code>test/board</code>, and CI checks the recordings again but can't rerun the
-board.
-<a href="https://github.com/{e(REPO)}">Repository</a>, <a href="../playground/">playground</a>,
-<a href="../corpus/">corpus</a>.</p>
+<p>Each row is something I claim about the chip, with the automated check behind it and when it
+last ran. "Proved for all time" has no time limit, but it does rest on
+<a href="../verification.html#what-is-not-proved">stated assumptions</a>. The rest are weaker,
+down to a test or a recorded run on an FPGA. There's no silicon yet.</p>
+<p>The "teeth" are copies I broke on purpose, to see that the check notices. The other columns
+are explained <a href="#reading">under the table</a>.</p>
 <div class="headline">{headline(rows)}</div>
 <p id="tally">{e(tally)}.</p>
 <table role="table">
 <thead role="rowgroup"><tr role="row">{heads}</tr></thead>
 {body}
 </table>
-<h2>Status</h2>
+<h2 id="reading">Reading the table</h2>
+<p>Each date is the last run on main where every job behind the claim was green, unless the row
+says not verified. A few teeth expect "unknown" from the solver instead of a failure, and two
+mutants survive because they behave the same as the original. Written by <code>test/results.py</code> at {e(now)} from the
+job logs, so it shows only what CI printed. Job time adds up jobs that ran in parallel. The assumptions and the tools trusted
+are under
+<a href="../verification.html#what-is-not-proved">What is not proved</a>. The board runs are
+recorded in <code>test/board</code>, and CI checks the recordings again but can't rerun the
+board.
+<a href="https://github.com/{e(REPO)}">Repository</a>, <a href="../playground/">playground</a>,
+<a href="../corpus/">corpus</a>.</p>
 <dl>
 {legend}
 </dl>

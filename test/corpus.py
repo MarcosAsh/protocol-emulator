@@ -322,7 +322,7 @@ def summary(inp, name):
     t = [s.get(k, (None,))[0] for k in STAGES]
     led = ledger_rows(inp, name)
     bad = sum(failed_ledger(r) for _, r in led)
-    return [f'<a href="{esc(name)}.html">{esc(name)}</a>', esc(ORIGIN.get(name, "")), len(fw),
+    return [f'<a href="{esc(name)}.html">{esc(name)}</a>', esc(ORIGIN.get(name, "library")), len(fw),
             cert, len(lim), f'<span class="bad">{fails}</span>' if fails else "0",
             took(t[0], t[2]), took(t[0], t[3]),
             f"{board_runs(inp, name)}" + (f' ({bad} off)' if bad else ""),
@@ -330,11 +330,19 @@ def summary(inp, name):
 
 
 def index_page(inp, names):
-    rows = [summary(inp, n) for n in names]
-    note = " ".join(ORIGINS.values()) + " The rest is the library. "
-    body = f"<p>{esc(note)}{RUNS_ON}</p>" + table(
+    order = ["drawn", "held out", "library", "invented spec"]
+    rows = [summary(inp, n) for n in
+            sorted(names, key=lambda n: order.index(ORIGIN.get(n, "library")))]
+    body = f"""<p>The firmware library, {len(names)} protocols and test programs. Each page has the
+source and timing limits, then the board runs recorded in the repository, failures included.
+The ones the chip wasn't built for come first.</p>
+<p>"Certified" counts the library's own programs that the kernel accepts. Most of the others are
+versions set up for a bench run. "Limits" counts each limit once per bench setup, including
+the few I had to assume. A dash means a time wasn't recorded.</p>
+""" + table(
         ["protocol", "origin", "firmware", "certified", "limits", "limits failed",
          "spec to certificate", "spec to bench", "board runs", "witnessed in CI"], rows)
+    body += f"<p>{esc(' '.join(ORIGINS.values()))} {RUNS_ON}</p>"
     body += f'<p class="muted">{esc(SPEED_NOTE)}</p>'
     rest = [(p, r) for p, r in inp.ledgers if ledger_protocol(r) not in names]
     if rest:
