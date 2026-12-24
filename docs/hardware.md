@@ -9,11 +9,11 @@ bench measures it there. What passed on the board is on
 To harden, clone TinyTapeout/tt-support-tools, branch `main`, into `tt/`. Install the
 LibreLane that `tt-gds-action@ttihp27a` installs (3.1.0rc1 for the run below), then run
 `tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l` and
-`--harden --pdk ihp-sg13cmos5l`. Gds run 48076119204, on
-this Verilog, signs off with setup slack +1.998 ns at the slow corner, at 66.7%
+`--harden --pdk ihp-sg13cmos5l`. Gds run 51371701243, on
+this Verilog, signs off with setup slack +1.869 ns at the slow corner, at 66.7%
 utilisation. That slack is against the harden's 20 ns clock, and the chip runs at 48 MHz,
-a 20.83 ns period. Five pins on two nets miss the 1 ns slew limit at the slow corner, the
-worst at 1.249 ns. I left them as they are. The picture is this harden's die by RTL module. `demo/die.py` draws it
+a 20.83 ns period. No pin misses a slew or capacitance limit at any corner. The picture is
+this harden's die by RTL module. `demo/die.py` draws it
 from its `GDS_logs` artifact. 4,294 of 4,301 flops map by RTL line and net name. Each gate goes
 with the nearest flop it feeds, which gets 96.3% of gates right on the RTL synthesised a
 module at a time (`--check`).
