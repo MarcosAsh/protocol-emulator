@@ -8,27 +8,30 @@ ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at
 
 [Watch the demo on YouTube (7 min)](https://youtu.be/0gLVKmCeBdY)
 
-There are two cores, each with a deadline register, and `wait t+` releases on the exact cycle
-of the deadline. One bit of my UART takes 16 cycles and the loop needs four, so
-[a delay of 12](https://marcosash.github.io/protocol-emulator/playground/?delay=12) just fits.
-[At 13](https://marcosash.github.io/protocol-emulator/playground/?delay=13) the check fails.
+[![the hardened die, each cell coloured by its block](docs/die.png)](https://marcosash.github.io/protocol-emulator/die/)
 
-To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six,
-and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and
-two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header,
-with a reply in a separate run.
+The layout, coloured by block. The [live die](https://marcosash.github.io/protocol-emulator/die/)
+shows its wires switching.
+
+## Protocols it wasn't built for
+
+The competition asks for flexibility first, so I froze one FPGA build and tried 14 protocols my
+library didn't have. A public random beacon drew six. I'd sealed the other eight by hash a month
+before.
+
+Eleven passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same
+firmware, once the test gave sigrok a clean start. LIN sent its header with nothing on the bench
+to answer it, and the second engine [answered it later](docs/flexibility.md#a-lin-reply-on-the-same-fpga).
+On 24 December I ran the same firmware on the final RTL and got 13 passes and the LIN header.
+
+Eight of the 14 have timing limits that constrain the test. [Flexibility](docs/flexibility.md)
+has a table with each result.
 
 An AI model could have seen all of those in training, so I had Codex invent
 [24 timed exchanges](docs/flexibility.md#twenty-four-invented-exchanges). It knew the wire
 and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the
 chip's docs and a simulator. All 24 passed their first scored run on the same build. I ran
 both models and set those limits, so it isn't an outside test.
-
-I've proved against the RTL that a program the chip accepts never misses a deadline on its
-core, under [stated assumptions](docs/verification.md#what-is-not-proved). It can still send
-the wrong bits, and the proof can't see how slowly a wire rises.
-
-There's no silicon yet, so every board result is from the FPGA.
 
 ## How it works
 
@@ -40,7 +43,8 @@ instructions you hope adds up.
 
 A small kernel checks a certificate of each program's timing and refuses anything it can't
 check. The kernel is proved against the RTL. If it accepts a program, that program never
-misses a deadline on the chip, under the assumptions in [Verification](docs/verification.md#what-is-not-proved).
+misses a deadline on its core, under [stated assumptions](docs/verification.md#what-is-not-proved).
+It can still send the wrong bits, and the proof can't see how slowly a wire rises.
 
 The chip runs that check itself. Before it lets an engine start, it walks the program
 against its certificate, and it refuses the start if the walk fails. If a deadline is ever
@@ -48,6 +52,8 @@ missed anyway, the engine lets go of its pins and halts, and that is proved too.
 also takes USB full speed packets off the pins into the data memory with their CRCs
 checked, and 10BASE-T frames when clocked at 40 or 50 MHz. USB needs 48 MHz, so one clock
 can't do both.
+
+There's no silicon yet, so every board result is from the FPGA.
 
 ![from firmware to silicon](docs/chain.svg)
 
@@ -75,19 +81,6 @@ $ dune exec -- bin/generate.exe assemble late.asm
 late.asm: 3 of 3 deadline waits may be missed
   8  wait t+                      phase -13..?  slack ?..13  MAY MISS
 ```
-
-## Protocols it wasn't built for
-
-The competition asks for flexibility first, so I tested on protocols my library didn't have. A
-public random beacon (drand round 33346612) drew six from sigrok's decoders, and an agent
-wrote each firmware blind from the pinned spec. I sealed eight more as a SHA-256 on
-2026-10-02 and opened the list on 2026-11-02. All 14 passed the deadline check. On one
-frozen FPGA build, 11 passed on the board the first time. DMX512 and S/PDIF passed on a rerun,
-once the test gave sigrok a clean start. I captured only the LIN header in that trial. All 14
-came out the same on the final RTL on 24 December, 13 passes and the LIN header.
-In a [separate run](https://marcosash.github.io/protocol-emulator/flexibility.html#a-lin-reply-on-the-same-fpga)
-on the November bitstream, the second engine answered ID `0x16` and stayed silent for `0x3B`.
-[Flexibility](docs/flexibility.md) gives the timing assumptions and each result.
 
 ## At a glance
 
