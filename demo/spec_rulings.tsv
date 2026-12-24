@@ -1,0 +1,392 @@
+# Every field the two blind readings of a spec disagreed on, and how it was ruled by hand, for the
+# six drawn and eight held-out protocols. The specs are pinned in demo/corpus_specs.tsv and
+# demo/heldout_specs.tsv. (no row): that reader didn't list the parameter, or the ruling drops it.
+# protocol	symbol	condition	field	reading a	reading b	page	ruling
+microwire	SK clock high time	NM93C06A	min	1	(no row)	6	(no row)
+microwire	SK clock high time	NM93C06A	typ		(no row)	6	(no row)
+microwire	SK clock high time	NM93C06A	max		(no row)	6	(no row)
+microwire	SK clock high time	NM93C06A	page	6	(no row)	6	(no row)
+microwire	SK clock high time	NM93C06A	where	text	(no row)	6	(no row)
+microwire	CS low pulse	Write/erase	min		(no row)	6	(no row)
+microwire	CS low pulse	Write/erase	typ	10	(no row)	6	(no row)
+microwire	CS low pulse	Write/erase	max		(no row)	6	(no row)
+microwire	CS low pulse	Write/erase	page	6	(no row)	6	(no row)
+microwire	CS low pulse	Write/erase	where	text	(no row)	6	(no row)
+microwire	CS low pulse	WRITE	min	10	(no row)	6	(no row)
+microwire	CS low pulse	WRITE	typ		(no row)	6	(no row)
+microwire	CS low pulse	WRITE	max		(no row)	6	(no row)
+microwire	CS low pulse	WRITE	page	6	(no row)	6	(no row)
+microwire	CS low pulse	WRITE	where	text	(no row)	6	(no row)
+microwire	CS low pulse	WRITE ALL	min		(no row)	6	(no row)
+microwire	CS low pulse	WRITE ALL	typ	10	(no row)	6	(no row)
+microwire	CS low pulse	WRITE ALL	max		(no row)	6	(no row)
+microwire	CS low pulse	WRITE ALL	page	6	(no row)	6	(no row)
+microwire	CS low pulse	WRITE ALL	where	text	(no row)	6	(no row)
+microwire	TWE		min	20	(no row)	11	(no row)
+microwire	TWE		typ		(no row)	11	(no row)
+microwire	TWE		max		(no row)	11	(no row)
+microwire	TWE		page	11	(no row)	11	(no row)
+microwire	TWE		where	text	(no row)	11	(no row)
+xy2_100	word rate		min	100		1	
+xy2_100	word rate		typ		100	1	100
+xy2_100	tDS		where	Timing specifications table	Clock to data timing	2	Timing specifications table
+xy2_100	tDH		where	Timing specifications table	Clock to data timing	2	Timing specifications table
+xy2_100	data rate		min	2	(no row)	1	(no row)
+xy2_100	data rate		typ		(no row)	1	(no row)
+xy2_100	data rate		max		(no row)	1	(no row)
+xy2_100	data rate		page	1	(no row)	1	(no row)
+xy2_100	data rate		where	text	(no row)	1	(no row)
+xy2_100	SENDCK clock frequency		min	2	(no row)	2	(no row)
+xy2_100	SENDCK clock frequency		typ		(no row)	2	(no row)
+xy2_100	SENDCK clock frequency		max		(no row)	2	(no row)
+xy2_100	SENDCK clock frequency		page	2	(no row)	2	(no row)
+xy2_100	SENDCK clock frequency		where	text	(no row)	2	(no row)
+xy2_100	time span marked in signal diagram (10 µs, unlabeled)		min	10	(no row)	2	(no row)
+xy2_100	time span marked in signal diagram (10 µs, unlabeled)		typ		(no row)	2	(no row)
+xy2_100	time span marked in signal diagram (10 µs, unlabeled)		max		(no row)	2	(no row)
+xy2_100	time span marked in signal diagram (10 µs, unlabeled)		page	2	(no row)	2	(no row)
+xy2_100	time span marked in signal diagram (10 µs, unlabeled)		where	figure	(no row)	2	(no row)
+xy2_100	SENDCK frequency		min	(no row)		2	
+xy2_100	SENDCK frequency		typ	(no row)	2	2	2
+xy2_100	SENDCK frequency		max	(no row)		2	
+xy2_100	SENDCK frequency		page	(no row)	2	2	2
+xy2_100	SENDCK frequency		where	(no row)	text	2	text
+xy2_100	bit rate		min	(no row)		1	
+xy2_100	bit rate		typ	(no row)	2	1	2
+xy2_100	bit rate		max	(no row)		1	
+xy2_100	bit rate		page	(no row)	1	1	1
+xy2_100	bit rate		where	(no row)	text	1	text
+xy2_100	word period		min	(no row)		2	
+xy2_100	word period		typ	(no row)	10	2	10
+xy2_100	word period		max	(no row)		2	
+xy2_100	word period		page	(no row)	2	2	2
+xy2_100	word period		where	(no row)	figure	2	figure
+caliper	data period	regular reading mode	typ	300	~300	1	300
+caliper	pause before first word		typ	55	about 55	1	55
+caliper	pause between words		typ	110	about 110	1	110
+caliper	update period	fast reading mode	typ	20	about 20	1	20
+caliper	update rate	fast reading mode	typ	50	about 50	1	50
+caliper	fclock	nominal	min		(no row)	1	(no row)
+caliper	fclock	nominal	typ	90	(no row)	1	(no row)
+caliper	fclock	nominal	max		(no row)	1	(no row)
+caliper	fclock	nominal	page	1	(no row)	1	(no row)
+caliper	fclock	nominal	where	text	(no row)	1	(no row)
+caliper	fclock	test scale measured	min		(no row)	1	(no row)
+caliper	fclock	test scale measured	typ	77	(no row)	1	(no row)
+caliper	fclock	test scale measured	max		(no row)	1	(no row)
+caliper	fclock	test scale measured	page	1	(no row)	1	(no row)
+caliper	fclock	test scale measured	where	text	(no row)	1	(no row)
+caliper	pause after last word		min		(no row)	1	
+caliper	pause after last word		typ	55	(no row)	1	55
+caliper	pause after last word		max		(no row)	1	
+caliper	pause after last word		page	1	(no row)	1	1
+caliper	pause after last word		where	text	(no row)	1	text
+caliper	clock frequency	nominal	min	(no row)		1	
+caliper	clock frequency	nominal	typ	(no row)	90	1	90
+caliper	clock frequency	nominal	max	(no row)		1	
+caliper	clock frequency	nominal	page	(no row)	1	1	1
+caliper	clock frequency	nominal	where	(no row)	text	1	text
+caliper	clock frequency	scale used for testing	min	(no row)		1	(no row)
+caliper	clock frequency	scale used for testing	typ	(no row)	about 77	1	(no row)
+caliper	clock frequency	scale used for testing	max	(no row)		1	(no row)
+caliper	clock frequency	scale used for testing	page	(no row)	1	1	(no row)
+caliper	clock frequency	scale used for testing	where	(no row)	text	1	(no row)
+caliper	final pause		min	(no row)		1	(no row)
+caliper	final pause		typ	(no row)	about 55	1	(no row)
+caliper	final pause		max	(no row)		1	(no row)
+caliper	final pause		page	(no row)	1	1	(no row)
+caliper	final pause		where	(no row)	text	1	(no row)
+lfast	data rate		page	2	1	1/2	2
+lfast	reference clock frequency	10 MHz	page	12	36	12/36	12
+lfast	reference clock frequency	10 MHz	where	Table 8	Table B-3	12/36	Table 8
+lfast	reference clock frequency	20 MHz	page	12	36	12/36	12
+lfast	reference clock frequency	20 MHz	where	Table 8	Table B-3	12/36	Table 8
+lfast	data rate	high speed (320 Mb/s)	page	1	19	1/19	1
+lfast	data rate	high speed (320 Mb/s)	where	text	Table 12	1/19	text
+lfast	high speed operating frequency	approximately 320 MHz	page	25	12	12/25	25
+lfast	reference clock frequency	most commonly used frequency	page	25	12	12/25	25
+lfast	reference clock frequency	most commonly used frequency	where	text	Table 8	12/25	text
+lfast	reference clock frequency	can also be used	page	25	12	12/25	25
+lfast	reference clock frequency	can also be used	where	text	Table 8	12/25	text
+lfast	PLL output frequency		min		(no row)	12	(no row)
+lfast	PLL output frequency		typ	320	(no row)	12	(no row)
+lfast	PLL output frequency		max		(no row)	12	(no row)
+lfast	PLL output frequency		page	12	(no row)	12	(no row)
+lfast	PLL output frequency		where	text	(no row)	12	(no row)
+lfast	Output Edge Rate	OERC = 0b010	min		(no row)	14	
+lfast	Output Edge Rate	OERC = 0b010	typ	5	(no row)	14	5
+lfast	Output Edge Rate	OERC = 0b010	max		(no row)	14	
+lfast	Output Edge Rate	OERC = 0b010	page	14	(no row)	14	14
+lfast	Output Edge Rate	OERC = 0b010	where	Table 11	(no row)	14	Table 11
+lfast	Tx/Rx data rate	Master, Table 12 step 32	min		(no row)	19	(no row)
+lfast	Tx/Rx data rate	Master, Table 12 step 32	typ	320	(no row)	19	(no row)
+lfast	Tx/Rx data rate	Master, Table 12 step 32	max		(no row)	19	(no row)
+lfast	Tx/Rx data rate	Master, Table 12 step 32	page	19	(no row)	19	(no row)
+lfast	Tx/Rx data rate	Master, Table 12 step 32	where	Table 12	(no row)	19	(no row)
+lfast	Tx/Rx data rate	Slave, Table 13 step 15	min		(no row)	24	
+lfast	Tx/Rx data rate	Slave, Table 13 step 15	typ	312/320	(no row)	24	312/320
+lfast	Tx/Rx data rate	Slave, Table 13 step 15	max		(no row)	24	
+lfast	Tx/Rx data rate	Slave, Table 13 step 15	page	24	(no row)	24	24
+lfast	Tx/Rx data rate	Slave, Table 13 step 15	where	Table 13	(no row)	24	Table 13
+lfast	Tx/Rx data rate	Slave, Table 13 step 16	min		(no row)	24	
+lfast	Tx/Rx data rate	Slave, Table 13 step 16	typ	312/320	(no row)	24	312/320
+lfast	Tx/Rx data rate	Slave, Table 13 step 16	max		(no row)	24	
+lfast	Tx/Rx data rate	Slave, Table 13 step 16	page	24	(no row)	24	24
+lfast	Tx/Rx data rate	Slave, Table 13 step 16	where	Table 13	(no row)	24	Table 13
+lfast	REFCLK	either 10 or 20 MHz	min		(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	typ	10	(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	max		(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	page	36	(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	where	Table B-3	(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	min		(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	typ	20	(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	max		(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	page	36	(no row)	36	(no row)
+lfast	REFCLK	either 10 or 20 MHz	where	Table B-3	(no row)	36	(no row)
+lfast	LFAST PLL multiplier	Reference clock frequency 10 MHz	min	(no row)		12	
+lfast	LFAST PLL multiplier	Reference clock frequency 10 MHz	typ	(no row)	32	12	32
+lfast	LFAST PLL multiplier	Reference clock frequency 10 MHz	max	(no row)		12	
+lfast	LFAST PLL multiplier	Reference clock frequency 10 MHz	page	(no row)	12	12	12
+lfast	LFAST PLL multiplier	Reference clock frequency 10 MHz	where	(no row)	Table 8	12	Table 8
+lfast	LFAST PLL multiplier	Reference clock frequency 20 MHz	min	(no row)		12	
+lfast	LFAST PLL multiplier	Reference clock frequency 20 MHz	typ	(no row)	16	12	16
+lfast	LFAST PLL multiplier	Reference clock frequency 20 MHz	max	(no row)		12	
+lfast	LFAST PLL multiplier	Reference clock frequency 20 MHz	page	(no row)	12	12	12
+lfast	LFAST PLL multiplier	Reference clock frequency 20 MHz	where	(no row)	Table 8	12	Table 8
+lfast	Reference clock frequency		min	(no row)		25	(no row)
+lfast	Reference clock frequency		typ	(no row)	10	25	(no row)
+lfast	Reference clock frequency		max	(no row)		25	(no row)
+lfast	Reference clock frequency		page	(no row)	25	25	(no row)
+lfast	Reference clock frequency		where	(no row)	text	25	(no row)
+ir_rc6	document		date	17 July 2025	Last updated: 17 July 2025	1	17 July 2025
+ir_rc6	1t		min		(no row)	1	
+ir_rc6	1t		typ	444	(no row)	1	444
+ir_rc6	1t		max		(no row)	1	
+ir_rc6	1t		page	1	(no row)	1	1
+ir_rc6	1t		where	text	(no row)	1	text
+ir_rc6	t		min	(no row)		1	(no row)
+ir_rc6	t		typ	(no row)	444	1	(no row)
+ir_rc6	t		max	(no row)		1	(no row)
+ir_rc6	t		page	(no row)	1	1	(no row)
+ir_rc6	t		where	(no row)	text	1	(no row)
+swd_blind	Trn		min	1	(no row)	52	1
+swd_blind	Trn		typ		(no row)	52	
+swd_blind	Trn		max	4	(no row)	52	4
+swd_blind	Trn		page	52	(no row)	52	52
+swd_blind	Trn		where	Table 2-10	(no row)	52	Table 2-10
+swd_blind	Trn		min		(no row)	90	1
+swd_blind	Trn		typ	1	(no row)	90	
+swd_blind	Trn		max		(no row)	90	4
+swd_blind	Trn		page	90	(no row)	90	52
+swd_blind	Trn		where	text	(no row)	90	Table 2-10
+swd_blind	line reset		min	50	(no row)	104	50
+swd_blind	line reset		typ		(no row)	104	
+swd_blind	line reset		max		(no row)	104	
+swd_blind	line reset		page	104	(no row)	104	104
+swd_blind	line reset		where	text	(no row)	104	text
+swd_blind	idle cycles		min	2	(no row)	104	2
+swd_blind	idle cycles		typ		(no row)	104	
+swd_blind	idle cycles		max		(no row)	104	
+swd_blind	idle cycles		page	104	(no row)	104	104
+swd_blind	idle cycles		where	text	(no row)	104	text
+swd_blind	JTAG-to-SWD		min	50	(no row)	111	50
+swd_blind	JTAG-to-SWD		typ		(no row)	111	
+swd_blind	JTAG-to-SWD		max		(no row)	111	
+swd_blind	JTAG-to-SWD		page	111	(no row)	111	111
+swd_blind	JTAG-to-SWD		where	text	(no row)	111	text
+swd_blind	SWD-to-JTAG		min	50	(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		typ		(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		max		(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		page	111	(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		where	text	(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		min	5	(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		typ		(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		max		(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		page	111	(no row)	111	(no row)
+swd_blind	SWD-to-JTAG		where	text	(no row)	111	(no row)
+swd_blind	JTAG-to-DS		min	5	(no row)	115	5
+swd_blind	JTAG-to-DS		typ		(no row)	115	
+swd_blind	JTAG-to-DS		max		(no row)	115	
+swd_blind	JTAG-to-DS		page	115	(no row)	115	115
+swd_blind	JTAG-to-DS		where	text	(no row)	115	text
+swd_blind	SWD-to-DS		min	50	(no row)	116	50
+swd_blind	SWD-to-DS		typ		(no row)	116	
+swd_blind	SWD-to-DS		max		(no row)	116	
+swd_blind	SWD-to-DS		page	116	(no row)	116	116
+swd_blind	SWD-to-DS		where	text	(no row)	116	text
+swd_blind	Selection Alert		min	8	(no row)	117	(no row)
+swd_blind	Selection Alert		typ		(no row)	117	(no row)
+swd_blind	Selection Alert		max		(no row)	117	(no row)
+swd_blind	Selection Alert		page	117	(no row)	117	(no row)
+swd_blind	Selection Alert		where	text	(no row)	117	(no row)
+swd_blind	Selection Alert		min		(no row)	118	(no row)
+swd_blind	Selection Alert		typ	128	(no row)	118	(no row)
+swd_blind	Selection Alert		max		(no row)	118	(no row)
+swd_blind	Selection Alert		page	118	(no row)	118	(no row)
+swd_blind	Selection Alert		where	Figure 5-10	(no row)	118	(no row)
+swd_blind	Selection Alert		min		(no row)	117	(no row)
+swd_blind	Selection Alert		typ	4	(no row)	117	(no row)
+swd_blind	Selection Alert		max		(no row)	117	(no row)
+swd_blind	Selection Alert		page	117	(no row)	117	(no row)
+swd_blind	Selection Alert		where	text	(no row)	117	(no row)
+swd_blind	DS-to-JTAG		min		(no row)	117	(no row)
+swd_blind	DS-to-JTAG		typ	1	(no row)	117	(no row)
+swd_blind	DS-to-JTAG		max		(no row)	117	(no row)
+swd_blind	DS-to-JTAG		page	117	(no row)	117	(no row)
+swd_blind	DS-to-JTAG		where	text	(no row)	117	(no row)
+swd_blind	DS-to-JTAG		min	5	(no row)	117	(no row)
+swd_blind	DS-to-JTAG		typ		(no row)	117	(no row)
+swd_blind	DS-to-JTAG		max		(no row)	117	(no row)
+swd_blind	DS-to-JTAG		page	117	(no row)	117	(no row)
+swd_blind	DS-to-JTAG		where	text	(no row)	117	(no row)
+swd_blind	DS-to-SWD		min	50	(no row)	117	50
+swd_blind	DS-to-SWD		typ		(no row)	117	
+swd_blind	DS-to-SWD		max		(no row)	117	
+swd_blind	DS-to-SWD		page	117	(no row)	117	117
+swd_blind	DS-to-SWD		where	text	(no row)	117	text
+lin	bit rate		min		1	10/168	(no row)
+lin	bit rate		page	10	168	10/168	(no row)
+lin	break delimiter		min	one	1	30	1
+lin	wake up signal		min	250	250	46	(no row)
+lin	wake up signal		max		5	46	(no row)
+lin	break delimiter		min		(no row)	32	1
+lin	break delimiter		typ	1	(no row)	32	
+lin	break delimiter		max		(no row)	32	
+lin	break delimiter		page	32	(no row)	32	30
+lin	break delimiter		where	text	(no row)	32	text
+lin	THeader_Maximum		min		(no row)	33	
+lin	THeader_Maximum		typ		(no row)	33	
+lin	THeader_Maximum		max	1.4	(no row)	33	1.4
+lin	THeader_Maximum		page	33	(no row)	33	33
+lin	THeader_Maximum		where	text	(no row)	33	text
+lin	TResponse_Maximum		min		(no row)	33	
+lin	TResponse_Maximum		typ		(no row)	33	
+lin	TResponse_Maximum		max	1.4	(no row)	33	1.4
+lin	TResponse_Maximum		page	33	(no row)	33	33
+lin	TResponse_Maximum		where	text	(no row)	33	text
+lin	wake up signal		min		(no row)	46	(no row)
+lin	wake up signal		typ		(no row)	46	(no row)
+lin	wake up signal		max	5	(no row)	46	(no row)
+lin	wake up signal		page	46	(no row)	46	(no row)
+lin	wake up signal		where	text	(no row)	46	(no row)
+lin	bit rate		min		(no row)	123	(no row)
+lin	bit rate		typ	20	(no row)	123	(no row)
+lin	bit rate		max		(no row)	123	(no row)
+lin	bit rate		page	123	(no row)	123	(no row)
+lin	bit rate		where	text	(no row)	123	(no row)
+lin	bit rate		min		(no row)	123	(no row)
+lin	bit rate		typ		(no row)	123	(no row)
+lin	bit rate		max	10.4	(no row)	123	(no row)
+lin	bit rate		page	123	(no row)	123	(no row)
+lin	bit rate		where	text	(no row)	123	(no row)
+lin	bit rate		min		(no row)	124	(no row)
+lin	bit rate		typ		(no row)	124	(no row)
+lin	bit rate		max	20	(no row)	124	(no row)
+lin	bit rate		page	124	(no row)	124	(no row)
+lin	bit rate		where	text	(no row)	124	(no row)
+lin	LIN bus speed		min	(no row)		10	(no row)
+lin	LIN bus speed		typ	(no row)		10	(no row)
+lin	LIN bus speed		max	(no row)	20	10	(no row)
+lin	LIN bus speed		page	(no row)	10	10	(no row)
+lin	LIN bus speed		where	(no row)	text	10	(no row)
+lin	Wake up signal detection	Figure 2.16	min	(no row)	150	46	(no row)
+lin	Wake up signal detection	Figure 2.16	typ	(no row)		46	(no row)
+lin	Wake up signal detection	Figure 2.16	max	(no row)		46	(no row)
+lin	Wake up signal detection	Figure 2.16	page	(no row)	46	46	(no row)
+lin	Wake up signal detection	Figure 2.16	where	(no row)	Figure 2.16	46	(no row)
+lin	Slave initializing	Figure 2.16	min	(no row)		46	(no row)
+lin	Slave initializing	Figure 2.16	typ	(no row)		46	(no row)
+lin	Slave initializing	Figure 2.16	max	(no row)	100	46	(no row)
+lin	Slave initializing	Figure 2.16	page	(no row)	46	46	(no row)
+lin	Slave initializing	Figure 2.16	where	(no row)	Figure 2.16	46	(no row)
+lin	Wake up signal	Figure 2.17	min	(no row)	250	47	(no row)
+lin	Wake up signal	Figure 2.17	typ	(no row)		47	(no row)
+lin	Wake up signal	Figure 2.17	max	(no row)	5	47	(no row)
+lin	Wake up signal	Figure 2.17	page	(no row)	47	47	(no row)
+lin	Wake up signal	Figure 2.17	where	(no row)	Figure 2.17	47	(no row)
+lin	FTOL_RES_MASTER	F / FNom.	min	(no row)		113	
+lin	FTOL_RES_MASTER	F / FNom.	typ	(no row)		113	
+lin	FTOL_RES_MASTER	F / FNom.	max	(no row)	0.5	113	0.5
+lin	FTOL_RES_MASTER	F / FNom.	page	(no row)	113	113	113
+lin	FTOL_RES_MASTER	F / FNom.	where	(no row)	Table 6.1	113	Table 6.1
+lin	FTOL_RES_SLAVE	F / FNom.	min	(no row)		113	
+lin	FTOL_RES_SLAVE	F / FNom.	typ	(no row)		113	
+lin	FTOL_RES_SLAVE	F / FNom.	max	(no row)	1.5	113	1.5
+lin	FTOL_RES_SLAVE	F / FNom.	page	(no row)	113	113	113
+lin	FTOL_RES_SLAVE	F / FNom.	where	(no row)	Table 6.1	113	Table 6.1
+lin	FTOL_UNSYNC	F / FNom.	min	(no row)		113	
+lin	FTOL_UNSYNC	F / FNom.	typ	(no row)		113	
+lin	FTOL_UNSYNC	F / FNom.	max	(no row)	14	113	14
+lin	FTOL_UNSYNC	F / FNom.	page	(no row)	113	113	113
+lin	FTOL_UNSYNC	F / FNom.	where	(no row)	Table 6.1	113	Table 6.1
+lin	FTOL_SYNC	F / FMaster	min	(no row)		113	
+lin	FTOL_SYNC	F / FMaster	typ	(no row)		113	
+lin	FTOL_SYNC	F / FMaster	max	(no row)	2	113	2
+lin	FTOL_SYNC	F / FMaster	page	(no row)	113	113	113
+lin	FTOL_SYNC	F / FMaster	where	(no row)	Table 6.2	113	Table 6.2
+lin	FTOL_SL_to_SL	F / FMaster	min	(no row)		113	
+lin	FTOL_SL_to_SL	F / FMaster	typ	(no row)		113	
+lin	FTOL_SL_to_SL	F / FMaster	max	(no row)	2	113	2
+lin	FTOL_SL_to_SL	F / FMaster	page	(no row)	113	113	113
+lin	FTOL_SL_to_SL	F / FMaster	where	(no row)	Table 6.3	113	Table 6.3
+lin	D1	VSUP = 7.0V...18V; tBit = 50µs	min	(no row)	0.396	123	(no row)
+lin	D1	VSUP = 7.0V...18V; tBit = 50µs	typ	(no row)		123	(no row)
+lin	D1	VSUP = 7.0V...18V; tBit = 50µs	max	(no row)		123	(no row)
+lin	D1	VSUP = 7.0V...18V; tBit = 50µs	page	(no row)	123	123	(no row)
+lin	D1	VSUP = 7.0V...18V; tBit = 50µs	where	(no row)	Table 6.8	123	(no row)
+lin	D2	VSUP = 7.6V...18V; tBit = 50µs	min	(no row)		123	(no row)
+lin	D2	VSUP = 7.6V...18V; tBit = 50µs	typ	(no row)		123	(no row)
+lin	D2	VSUP = 7.6V...18V; tBit = 50µs	max	(no row)	0.581	123	(no row)
+lin	D2	VSUP = 7.6V...18V; tBit = 50µs	page	(no row)	123	123	(no row)
+lin	D2	VSUP = 7.6V...18V; tBit = 50µs	where	(no row)	Table 6.8	123	(no row)
+lin	D3	VSUP = 7.0V...18V; tBit = 96µs	min	(no row)	0.417	123	(no row)
+lin	D3	VSUP = 7.0V...18V; tBit = 96µs	typ	(no row)		123	(no row)
+lin	D3	VSUP = 7.0V...18V; tBit = 96µs	max	(no row)		123	(no row)
+lin	D3	VSUP = 7.0V...18V; tBit = 96µs	page	(no row)	123	123	(no row)
+lin	D3	VSUP = 7.0V...18V; tBit = 96µs	where	(no row)	Table 6.9	123	(no row)
+lin	D4	VSUP = 7.6V...18V; tBit = 96µs	min	(no row)		123	(no row)
+lin	D4	VSUP = 7.6V...18V; tBit = 96µs	typ	(no row)		123	(no row)
+lin	D4	VSUP = 7.6V...18V; tBit = 96µs	max	(no row)	0.590	123	(no row)
+lin	D4	VSUP = 7.6V...18V; tBit = 96µs	page	(no row)	123	123	(no row)
+lin	D4	VSUP = 7.6V...18V; tBit = 96µs	where	(no row)	Table 6.9	123	(no row)
+dmx512	document		revision	1380777110	oldid=1380777110	1	1380777110
+dmx512	Break	Transmitted	where	table	unlabeled table	1	table
+dmx512	Break	Receiver recognized	where	table	unlabeled table	1	table
+dmx512	MAB	Transmitted	where	table	unlabeled table	1	table
+dmx512	MAB	Receiver recognized	where	table	unlabeled table	1	table
+dmx512	MAB	original 1986 standard	min		4	1	(no row)
+dmx512	MAB	original 1986 standard	typ	4		1	(no row)
+dmx512	MAB	original 1986 standard	max		4	1	(no row)
+dali	UP		where	Common control gear commands	text	1	Common control gear commands
+dali	DOWN		where	Common control gear commands	text	1	Common control gear commands
+ir_nec	document		date	17 July 2025	Last updated: 17 July 2025	1	17 July 2025
+wiegand	document		revision	1374164469	oldid=1374164469	1	1374164469
+spdif	document		revision	1378032122	oldid=1378032122	1	1378032122
+spdif	Clock accuracy	102	typ	50		1	
+spdif	Clock accuracy	102	max		50	1	50
+spdif	Clock accuracy	002	typ	1100		1	
+spdif	Clock accuracy	002	max		1100	1	1100
+spdif	Bit 2 alternation rate		where	text	S/PDIF control word components	1	S/PDIF control word components
+usb_power_delivery	Holdup time		page	61	174	61/174	61
+usb_power_delivery	Holdup time		where	text	Table 6.50	61/174	text
+usb_power_delivery	Holdup time	preferred	min	10	10	61	10
+usb_power_delivery	pBitRate		min		(no row)	110	
+usb_power_delivery	pBitRate		typ		(no row)	110	
+usb_power_delivery	pBitRate		max	0.25	(no row)	110	0.25
+usb_power_delivery	pBitRate		page	110	(no row)	110	110
+usb_power_delivery	pBitRate		where	Table 5.10	(no row)	110	Table 5.10
+usb_power_delivery	Load step test frequency		min	(no row)	1	61	(no row)
+usb_power_delivery	Load step test frequency		typ	(no row)		61	(no row)
+usb_power_delivery	Load step test frequency		max	(no row)	5000	61	(no row)
+usb_power_delivery	Load step test frequency		page	(no row)	61	61	(no row)
+usb_power_delivery	Load step test frequency		where	(no row)	text	61	(no row)
+usb_power_delivery	Holdup time	recommended	min	(no row)	3	61	3
+usb_power_delivery	Holdup time	recommended	typ	(no row)		61	
+usb_power_delivery	Holdup time	recommended	max	(no row)		61	
+usb_power_delivery	Holdup time	recommended	page	(no row)	61	61	61
+usb_power_delivery	Holdup time	recommended	where	(no row)	text	61	text
+usb_power_delivery	tCableDelay_CC		min	(no row)		105	(no row)
+usb_power_delivery	tCableDelay_CC		typ	(no row)		105	(no row)
+usb_power_delivery	tCableDelay_CC		max	(no row)	20	105	(no row)
+usb_power_delivery	tCableDelay_CC		page	(no row)	105	105	(no row)
+usb_power_delivery	tCableDelay_CC		where	(no row)	text	105	(no row)

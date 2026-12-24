@@ -1,0 +1,332 @@
+# The limits settled from each spec, which the firmware was written against. page and where
+# point into the pinned spec. Wiegand's gives none.
+# protocol	symbol	parameter	condition	min	typ	max	unit	page	where
+microwire	SK Clock Range	SK clock frequency	DS8908	0		625	kHz	5	Table I
+microwire	SK Clock Range	SK clock frequency	MM545X	0		500	kHz	5	Table I
+microwire	SK Clock Range	SK clock frequency	COP472-3	4		250	kHz	5	Table I
+microwire	SK Clock Range	SK clock frequency	COP430 (ADC83X)	10		200	kHz	5	Table I
+microwire	SK Clock Range	SK clock frequency	NM93C06A	0		250	kHz	5	Table I
+microwire	Write Data DI Setup	Write Data DI Setup Min	DS8908	0.3			µs	5	Table I
+microwire	Write Data DI Setup	Write Data DI Setup Min	MM545X	0.3			µs	5	Table I
+microwire	Write Data DI Setup	Write Data DI Setup Min	COP472-3	1			µs	5	Table I
+microwire	Write Data DI Setup	Write Data DI Setup Min	COP430 (ADC83X)	0.2			µs	5	Table I
+microwire	Write Data DI Setup	Write Data DI Setup Min	NM93C06A	0.4			µs	5	Table I
+microwire	Write Data DI Hold	Write Data DI Hold Min	DS8908	0.8			µs	5	Table I
+microwire	Write Data DI Hold	Write Data DI Hold Min	COP472-3	100			ns	5	Table I
+microwire	Write Data DI Hold	Write Data DI Hold Min	COP430 (ADC83X)	0.2			µs	5	Table I
+microwire	Write Data DI Hold	Write Data DI Hold Min	NM93C06A	0.4			µs	5	Table I
+microwire	Chip Enable Setup	Chip Enable Setup	DS8908	0.3			µs	5	Table I
+microwire	Chip Enable Setup	Chip Enable Setup	MM545X	0.4			µs	5	Table I
+microwire	Chip Enable Setup	Chip Enable Setup (Note 1)	COP472-3	1			µs	5	Table I
+microwire	Chip Enable Setup	Chip Enable Setup	COP430 (ADC83X)	0.2			µs	5	Table I
+microwire	Chip Enable Setup	Chip Enable Setup	NM93C06A	0.2			µs	5	Table I
+microwire	Chip Enable HOLD	Chip Enable HOLD	DS8908	0.8			µs	5	Table I
+microwire	Chip Enable HOLD	Chip Enable HOLD (Note 2)	COP472-3	1			µs	5	Table I
+microwire	Chip Enable HOLD	Chip Enable HOLD	COP430 (ADC83X)	0.2			µs	5	Table I
+microwire	Chip Enable HOLD	Chip Enable HOLD	NM93C06A	0				5	Table I
+microwire	SK clock frequency	SK clock frequency	NM93C06A	0		250	kHz	6	text
+microwire	SK clock high time	SK clock high time		1			µs	6	Figure 9
+microwire	TWE	VPP width	@ 4Us/INST	20			MS	10	text
+microwire	Max Frequency Range AM	Max Frequency Range	AM, DS8908 | DS8908			8	MHz	5	Table I
+microwire	Max Frequency Range FM	Max Frequency Range	FM, DS8908 | DS8908			120	MHz	5	Table I
+microwire	instruction cycle time	COP420 instruction cycle time (SK period)	COP420 | NM93C06A COP420 Interface	4		10	µs	6	text
+microwire	CS low period	CS low period following an E/W instruction	 | NM93C06A	10	10	30	ms	6	text
+xy2_100		word rate			100		kwords/s	1	text
+xy2_100	tDS	data-in setup time	 | Clock to data timing	50			ns	2	Timing specifications table
+xy2_100	tDH	data-in hold time	 | Clock to data timing	100			ns	2	Timing specifications table
+xy2_100	SENDCK frequency	clock signal frequency			2		MHz	2	text
+xy2_100	bit rate	serial interface speed			2		Mbit/s	1	text
+xy2_100	word period	time span marked in the signal diagram (20 clocks)			10		µs	2	figure
+caliper	data period	Scale data output period	regular reading mode		300		ms	1	text
+caliper	pause before first word	Clock pause before the first falling edge			55		usec	1	text
+caliper	pause between words	Clock pause between the two 24-bit words			110		usec	1	text
+caliper	update period	Scale update period	fast reading mode		20		ms	1	text
+caliper	update rate	Scale update rate	fast reading mode		50		Hz	1	text
+caliper	update period	Scale update period	regular reading mode		300		ms	1	text
+caliper	update rate	Scale update rate	regular reading mode		3		Hz	1	text
+caliper	pause after last word	Final clock pause after the second word			55		usec	1	text
+caliper	clock frequency	Serial clock frequency	nominal		90		kHz	1	text
+lfast	data rate	Normal communication mode of the Zipwire			320		Mb/s	2	text
+lfast	reference clock frequency	Reference clock frequency	10 MHz		10		MHz	12	Table 8
+lfast	reference clock frequency	Reference clock frequency	20 MHz		20		MHz	12	Table 8
+lfast	data rate	Zipwire serial interface speed	high speed (320 Mb/s) | SCR[TDR] = 0b1		320		Mb/s	1	text
+lfast	data rate	Rate for information exchange between processors, SIPI and LFAST	rates up to 320 Mb/s | 			320	Mb/s	3	text
+lfast	low speed operating frequency	Low speed operating frequency	10 MHz | Reference clock frequency 10 MHz		5		MHz	12	Table 8
+lfast	low speed operating frequency	Low speed operating frequency	20 MHz | Reference clock frequency 20 MHz		5		MHz	12	Table 8
+lfast	high speed operating frequency	High speed operating frequency	10 MHz | Reference clock frequency 10 MHz		320		MHz	12	Table 8
+lfast	high speed operating frequency	High speed operating frequency	20 MHz | Reference clock frequency 20 MHz		320		MHz	12	Table 8
+lfast	reference clock frequency	Single-ended reference clock used to generate high speed operation	10 to 264 MHz | 	10		264	MHz	25	text
+lfast	high speed operating frequency	Zipwire high speed operation	approximately 320 MHz | 		320		MHz	25	text
+lfast	reference clock frequency	Reference clock	most commonly used frequency | Reference clock frequency 20 MHz		20		MHz	25	text
+lfast	reference clock frequency	Reference clock	can also be used | Reference clock frequency 10 MHz		10		MHz	25	text
+lfast	reference clock frequency	Reference clock	not recommended | 		26		MHz	25	text
+lfast	clock frequency	Clock frequency used by the Zipwire interface	typically 20 MHz | 		20		MHz	12	text
+lfast	Tx/Rx data rate	High speed Transmit Data Rate (TDR) set by SCR[TDR] = 1	Master, Table 12 step 31 | SCR[RDR] = 0b1		320		Mb/s	19	Table 12
+lfast	Output Edge Rate	LFAST_REFCLK (Slave) output edge rate, Strong Drive (50 ohm/5 ns)	OERC = 0b010		5		ns	14	Table 11
+lfast	Tx/Rx data rate	Transmit Data Rate (TDR) = 0b1, data rate of Tx block	Slave, Table 13 step 15		312/320		Mb/s	24	Table 13
+lfast	Tx/Rx data rate	Receiver Data Rate = 0b1, data rate of Rx block	Slave, Table 13 step 16		312/320		Mb/s	24	Table 13
+lfast	LFAST PLL multiplier	LFAST PLL multiplier	Reference clock frequency 10 MHz		32			12	Table 8
+lfast	LFAST PLL multiplier	LFAST PLL multiplier	Reference clock frequency 20 MHz		16			12	Table 8
+ir_rc6	fcarrier	Carrier frequency			36		kHz	1	text
+ir_rc6	Leader mark	Leader pulse mark time	6t		2.666		ms	1	text
+ir_rc6	Leader space	Leader pulse space time	2t		0.889		ms	1	text
+ir_rc6	Normal bit mark	Normal bit mark time	1t		0.444		ms	1	text
+ir_rc6	Normal bit space	Normal bit space time	1t		0.444		ms	1	text
+ir_rc6	Trailer bit mark	Trailer bit mark time	2t		0.889		ms	1	text
+ir_rc6	Trailer bit space	Trailer bit space time	2t		0.889		ms	1	text
+ir_rc6	Signal free time	Signal free time	6t		2.666		ms	1	text
+ir_rc6	1t	Main timing unit (16 carrier periods)			444		µs	1	text
+tdm_audio	SCLK	Serial clock frequency	8-channel frame, 32-bit channel blocks, 48 kHz (one reader, typical only)		12.288		MHz	2	text
+swd_blind	Trn	Turnaround tristate period (DLCR.TURNROUND)		1		4	data periods	52	Table 2-10
+swd_blind	Trn	Turnaround period, default setting		1		4	clock cycle	52	Table 2-10
+swd_blind	line reset	Line reset, data signal held HIGH		50			clock cycles	104	text
+swd_blind	idle cycles	Idle cycles following line reset		2			idle cycles	104	text
+swd_blind	TARGETSEL ACK	Target response phase of TARGETSEL write, line not driven	(one reader, typical only)		5		cycles	105	Figure 4-9
+swd_blind	JTAG-to-SWD	SWDIOTMS HIGH before JTAG-to-SWD select sequence		50			SWCLKTCK cycles	111	text
+swd_blind	JTAG-to-DS	SWDIOTMS HIGH before JTAG-to-DS select sequence		5			SWCLKTCK cycles	115	text
+swd_blind	SWD-to-DS	SWDIOTMS HIGH before SWD-to-DS select sequence		50			SWCLKTCK cycles	116	text
+swd_blind	DS-to-SWD	SWDIOTMS HIGH after SWD activation code		50			SWCLKTCK cycles	117	text
+lin	break field	break field dominant length		13			nominal bit times	30	text
+lin	break delimiter	break delimiter length		1			nominal bit time	30	text
+lin	break detection threshold	slave break detection threshold			11		dominant local slave bit times	30	text
+lin	break detection threshold	slave break detection threshold	bit rate tolerance better than FTOL_RES_SLAVE		9.5		dominant nominal bit times	30	text
+lin	bus inactive	bus inactivity before bus sleep mode		4		10	s	45	Figure 2.15
+lin	slave ready time	slave ready to listen to bus commands after wake up				100	ms	46	text
+lin	wait after three wake up signals	wait before fourth wake up signal		1.5			seconds	47	text
+lin	bus inactivity receive/transmit	slave must receive/transmit frames during bus inactivity		4			s	48	text
+lin	bus sleep entry	slave automatic bus sleep entry after bus inactivity		4		10	s	48	text
+lin	Break detect threshold	Break detect threshold		11		11	Tbit	52	Table 2.3
+lin	Wake up signal duration	Wake up signal duration		0.25		5	ms	52	Table 2.3
+lin	Slave initialize time	Slave initialize time				100	ms	52	Table 2.3
+lin	Silence period between wake up signals	Silence period between wake up signals		150		250	ms	52	Table 2.3
+lin	Silence period after three wake up signals	Silence period after three wake up signals		1.5			s	52	Table 2.3
+lin	tBFS	accuracy of the byte field detection			1/16	2/16	TBIT	115	Table 6.4
+lin	tEBS	Earliest bit sample time		7/16			TBIT	115	Table 6.4
+lin	τ	time constant of overall system		1		5	µs	125	Table 6.11
+lin	LIN_speed	nominal bit rate for the cluster (LDF)		1		20	kbit/second	177	text
+lin	silence between wake up signals	time between wake up signals	 | Figure 2.17	150		250	ms	47	Figure 2.17
+lin	wait after three wake up signals	time between wake up signal blocks	 | Figure 2.18	1.5			s	47	Figure 2.18
+lin	N_As	Time for transmission of the LIN frame (MRF or SRF) on the transmitter side	Timeout | Timeout (ms)			1000	ms	64	Table 3.2
+lin	N_Cr	Time until reception of the next Consecutive Frame (CF)	Timeout | Timeout (ms)			1000	ms	64	Table 3.2
+lin	P2	Time between reception of the last frame of a diagnostic request and the slave node being able to provide data for a response	 | master node	50		500	ms	107	Table 5.3
+lin	STmin	minimum time the slave node needs to prepare the reception/transmission of the next frame	 | master node	0			ms	107	Table 5.3
+lin	P2*	Time between sending a NRC 0x78 and the LIN-slave being able to provide data for a response	 | master node			2000	ms	107	Table 5.3
+lin	trx_pd	propagation delay of receiver	 | RXD load condition (CRXD): 20pF			6	µs	124	Table 6.10
+lin	trx_sym	symmetry of receiver propagation delay rising edge w.r.t. falling edge	 | RXD load condition (CRXD): 20pF	-2		2	µs	124	Table 6.10
+lin	P2_min	default P2_min (NCF)	 | default		50		ms	169	text
+lin	ST_min	default ST_min (NCF)	 | default		0		ms	169	text
+lin	N_As_timeout	default N_As_timeout (NCF)	 | default		1000		ms	169	text
+lin	N_Cr_timeout	default N_Cr_timeout (NCF)	 | default		1000		ms	169	text
+lin	Init process	slave node initialization time				100	ms	45	Figure 2.15
+lin	wake up detection	slave wake up dominant pulse detection	 | Slave node	150			µs	46	text
+lin	wake up detection	master wake up dominant pulse detection	Master node	150			µs	46	text
+lin	wake up retry time	time before new wake up signal		150		250	ms	46	text
+lin	Break field length (dominant + delimiter)	Break field length (dominant + delimiter)		14			Tbit	52	Table 2.3
+lin	bit rate	bit rates on the LIN bus		1		20	kbit/s	112	text
+lin	Tbase	time base	(one reader, typical only)		5		ms	39	text
+lin	Tbase	time base	(one reader, typical only)		10		ms	39	text
+lin	nominal break field	nominal break field length (break + break delimiter)	(one reader, typical only)		14		nominal bits	32	text
+lin	break	nominal break length	(one reader, typical only)		13		nominal bits	32	text
+lin	break delimiter	nominal break delimiter length		1			nominal bit	30	text
+lin	THeader_Nominal	nominal header time	(one reader, typical only)		34		TBit	32	text
+lin	THeader_Maximum	maximum header time				1.4	* THeader_Nominal	33	text
+lin	TResponse_Maximum	maximum response time				1.4	* TResponse_Nominal	33	text
+lin	tBit	bit time	D1 (Duty Cycle 1) (one reader, typical only)		50		µs	123	Table 6.8
+lin	tBit	bit time	D2 (Duty Cycle 2) (one reader, typical only)		50		µs	123	Table 6.8
+lin	tBit	bit time	D3 (Duty Cycle 3) (one reader, typical only)		96		µs	123	Table 6.9
+lin	tBit	bit time	D4 (Duty Cycle 4) (one reader, typical only)		96		µs	123	Table 6.9
+lin	FTOL_RES_MASTER	Master node (deviation from nominal bit rate)	F / FNom.			0.5	%	113	Table 6.1
+lin	FTOL_RES_SLAVE	Slave node without making use of synchronization (deviation from nominal bit rate)	F / FNom.			1.5	%	113	Table 6.1
+lin	FTOL_UNSYNC	Deviation of slave node bit rate from the nominal bit rate before synchronization	F / FNom.			14	%	113	Table 6.1
+lin	FTOL_SYNC	Deviation of slave node bit rate relative to the master node bit rate after synchronization	F / FMaster			2	%	113	Table 6.2
+lin	FTOL_SL_to_SL	bit rate difference for communication between any two nodes	F / FMaster			2	%	113	Table 6.3
+dmx512	Bitrate	asynchronous serial data rate			250		kbit/s	1	text
+dmx512	Break	Min Break	Transmitted	92			μs	1	table
+dmx512	Break	Min Break	Receiver recognized	88			μs	1	table
+dmx512	MAB	Min MAB	Transmitted	12			μs	1	table
+dmx512	MAB	Min MAB	Receiver recognized	8			μs	1	table
+dmx512	MAB	Mark After Break	1990	8			μs	1	text
+dmx512	break-to-break	time between leading edges of two sequential BREAKs	transmitted	1204			μs	1	text
+dmx512	break-to-break	break-to-break time receivers must handle	receivers	1196			μs	1	text
+dmx512	refresh rate	maximum refresh rate	512 channels | 			44	Hz	1	text
+dmx512	packet time	time to send a maximum-sized packet	512 channels | 		23		ms	1	text
+dali	Bitrate	data transfer rate			1200		bit/s	1	text
+dali	packet time	time per packet			25		ms	1	text
+dali	level change time	time to change level of all addresses	64 addresses		1.5		seconds	1	text
+dali	command rate	commands per second				40	commands per second	1	text
+dali	idle	idle time following a frame		2.45			ms	1	text
+dali	UP	fade up duration			200		ms	1	Common control gear commands
+dali	DOWN	fade down duration			200		ms	1	Common control gear commands
+ir_nec	Carrier frequency	Carrier frequency			38		kHz	1	text
+ir_nec	Bit time	Bit time	"logical ""0"""		1.125		ms	1	text
+ir_nec	Bit time	Bit time	"logical ""1"""		2.25		ms	1	text
+ir_nec	Pulse	Carrier burst length			560		µs	1	text
+ir_nec	AGC burst	AGC burst	message start | 		9		ms	1	text
+ir_nec	Space	Space after AGC burst	message start | 		4.5		ms	1	text
+ir_nec	Repeat code period	Repeat code interval	key remains down | 		110		ms	1	text
+ir_nec	Final burst	Extra burst at end of message			560		µs	1	text
+ir_nec	AGC pulse	AGC pulse	repeat code | 		9		ms	1	text
+ir_nec	Space	Space after AGC pulse	repeat code (one reader, typical only)		2.25		ms	1	text
+ir_nec	Burst	Burst	repeat code (one reader, typical only)		560		µs	1	text
+ir_nec	Repeat space	Repeat code space	(one reader, typical only)		2.25		ms	1	text
+ir_nec	Repeat burst	Repeat code burst	(one reader, typical only)		560		µs	1	text
+spdif	Sampling frequency	Sampling frequency	00002		44.1		kHz	1	S/PDIF control word components
+spdif	Sampling frequency	Sampling frequency	01002		48		kHz	1	S/PDIF control word components
+spdif	Sampling frequency	Sampling frequency	11002		32		kHz	1	S/PDIF control word components
+spdif	Clock accuracy	Clock accuracy	102			50	ppm	1	S/PDIF control word components
+spdif	Clock accuracy	Clock accuracy	002			1100	ppm	1	S/PDIF control word components
+spdif	Sampling frequency	Sampling frequency (Mode 0 channel status, consumer interface)				192	kHz	1	text
+spdif	Bit 2 alternation rate	Copy-prevention alternation of control bit 2 (plain CD-DA)		4		10	Hz	1	S/PDIF control word components
+usb_power_delivery	tAvsTransient	Maximum time for the AVS to be between vAvsNew and vAvsValid in response to a load transient				5	ms	79	Table 4.6
+usb_power_delivery	tAvsSrcTransLarge	AVS set-point transition time for steps larger than vAvsSmallStep		0		700	ms	79	Table 4.6
+usb_power_delivery	tAvsSrcTransSmall	AVS set-point transition time for steps smaller than vAvsSmallStep		0		50	ms	79	Table 4.6
+usb_power_delivery	tNewSnk	Time allowed for an Initial Source in Swap Standby to transition to New Sink operation				15	ms	79	Table 4.6
+usb_power_delivery	tPpsCLCVTransient	CL to CV transient voltage settling time				275	ms	79	Table 4.6
+usb_power_delivery	tPpsCLProgramSettle	PPS Current Limit programming settling time				250	ms	79	Table 4.6
+usb_power_delivery	tPpsCLSettle	CL load transient current settling time				250	ms	80	Table 4.6
+usb_power_delivery	tPpsCVCLTransient	CV to CL transient settling time				250	ms	80	Table 4.6
+usb_power_delivery	tPpsSrcTransLarge	PPS set-point transition time for steps larger than vPpsSmallStep		0		275	ms	80	Table 4.6
+usb_power_delivery	tPpsSrcTransSmall	PPS set-point transition time for steps less than or equal to vPpsSmallStep		0		25	ms	80	Table 4.6
+usb_power_delivery	tPpsTransient	Maximum time for the PPS to be between vPpsNew and vPpsValid after a load transient	Target load ≥ 60mA			5	ms	80	Table 4.6
+usb_power_delivery	tPpsTransient	Maximum time for the PPS to be between vPpsNew and vPpsValid after a load transient	Target load < 60mA			150	ms	80	Table 4.6
+usb_power_delivery	tSrcReady	Time from transition start (t0) to Source ready to provide the newly Negotiated power level	SPR Mode			285	ms	80	Table 4.6
+usb_power_delivery	tSrcReady	Time from transition start (t0) to Source ready to provide the newly Negotiated power level	EPR Mode			720	ms	80	Table 4.6
+usb_power_delivery	tSrcRecover	Time allotted for the Source to recover	SPR Mode	0.66		1.0	s	80	Table 4.6
+usb_power_delivery	tSrcRecover	Time allotted for the Source to recover	EPR Mode	1.085		1.425	s	80	Table 4.6
+usb_power_delivery	tSrcSettle	Time from transition start (t0) to transitioning voltage within range	SPR Mode			275	ms	80	Table 4.6
+usb_power_delivery	tSrcSettle	Time from transition start (t0) to transitioning voltage within range	EPR Mode			700	ms	80	Table 4.6
+usb_power_delivery	tSrcSwapStdby	Maximum time for the Source to transition to Swap Standby				650	ms	80	Table 4.6
+usb_power_delivery	tSrcTransition	Time the Source Shall wait before transitioning the power supply		25		35	ms	81	Table 4.6
+usb_power_delivery	tSrcTransOff	GoodCRC of Accept to PR_Swap until PS_RDY must be started				690	ms	81	Table 4.6
+usb_power_delivery	tSrcTransOn	GoodCRC of New Source PS_RDY until PS_RDY must be started				280	ms	81	Table 4.6
+usb_power_delivery	tSrcTransReq	GoodCRC of Accept to Request until PS_RDY must be started	SPR Mode			325	ms	81	Table 4.6
+usb_power_delivery	tSrcTransReq	GoodCRC of Accept to Request until PS_RDY must be started	EPR Mode			760	ms	81	Table 4.6
+usb_power_delivery	tSrcTurnOn	Transition time from vSafe0V to vSafe5V				275	ms	81	Table 4.6
+usb_power_delivery	tReducePowerAlert	Time between an alert and the New Source Capabilities when reducing Port Present PDP		2000		2400	ms	81	Table 4.6
+usb_power_delivery	tDpsColdStart	Time for a DPS Source to maintain Port Present PDP = Port Maximum PDP after a cold start		15			minute	81	Table 4.6
+usb_power_delivery	tDpsRegular	Time between New Source Capabilities for a DPS Source due to thermal limiting		1			minute	81	Table 4.6
+usb_power_delivery	tNewSrc	Maximum time for an Initial Sink in Swap Standby to transition to New Source operation				275	ms	83	Table 4.7
+usb_power_delivery	tSnkHardResetPrepare	Time allotted for the Sink power electronics to prepare for a Hard Reset				15	ms	84	Table 4.7
+usb_power_delivery	tSnkNewPower	Maximum transition time between power levels				15	ms	84	Table 4.7
+usb_power_delivery	tSnkRecover	Time for the Sink to resume USB Default Operation				150	ms	84	Table 4.7
+usb_power_delivery	tSnkStdby	Time to transition to Sink Standby from Sink				15	ms	84	Table 4.7
+usb_power_delivery	tSnkSwapStdby	Maximum time for the Sink to transition to Swap Standby				15	ms	84	Table 4.7
+usb_power_delivery	tSafe0V	Time to reach vSafe0V				650	ms	84	Table 4.8
+usb_power_delivery	tSafe5V	Time to reach vSafe5V				275	ms	84	Table 4.8
+usb_power_delivery	tVCONNReapplied	Time until VCONN is within vVCONNValid (UFP) / from VCONN below vRaReconnect (DFP)		10		20	ms	84	Table 4.8
+usb_power_delivery	tVCONNValid	Time from tVCONNReapplied until VCONN is within vVCONNValid		0		5	ms	84	Table 4.8
+usb_power_delivery	tVCONNZero	Time from GoodCRC of Accept to Data_Reset until VCONN below vRaReconnect				125	ms	84	Table 4.8
+usb_power_delivery	fBitRate	Bit Rate		270	300	330	Kbps	110	Table 5.9
+usb_power_delivery	tUnitInterval	Unit Interval		3.03		3.70	µs	110	Table 5.9
+usb_power_delivery	tEndDriveBMC	Time to cease driving the line after the end of the last bit of the Frame				23	µs	110	Table 5.10
+usb_power_delivery	tFall	Fall Time		300			ns	110	Table 5.10
+usb_power_delivery	tHoldLowBMC	Time to cease driving the line after the final high-to-low transition		1			µs	110	Table 5.10
+usb_power_delivery	tInterFrameGap	Time from end of last bit of a Frame until start of first bit of next Preamble		25			µs	110	Table 5.10
+usb_power_delivery	tRise	Rise time		300			ns	110	Table 5.10
+usb_power_delivery	tStartDrive	Time before the start of the first bit of the Preamble when the transmitter Shall start driving the line		-1		1	µs	110	Table 5.10
+usb_power_delivery	tRxFilter	Rx bandwidth limiting filter time constant		100			ns	111	Table 5.11
+usb_power_delivery	tTransitionWindow	Time window for detecting non-Idle		12		20	µs	111	Table 5.11
+usb_power_delivery	Holdup time	Source holdup time (recommended)		3			ms	61	text
+usb_power_delivery	Holdup time	Source holdup time (preferred)	preferred	10			ms	61	text
+usb_power_delivery	tACTempUpdate	tACTempUpdate				500	ms	236	Table 7.9
+usb_power_delivery	tBISTContMode	tBISTContMode		30	45	60	ms	236	Table 7.9
+usb_power_delivery	tBISTCarrierMode	tBISTCarrierMode				300	ms	236	Table 7.9
+usb_power_delivery	tBISTSharedTestMode	tBISTSharedTestMode				1	s	236	Table 7.9
+usb_power_delivery	tCableMessage	tCableMessage		750			µs	236	Table 7.9
+usb_power_delivery	tCapabilitiesMismatchResponse	tCapabilitiesMismatchResponse				2	s	236	Table 7.9
+usb_power_delivery	tChunkingNotSupported	tChunkingNotSupported		40	45	50	ms	236	Table 7.9
+usb_power_delivery	tChunkReceiverRequest	tChunkReceiverRequest				15	ms	236	Table 7.9
+usb_power_delivery	tChunkReceiverResponse	tChunkReceiverResponse				15	ms	236	Table 7.9
+usb_power_delivery	tChunkSenderRequest	tChunkSenderRequest		24	27	30	ms	236	Table 7.9
+usb_power_delivery	tChunkSenderResponse	tChunkSenderResponse		24	27	30	ms	236	Table 7.9
+usb_power_delivery	tDataReset	tDataReset		200	225	250	ms	236	Table 7.9
+usb_power_delivery	tDataResetFail	tDataResetFail		300		400	ms	236	Table 7.9
+usb_power_delivery	tDataResetFailUFP	tDataResetFailUFP		450		550	ms	236	Table 7.9
+usb_power_delivery	tDiscoverIdentity	tDiscoverIdentity		40		50	ms	236	Table 7.9
+usb_power_delivery	tDRSwapHardReset	tDRSwapHardReset				15	ms	236	Table 7.9
+usb_power_delivery	tDRSwapWait	tDRSwapWait		100			ms	236	Table 7.9
+usb_power_delivery	tEnterUSB	tEnterUSB				500	ms	236	Table 7.9
+usb_power_delivery	tEnterUSBWait	tEnterUSBWait		100			ms	236	Table 7.9
+usb_power_delivery	tEnterEPR	tEnterEPR		450	500	550	ms	237	Table 7.9
+usb_power_delivery	tEPRSourceCableDiscovery	tEPRSourceCableDiscovery				2	s	237	Table 7.9
+usb_power_delivery	tFirstSourceCap	tFirstSourceCap				250	ms	237	Table 7.9
+usb_power_delivery	tHardReset	tHardReset				5	ms	237	Table 7.9
+usb_power_delivery	tHardResetComplete	tHardResetComplete		4000	4500	5000	µs	237	Table 7.9
+usb_power_delivery	tSourceEPRKeepAlive	tSourceEPRKeepAlive		750	875	1000	ms	237	Table 7.9
+usb_power_delivery	tSinkEPRKeepAlive	tSinkEPRKeepAlive		250	375	500	ms	237	Table 7.9
+usb_power_delivery	tNoResponse	tNoResponse		4.5	5.0	5.5	s	237	Table 7.9
+usb_power_delivery	tPPSRequest	tPPSRequest				10	s	237	Table 7.9
+usb_power_delivery	tPPSTimeout	tPPSTimeout		12.0	13.5	15.0	s	237	Table 7.9
+usb_power_delivery	tProtErrHardReset	tProtErrHardReset				15	ms	237	Table 7.9
+usb_power_delivery	tSendHardReset	tSendHardReset				15	ms	237	Table 7.9
+usb_power_delivery	tProtErrSoftReset	tProtErrSoftReset				15	ms	237	Table 7.9
+usb_power_delivery	tPRSwapWait	tPRSwapWait		100			ms	237	Table 7.9
+usb_power_delivery	tPSHardReset	tPSHardReset		25	30	35	ms	237	Table 7.9
+usb_power_delivery	tInitiateErrorRecovery	tInitiateErrorRecovery				15	ms	237	Table 7.9
+usb_power_delivery	tPSSourceOff	tPSSourceOff	SPR Mode	750	835	920	ms	237	Table 7.9
+usb_power_delivery	tPSSourceOff	tPSSourceOff	EPR Mode	1120	1260	1400	ms	237	Table 7.9
+usb_power_delivery	tPSSourceOn	tPSSourceOn	SPR Mode	390	435	480	ms	237	Table 7.9
+usb_power_delivery	tPSTransition	tPSTransition	SPR Mode	450	500	550	ms	237	Table 7.9
+usb_power_delivery	tPSTransition	tPSTransition	EPR Mode	830	925	1020	ms	237	Table 7.9
+usb_power_delivery	tReceive	tReceive		900	1000	1100	µs	237	Table 7.9
+usb_power_delivery	tReceiverResponse	tReceiverResponse				15	ms	237	Table 7.9
+usb_power_delivery	tRetry	tRetry				195	µs	237	Table 7.9
+usb_power_delivery	tSenderResponse	tSenderResponse		27		50	ms	237	Table 7.9
+usb_power_delivery	tSinkRequest	tSinkRequest		100			ms	237	Table 7.9
+usb_power_delivery	tSinkTx	tSinkTx		16	18	20	ms	237	Table 7.9
+usb_power_delivery	tSoftReset	tSoftReset				15	ms	237	Table 7.9
+usb_power_delivery	tSinkDelay	tSinkDelay				5	ms	237	Table 7.9
+usb_power_delivery	tSrcHoldsBus	tSrcHoldsBus				50	ms	237	Table 7.9
+usb_power_delivery	tSwapSinkReady	tSwapSinkReady				15	ms	237	Table 7.9
+usb_power_delivery	tSwapSourceStart	tSwapSourceStart		20			ms	237	Table 7.9
+usb_power_delivery	tTransmit	tTransmit				195	µs	237	Table 7.9
+usb_power_delivery	tTypeCSendSourceCap	tTypeCSendSourceCap		100	150	200	ms	237	Table 7.9
+usb_power_delivery	tTypeCSinkWaitCap	tTypeCSinkWaitCap		310	465	620	ms	237	Table 7.9
+usb_power_delivery	tVconnSourceDischarge	tVconnSourceDischarge		160	200	240	ms	237	Table 7.9
+usb_power_delivery	tVconnSourceOff	tVconnSourceOff				25	ms	237	Table 7.9
+usb_power_delivery	tVconnSourceOn	tVconnSourceOn				50	ms	237	Table 7.9
+usb_power_delivery	tVconnSourceTimeout	tVconnSourceTimeout		100	150	200	ms	237	Table 7.9
+usb_power_delivery	tVconnSwapWait	tVconnSwapWait		100			ms	237	Table 7.9
+usb_power_delivery	tVconnSwapDelayDFP	tVconnSwapDelayDFP		100			ms	237	Table 7.9
+usb_power_delivery	tVconnSwapDelayUFP	tVconnSwapDelayUFP		500			ms	237	Table 7.9
+usb_power_delivery	tVDMBusy	tVDMBusy		50			ms	237	Table 7.9
+usb_power_delivery	tVDMEnterMode	tVDMEnterMode				25	ms	237	Table 7.9
+usb_power_delivery	tVDMExitMode	tVDMExitMode				25	ms	237	Table 7.9
+usb_power_delivery	tVDMReceiverResponse	tVDMReceiverResponse				15	ms	238	Table 7.9
+usb_power_delivery	tVDMSenderResponse	tVDMSenderResponse		24		50	ms	238	Table 7.9
+usb_power_delivery	tVDMWaitModeEntry	tVDMWaitModeEntry		40	45	50	ms	238	Table 7.9
+usb_power_delivery	tVDMWaitModeExit	tVDMWaitModeExit		40	45	50	ms	238	Table 7.9
+usb_power_delivery	tFRSResponse	Interval for the Initial Source to receive an FR_Swap Message after sending an FRS Signal				50	ms	400	Table 10.2
+usb_power_delivery	tFRSwap5V	Interval for the New Sink to assert Rd and send a PS_RDY Message				15	ms	400	Table 10.2
+usb_power_delivery	tFRSwapComplete	Interval for the New Source to assert Rp and send a PS_RDY Message				15	ms	400	Table 10.2
+usb_power_delivery	tFRSwapInit	Interval for the Initial Sink to send an FR_Swap Message after detecting an FRS Signal				15	ms	400	Table 10.2
+usb_power_delivery	tFRSwapRx	FRS signal receive duration		30		50	µs	400	Table 10.2
+usb_power_delivery	tFRSwapTx	FRS signal transmit duration		60		120	µs	400	Table 10.2
+usb_power_delivery	tSnkFRSwap	Wait time during an FRS before the New Sink can draw up to iNewFrsSink				200	µs	401	Table 10.2
+usb_power_delivery	tSrcFRSwap	Interval for the New Source to be actively sourcing VBUS at vSafe5V and iNewFrsSink				150	µs	401	Table 10.2
+usb_power_delivery	tSrcTransient	Maximum time for Source output voltage to be between vSrcNew and vSrcValid after a load transient	target load is greater than or equal to 60mA | greater than or equal to 60mA			5	ms	81	Table 4.6
+usb_power_delivery	tSrcTransient	Maximum time for Source output voltage to be between vSrcNew and vSrcValid after a load transient	target load is less than 60mA | less than 60mA			150	ms	81	Table 4.6
+usb_power_delivery	X1Tx	Left Edge of Mask	(one reader, typical only)		0.015		UI	100	Table 5.6
+usb_power_delivery	X2Tx	BMC Tx mask X value	(one reader, typical only)		0.07		UI	100	Table 5.6
+usb_power_delivery	X3Tx	BMC Tx mask X value	(one reader, typical only)		0.15		UI	100	Table 5.6
+usb_power_delivery	X4Tx	BMC Tx mask X value	(one reader, typical only)		0.25		UI	100	Table 5.6
+usb_power_delivery	X5Tx	BMC Tx mask X value	(one reader, typical only)		0.35		UI	100	Table 5.6
+usb_power_delivery	X6Tx	BMC Tx mask X value	(one reader, typical only)		0.43		UI	100	Table 5.6
+usb_power_delivery	X7Tx	BMC Tx mask X value	(one reader, typical only)		0.485		UI	100	Table 5.6
+usb_power_delivery	X8Tx	BMC Tx mask X value	(one reader, typical only)		0.515		UI	100	Table 5.6
+usb_power_delivery	X9Tx	BMC Tx mask X value	(one reader, typical only)		0.57		UI	100	Table 5.6
+usb_power_delivery	X10Tx	BMC Tx mask X value	(one reader, typical only)		0.65		UI	100	Table 5.6
+usb_power_delivery	X11Tx	BMC Tx mask X value	(one reader, typical only)		0.75		UI	100	Table 5.6
+usb_power_delivery	X12Tx	BMC Tx mask X value	(one reader, typical only)		0.85		UI	100	Table 5.6
+usb_power_delivery	X13Tx	BMC Tx mask X value	(one reader, typical only)		0.93		UI	100	Table 5.6
+usb_power_delivery	X14Tx	Right Edge of Mask	(one reader, typical only)		0.985		UI	100	Table 5.6
+usb_power_delivery	X1Rx	Left Edge of Mask	(one reader, typical only)		0.07		UI	104	Table 5.8
+usb_power_delivery	X2Rx	Top Edge of Mask	(one reader, typical only)		0.15		UI	105	Table 5.8
+usb_power_delivery	X3Rx	BMC Rx mask X value	(one reader, typical only)		0.35		UI	105	Table 5.8
+usb_power_delivery	X4Rx	BMC Rx mask X value	(one reader, typical only)		0.43		UI	105	Table 5.8
+usb_power_delivery	X5Rx	BMC Rx mask X value	(one reader, typical only)		0.57		UI	105	Table 5.8
+usb_power_delivery	X6Rx	BMC Rx mask X value	(one reader, typical only)		0.65		UI	105	Table 5.8
+usb_power_delivery	X7Rx	BMC Rx mask X value	(one reader, typical only)		0.85		UI	105	Table 5.8
+usb_power_delivery	X8Rx	BMC Rx mask X value	(one reader, typical only)		0.93		UI	105	Table 5.8
+usb_power_delivery	pBitRate	Maximum difference between bit-rate after the Preamble and the reference bit-rate				0.25	%	110	Table 5.10
+usb_power_delivery	Holdup time	Holdup Time Field	recommended	3			ms	61	text
