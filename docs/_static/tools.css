@@ -174,15 +174,16 @@ html[data-theme="dark"] {
   .timeline { position: relative; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 0.25rem 0.25rem; padding: 8px 12px 10px; }
   .playhead { position: absolute; left: 11px; top: 8px; width: 2px; height: 92px; background: var(--link); pointer-events: none; will-change: transform; }
   .timeline canvas { width: 100%; height: 92px; display: block; cursor: ew-resize; touch-action: none; }
-  .panel { columns: 17rem; column-gap: 2rem; margin-top: 1rem; }
-  .panel > * { break-inside: avoid; margin: 0 0 1.2rem; }
+  .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0 2rem; margin-top: 1rem; }
+  .panel > div { min-width: 0; }
+  .panel > div > * { margin: 0 0 1.2rem; }
   h2 { font-size: 1rem; margin: 0 0 6px; }
   button, select { height: 32px; min-width: 32px; padding: 0 8px; }
   button svg { width: 16px; height: 16px; display: block; margin: auto; fill: currentColor; }
   .controls { gap: 6px; margin: 0.75rem 0 0; }
   .state { font: 0.8rem/1.6 var(--mono); display: grid; grid-template-columns: 56px minmax(0, 1fr); margin: 0; }
   .state dt { color: var(--muted); font-weight: 400; }
-  .state dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state dd { margin: 0; min-height: 1.6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .program { font: 0.8rem/1.5 var(--mono); list-style: none; margin: 0; padding: 0; }
   .program li { display: grid; grid-template-columns: 28px 1fr; padding: 0 4px; margin: 0; border-radius: 3px; }
   .program li span { color: var(--muted); }

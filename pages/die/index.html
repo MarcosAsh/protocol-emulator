@@ -44,50 +44,54 @@
   </div>
 
   <aside class="panel">
-    <p>The final layout sending “Jane St!” over UART. Each light is a wire that switched, in its block's colour. Drag or scroll to look around. Clicking a cell shows the source line it came from.</p>
+    <div>
+      <p>The final layout sending “Jane St!” over UART. Each light is a wire that switched, in its block's colour. Drag or scroll to look around. Clicking a cell shows the source line it came from.</p>
 
-    <section>
-      <h2>State</h2>
-      <dl class="state">
-        <dt>cycle</dt><dd id="s-cycle"></dd>
-        <dt>time</dt><dd id="s-time"></dd>
-        <dt>host</dt><dd id="s-host"></dd>
-        <dt>pc</dt><dd id="s-pc"></dd>
-        <dt>OUT0</dt><dd id="s-out0"></dd>
-        <dt>uart</dt><dd id="s-uart"></dd>
-        <dt>nets</dt><dd id="s-nets"></dd>
-      </dl>
-    </section>
+      <section>
+        <h2>State</h2>
+        <dl class="state">
+          <dt>cycle</dt><dd id="s-cycle"></dd>
+          <dt>time</dt><dd id="s-time"></dd>
+          <dt>host</dt><dd id="s-host"></dd>
+          <dt>pc</dt><dd id="s-pc"></dd>
+          <dt>OUT0</dt><dd id="s-out0"></dd>
+          <dt>uart</dt><dd id="s-uart"></dd>
+          <dt>nets</dt><dd id="s-nets"></dd>
+        </dl>
+      </section>
 
-    <section>
-      <h2>Engine 0 program</h2>
-      <ol class="program" id="program"></ol>
-    </section>
-
-    <section>
-      <h2>Source</h2>
-      <input id="find" type="search" list="lines" placeholder="src/engine.ml:750 or engine" aria-label="Light the cells a src line or module became" autocomplete="off" spellcheck="false">
-      <datalist id="lines"></datalist>
-      <p class="found" id="found"></p>
-    </section>
-
-    <section>
-      <h2>Probe</h2>
-      <div class="probe-src" id="probe-src"></div>
-      <div class="probe" id="probe"></div>
-    </section>
-
-    <section>
-      <h2>Blocks</h2>
-      <ul class="legend" id="legend"></ul>
-    </section>
-
-    <div class="show">
-      <label><input type="checkbox" id="show-wires" checked> wires</label>
-      <label><input type="checkbox" id="show-cells" checked> cells</label>
+      <section>
+        <h2>Probe</h2>
+        <div class="probe-src" id="probe-src"></div>
+        <div class="probe" id="probe"></div>
+      </section>
     </div>
+    <div>
+      <section>
+        <h2>Engine 0 program</h2>
+        <ol class="program" id="program"></ol>
+      </section>
 
-    <p class="stamp" id="stamp"></p>
+      <section>
+        <h2>Source</h2>
+        <input id="find" type="search" list="lines" placeholder="src/engine.ml:750 or engine" aria-label="Light the cells a src line or module became" autocomplete="off" spellcheck="false">
+        <datalist id="lines"></datalist>
+        <p class="found" id="found"></p>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2>Blocks</h2>
+        <ul class="legend" id="legend"></ul>
+      </section>
+
+      <div class="show">
+        <label><input type="checkbox" id="show-wires" checked> wires</label>
+        <label><input type="checkbox" id="show-cells" checked> cells</label>
+      </div>
+
+      <p class="stamp" id="stamp"></p>
+    </div>
   </aside>
 </div>
 <script src="die.js"></script>
