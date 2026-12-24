@@ -11,6 +11,8 @@
 <div class="tool die">
   <section class="stage" id="stage" aria-label="Die">
     <canvas id="die" tabindex="0" aria-label="The hardened die, cells and wires lit as they switch"></canvas>
+    <canvas id="lights" aria-hidden="true"></canvas>
+    <canvas id="over" aria-hidden="true"></canvas>
     <div class="loading" id="loading">Loading the die</div>
     <div class="tip" id="tip" hidden></div>
     <div class="zoom">
@@ -22,26 +24,27 @@
 
   <section class="timeline" aria-label="Cycles">
     <canvas id="scrub" tabindex="0" aria-label="Cycle scrubber: activity, the host's SPI frames and OUT0"></canvas>
+    <div class="playhead" id="playhead"></div>
   </section>
 
-  <aside class="panel">
-    <p data-owner-text="what the page shows"></p>
+  <div class="controls">
+    <button id="first" title="First cycle (Home)" aria-label="First cycle"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zm3 6 7-6v12z"/></svg></button>
+    <button id="back" title="Step back (left)" aria-label="Step back"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>
+    <button id="play" class="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 16 16"><path id="play-icon" d="M4 2l10 6-10 6z"/></svg></button>
+    <button id="step" title="Step (right)" aria-label="Step"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
+    <label>speed
+      <select id="speed" aria-label="Cycles a second">
+        <option value="2">2 /s</option>
+        <option value="10">10 /s</option>
+        <option value="40" selected>40 /s</option>
+        <option value="160">160 /s</option>
+        <option value="640">640 /s</option>
+      </select>
+    </label>
+  </div>
 
-    <div class="controls">
-      <button id="first" title="First cycle (Home)" aria-label="First cycle"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zm3 6 7-6v12z"/></svg></button>
-      <button id="back" title="Step back (left)" aria-label="Step back"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>
-      <button id="play" class="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 16 16"><path id="play-icon" d="M4 2l10 6-10 6z"/></svg></button>
-      <button id="step" title="Step (right)" aria-label="Step"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
-      <label>speed
-        <select id="speed" aria-label="Cycles a second">
-          <option value="2">2 /s</option>
-          <option value="10">10 /s</option>
-          <option value="40" selected>40 /s</option>
-          <option value="160">160 /s</option>
-          <option value="640">640 /s</option>
-        </select>
-      </label>
-    </div>
+  <aside class="panel">
+    <p>The final layout sending “Jane St!” over UART. Each light is a wire that switched, in its block's colour. Drag or scroll to look around. Clicking a cell shows the source line it came from.</p>
 
     <section>
       <h2>State</h2>
@@ -84,7 +87,6 @@
       <label><input type="checkbox" id="show-cells" checked> cells</label>
     </div>
 
-    <p data-owner-text="how the data was made"></p>
     <p class="stamp" id="stamp"></p>
   </aside>
 </div>

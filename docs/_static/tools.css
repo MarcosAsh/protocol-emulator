@@ -7,11 +7,10 @@ html {
   --mono: var(--pst-font-family-monospace);
   --ok: #1a7f37; --ok-bg: #e7f4ea; --bad: #c62828; --bad-bg: #fbeaea;
   --warn: #8a5a00; --mark: #e08a00; --model: #6b7bd6; --at: #fff1b8;
-  --die-edge: #cfccc4;
 }
 html[data-theme="dark"] {
   --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
-  --warn: #e0b050; --model: #9aa6ee; --at: #3b3313; --die-edge: #2a2a2e;
+  --warn: #e0b050; --model: #9aa6ee; --at: #3b3313;
 }
 
 /* tools have no contents list, so they use its width */
@@ -165,20 +164,22 @@ html[data-theme="dark"] {
 
 .tool.die {
   .stage {
-    position: relative; aspect-ratio: 2.2; min-height: 16rem; width: 100%; overflow: hidden; touch-action: none; cursor: grab;
-    background: var(--die-edge); border: 1px solid var(--line); border-radius: 0.25rem 0.25rem 0 0;
+    position: relative; aspect-ratio: 2.38; width: 100%; overflow: hidden; touch-action: none; cursor: grab;
+    background: #05070b; border: 1px solid var(--line); border-radius: 0.25rem 0.25rem 0 0;
   }
   .stage.dragging { cursor: grabbing; }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 4px; }
-  .timeline { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 0.25rem 0.25rem; padding: 8px 12px 10px; }
-  .timeline canvas { width: 100%; height: 96px; display: block; cursor: ew-resize; touch-action: none; }
+  @media (max-width: 42rem) { .zoom { flex-direction: row; right: 6px; top: 6px; } }
+  .timeline { position: relative; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 0.25rem 0.25rem; padding: 8px 12px 10px; }
+  .playhead { position: absolute; left: 11px; top: 8px; width: 2px; height: 92px; background: var(--link); pointer-events: none; will-change: transform; }
+  .timeline canvas { width: 100%; height: 92px; display: block; cursor: ew-resize; touch-action: none; }
   .panel { columns: 17rem; column-gap: 2rem; margin-top: 1rem; }
   .panel > * { break-inside: avoid; margin: 0 0 1.2rem; }
   h2 { font-size: 1rem; margin: 0 0 6px; }
   button, select { height: 32px; min-width: 32px; padding: 0 8px; }
   button svg { width: 16px; height: 16px; display: block; margin: auto; fill: currentColor; }
-  .controls { gap: 6px; }
+  .controls { gap: 6px; margin: 0.75rem 0 0; }
   .state { font: 0.8rem/1.6 var(--mono); display: grid; grid-template-columns: 56px minmax(0, 1fr); margin: 0; }
   .state dt { color: var(--muted); font-weight: 400; }
   .state dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -194,7 +195,7 @@ html[data-theme="dark"] {
   .show label { display: flex; gap: 5px; align-items: center; }
   :is(.probe, .probe-src) { font: 0.8rem/1.5 var(--mono); overflow-wrap: anywhere; }
   .probe:empty::before { content: "-"; color: var(--muted); }
-  :is(.probe-src, .found, p[data-owner-text]):empty { display: none; }
+  :is(.probe-src, .found):empty { display: none; }
   .probe-src .light { height: 24px; margin-left: 8px; }
   input[type="search"] { width: 100%; height: 32px; }
   :is(.found, .stamp) { color: var(--muted); font-size: 0.8rem; }
@@ -202,7 +203,7 @@ html[data-theme="dark"] {
     position: absolute; left: 0; top: 0; pointer-events: none; max-width: 320px; overflow: hidden; text-overflow: ellipsis;
     background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: 0.75rem/1.45 var(--mono); white-space: pre;
   }
-  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #aab2c0; }
 }
 
 .tool.results {

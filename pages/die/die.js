@@ -1,6 +1,6 @@
-// The live die: die.bin from demo/live_die.py, drawn on a canvas. Cells are coloured
-// faintly by block, and a net that switches lights its wires and the cell driving it, fading
-// over a few cycles. Coordinates are in the file's steps (step_nm), y up. Each cell knows the
+// The live die: die.bin from demo/live_die.py, drawn with WebGL. Cells are coloured
+// faintly by block, and a net that switches lights its wires and the cell driving it, then
+// fades. Coordinates are in the file's steps (step_nm), y up. Each cell knows the
 // src line it came from, which the search box lights.
 "use strict";
 
@@ -120,49 +120,18 @@ function decode(head, [geometry, cellInfo, drivers, counts, wires, flips, origin
 
 function hex(colour) {
   const v = parseInt(colour.slice(1), 16);
-  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
 }
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-function palette(dark, blocks) {
-  const white = [255, 255, 255];
-  const black = [0, 0, 0];
-  const base = blocks.map(([, colour]) => hex(colour));
-  return dark
-    ? {
-        dark,
-        die: "#000000",
-        rows: "rgba(255,255,255,0.025)",
-        cell: base.map((c) => rgba(mix(c, white, 0.15), 0.34)),
-        hot: base.map((c) => mix(c, white, 0.35)),
-        flash: [255, 255, 255],
-        wires: ["rgba(110,120,170,0.10)", "rgba(128,128,192,0.16)", "rgba(80,170,180,0.14)", "rgba(200,150,70,0.30)"],
-        macro: "#1b1b1e",
-        macroEdge: "#55555c",
-        label: "#bdbab3",
-        pin: "#77757a",
-        pick: "#ffffff",
-        find: [255, 96, 72],
-        blend: "source-over",
-      }
-    : {
-        dark,
-        die: "#e9e7e1",
-        rows: "rgba(0,0,0,0.025)",
-        cell: base.map((c) => rgba(c, 0.30)),
-        hot: base.map((c) => mix(c, black, 0.12)),
-        flash: [20, 20, 20],
-        wires: ["rgba(60,70,110,0.08)", "rgba(70,70,130,0.10)", "rgba(30,110,120,0.10)", "rgba(150,100,30,0.22)"],
-        macro: "#dcdad3",
-        macroEdge: "#8b8880",
-        label: "#2c2b29",
-        pin: "#8b8880",
-        pick: "#000000",
-        find: [214, 40, 24],
-        blend: "source-over",
-      };
-}
+// the die is dark in both themes, so the lights show
+const DIE = [0.035, 0.043, 0.063];
+const MACRO = [0.085, 0.1, 0.14];
+const EDGE = [0.3, 0.34, 0.42];
+const WHITE = [1, 1, 1];
+const FOUND = [1, 0.38, 0.28];
+const WIRES = [[0.5, 0.56, 0.78], [0.5, 0.52, 0.8], [0.4, 0.7, 0.74], [0.8, 0.64, 0.4]];
+const LABEL = "#aab2c0";
 
 // ---- the page ----
 
@@ -172,79 +141,41 @@ const state = {
   playing: false,
   speed: 40,
   carry: 0,
+  size: { width: 1, height: 1, dpr: 1 },
   view: { cx: 0, cy: 0, s: 1 },
   fit: 1,
-  colours: null,
   picked: -1,
   probed: null,
   query: "",
-  lit: null,
   showWires: true,
   showCells: true,
   baseDirty: true,
+  overDirty: true,
+  scrubDirty: true,
 };
 
 const stage = $("stage");
 const canvas = $("die");
-const ctx = canvas.getContext("2d");
-const base = document.createElement("canvas");
-const baseCtx = base.getContext("2d");
+const over = $("over");
+const overCtx = over.getContext("2d");
 const scrub = $("scrub");
 const scrubCtx = scrub.getContext("2d");
-let paths = null;
+let base = null;
+let live = null;
 
-function isDark() {
-  const theme = document.documentElement.dataset.theme;
-  if (theme) return theme === "dark";
-  return matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
-function size(el, c) {
-  const r = el.getBoundingClientRect();
+function fitCanvas(c, width, height) {
   const dpr = window.devicePixelRatio || 1;
-  c.width = Math.max(1, Math.round(r.width * dpr));
-  c.height = Math.max(1, Math.round(r.height * dpr));
-  return { width: r.width, height: r.height, dpr };
+  c.width = Math.max(1, Math.round(width * dpr));
+  c.height = Math.max(1, Math.round(height * dpr));
+  return dpr;
 }
 
-// Path2Ds in die coordinates, built once: the cells of each block, the wires of each
-// layer, each net's wires on demand.
-function buildPaths(data) {
-  const cells = data.head.blocks.map(() => new Path2D());
-  for (let i = 0; i < data.head.cells; i++) {
-    cells[data.block[i]].rect(data.x[i], data.y[i], data.w[i], data.h[i]);
-  }
-  const wires = data.head.layers.map(() => new Path2D());
-  for (let s = 0; s < data.layer.length; s++) {
-    const p = wires[data.layer[s]];
-    p.moveTo(data.seg[4 * s], data.seg[4 * s + 1]);
-    p.lineTo(data.seg[4 * s + 2], data.seg[4 * s + 3]);
-  }
-  const rows = new Path2D();
-  const [dw, dh] = data.head.die;
-  // IHP's 3.78 um rows, every other one shaded
-  const row = 3780 / data.head.step_nm;
-  for (let y = row; y + row <= dh - row; y += 2 * row) rows.rect(144, y, dw - 288, row);
-  return { cells, wires, rows, nets: new Map() };
-}
-
-function netPath(net) {
-  let p = paths.nets.get(net);
-  if (p) return p;
-  const d = state.data;
-  p = new Path2D();
-  for (let s = d.segStart[net]; s < d.segStart[net + 1]; s++) {
-    p.moveTo(d.seg[4 * s], d.seg[4 * s + 1]);
-    p.lineTo(d.seg[4 * s + 2], d.seg[4 * s + 3]);
-  }
-  paths.nets.set(net, p);
-  return p;
-}
-
-function dieTransform(c, dpr) {
-  const { cx, cy, s } = state.view;
-  const r = canvas.getBoundingClientRect();
-  c.setTransform(s * dpr, 0, 0, -s * dpr, (r.width / 2 - cx * s) * dpr, (r.height / 2 + cy * s) * dpr);
+function measure() {
+  const { width, height } = canvas.getBoundingClientRect();
+  let dpr = 1;
+  for (const c of [canvas, $("lights"), over]) dpr = fitCanvas(c, width, height);
+  state.size = { width, height, dpr };
+  state.baseDirty = state.overDirty = true;
 }
 
 function toDie(clientX, clientY) {
@@ -253,73 +184,332 @@ function toDie(clientX, clientY) {
   return [(clientX - r.left - r.width / 2) / s + cx, cy - (clientY - r.top - r.height / 2) / s];
 }
 
-function fitView() {
-  const d = state.data;
-  const r = canvas.getBoundingClientRect();
-  const [dw, dh] = d.head.die;
-  const s = Math.min(r.width / dw, r.height / dh) * 0.97;
-  state.fit = s;
-  state.view = { cx: dw / 2, cy: dh / 2, s };
-  state.baseDirty = true;
+function toScreen(x, y) {
+  const { cx, cy, s } = state.view;
+  return [(x - cx) * s + state.size.width / 2, (cy - y) * s + state.size.height / 2];
 }
 
-function drawBase() {
-  const d = state.data;
-  const col = state.colours;
-  const { dpr } = size(stage, base);
-  const c = baseCtx;
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, base.width, base.height);
-  dieTransform(c, dpr);
-  const s = state.view.s;
-  const px = 1 / (s * dpr);
-  const [dw, dh] = d.head.die;
-  c.fillStyle = col.die;
-  c.fillRect(0, 0, dw, dh);
-  if (s * 189 > 6) {
-    c.fillStyle = col.rows;
-    c.fill(paths.rows);
+function moved() {
+  state.baseDirty = state.overDirty = true;
+  render();
+}
+
+function fitView() {
+  const [dw, dh] = state.data.head.die;
+  const { width, height } = state.size;
+  const s = Math.min(width / dw, height / dh) * 0.97;
+  state.fit = s;
+  state.view = { cx: dw / 2, cy: dh / 2, s };
+  state.baseDirty = state.overDirty = true;
+}
+
+// ---- drawing ----
+
+// Two triangles a rectangle or wire, since instancing is slow without a GPU. A wire runs from
+// box.xy to box.zw, and one under a pixel wide is drawn a pixel wide and fainter.
+const ROW = 2048; // items in a row of the textures
+const VERTEX = `#version 300 es
+precision highp float;
+uniform highp sampler2D boxes;
+uniform highp sampler2D colours;
+uniform vec4 view;  // the centre, and clip units per step
+uniform vec2 wire;  // half a wire's width in steps, 0 for rectangles, and half a pixel
+out vec4 shade;
+void main() {
+  int item = gl_VertexID / 6, k = gl_VertexID % 6;
+  ivec2 place = ivec2(item % ${ROW}, item / ${ROW});
+  vec4 box = texelFetch(boxes, place, 0);
+  shade = texelFetch(colours, place, 0);
+  vec2 corner = vec2(k == 1 || k == 2 || k == 4, k == 2 || k == 4 || k == 5);
+  vec2 at = box.xy + corner * box.zw;
+  if (wire.x > 0.0) {
+    float half_width = max(wire.x, wire.y);
+    vec2 low = min(box.xy, box.zw) - half_width;
+    vec2 high = max(box.xy, box.zw) + half_width;
+    at = mix(low, high, corner);
+    shade.a *= clamp(wire.x / wire.y, 0.0, 1.0) * 0.8 + 0.2;
   }
-  if (state.showCells) {
-    paths.cells.forEach((p, b) => {
-      c.fillStyle = col.cell[b];
-      c.fill(p);
+  gl_Position = vec4((at - view.xy) * view.zw, 0.0, 1.0);
+}`;
+const FRAGMENT = `#version 300 es
+precision mediump float;
+in vec4 shade;
+out vec4 colour;
+void main() { colour = vec4(shade.rgb * shade.a, shade.a); }`;
+const WIRE = 5; // half of about 0.3 um, in steps
+
+function painter(target) {
+  const gl = target.getContext("webgl2", { antialias: true, premultipliedAlpha: true });
+  if (!gl) throw new Error("this page needs WebGL 2");
+  const program = gl.createProgram();
+  for (const [type, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, text);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.BLEND);
+  const view = gl.getUniformLocation(program, "view");
+  const wire = gl.getUniformLocation(program, "wire");
+
+  gl.uniform1i(gl.getUniformLocation(program, "boxes"), 0);
+  gl.uniform1i(gl.getUniformLocation(program, "colours"), 1);
+  gl.bindVertexArray(gl.createVertexArray());
+
+  function batch() {
+    const textures = [gl.createTexture(), gl.createTexture()];
+    let count = 0, rows = 0;
+    const bind = () => textures.forEach((t, unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, t);
     });
-    // cell outlines once a cell is wide enough to see one
-    if (s * 189 > 14) {
-      c.strokeStyle = col.dark ? "rgba(0,0,0,0.8)" : "rgba(255,255,255,0.8)";
-      c.lineWidth = 1.5 * px;
-      paths.cells.forEach((p) => c.stroke(p));
+    return {
+      set({ box, colour }, n) {
+        count = n;
+        if (!n) return;
+        bind();
+        const need = Math.ceil(n / ROW);
+        const kinds = [[gl.RGBA32F, gl.FLOAT, box], [gl.RGBA8, gl.UNSIGNED_BYTE, colour]];
+        kinds.forEach(([format, type, from], unit) => {
+          gl.activeTexture(gl.TEXTURE0 + unit);
+          if (need > rows) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, format, ROW, need, 0, gl.RGBA, type, null);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          }
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW, need, gl.RGBA, type, from);
+        });
+        rows = Math.max(rows, need);
+      },
+      draw(halfWidth = 0) {
+        if (!count) return;
+        bind();
+        gl.uniform2f(wire, halfWidth, 0.5 / (state.view.s * state.size.dpr));
+        gl.drawArrays(gl.TRIANGLES, 0, 6 * count);
+      },
+    };
+  }
+
+  function begin() {
+    const { cx, cy, s } = state.view;
+    const { width, height } = state.size;
+    gl.viewport(0, 0, target.width, target.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform4f(view, cx, cy, (2 * s) / width, (2 * s) / height);
+  }
+  return { gl, batch, begin };
+}
+
+// boxes and colours for n items, in whole rows of the textures
+function room(n) {
+  const size = 4 * ROW * Math.ceil(Math.max(1, n) / ROW);
+  return { box: new Float32Array(size), colour: new Uint8Array(size) };
+}
+
+function putColour(out, i, c, a) {
+  out[4 * i] = c[0] * 255;
+  out[4 * i + 1] = c[1] * 255;
+  out[4 * i + 2] = c[2] * 255;
+  out[4 * i + 3] = a * 255;
+}
+
+// ---- the die at rest, drawn again only when the view moves ----
+
+function makeBase(d) {
+  const paint = painter(canvas);
+  const n = d.head.cells;
+  const blocks = d.head.blocks.map(([, colour]) => hex(colour));
+  const sram = blocks.length - 1;
+  const all = room(n);
+  for (let i = 0; i < n; i++) {
+    all.box.set([d.x[i], d.y[i], d.w[i], d.h[i]], 4 * i);
+    putColour(all.colour, i, blocks[d.block[i]], d.block[i] === sram ? 0 : 0.27);
+  }
+  const cells = paint.batch();
+  cells.set(all, n);
+
+  const total = d.layer.length;
+  const routed = room(total);
+  routed.box.set(d.seg);
+  for (let s = 0; s < total; s++) putColour(routed.colour, s, WIRES[Math.min(3, d.layer[s])], 1);
+  const wires = paint.batch();
+  wires.set(routed, total);
+
+  const [dw, dh] = d.head.die;
+  const ground = room(1);
+  ground.box.set([0, 0, dw, dh]);
+  putColour(ground.colour, 0, DIE, 1);
+  const floor = paint.batch();
+  floor.set(ground, 1);
+  const macros = paint.batch();
+  const found = paint.batch();
+
+  return {
+    find(cellsFound) {
+      const m = cellsFound.length;
+      const hits = room(m);
+      cellsFound.forEach(([i, own], k) => {
+        hits.box.set([d.x[i], d.y[i], d.w[i], d.h[i]], 4 * k);
+        putColour(hits.colour, k, FOUND, own ? 1 : 0.45);
+      });
+      found.set(hits, m);
+    },
+    draw() {
+      const { gl } = paint;
+      paint.begin();
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      floor.draw();
+      if (state.showCells) cells.draw();
+      if (state.showWires) {
+        const near = Math.min(1, Math.log2(Math.max(1, state.view.s / state.fit)) / 5);
+        gl.blendColor(0, 0, 0, 0.07 + 0.15 * near);
+        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
+        wires.draw(WIRE);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      }
+      const edge = 1 / state.view.s;
+      const memories = room(2 * d.head.macros.length);
+      d.head.macros.forEach(([i], k) => {
+        memories.box.set([d.x[i], d.y[i], d.w[i], d.h[i]], 8 * k);
+        memories.box.set([d.x[i] + edge, d.y[i] + edge, d.w[i] - 2 * edge, d.h[i] - 2 * edge], 8 * k + 4);
+        putColour(memories.colour, 2 * k, EDGE, 1);
+        putColour(memories.colour, 2 * k + 1, MACRO, 1);
+      });
+      macros.set(memories, 2 * d.head.macros.length);
+      macros.draw();
+      found.draw();
+    },
+  };
+}
+
+// ---- the lights, drawn every frame ----
+
+// how many cycles a light takes to fade, about 0.4 s of them
+const fadeCycles = () => Math.max(4, state.speed * 0.4);
+
+// Each net's light follows from the cycle it last switched, eased over a few frames so that
+// busy nets don't flicker
+function makeLights(d) {
+  const paint = painter($("lights"));
+  const nets = d.head.nets;
+  const last = new Int32Array(nets).fill(-1);
+  const light = new Float32Array(nets);
+  const blocks = d.head.blocks.map(([, colour]) => mix(hex(colour), WHITE, 0.2));
+  const sram = blocks.length - 1;
+  const pins = new Map();
+  for (const [, , x, y, net] of d.head.pins) if (net >= 0) pins.set(net, [x, y]);
+  const wires = paint.batch();
+  const cells = paint.batch();
+  let lit = room(1 << 15);
+  const litCells = room(2 * nets);
+  let seen = -1, held = 0;
+
+  function run(from, to) {
+    for (let cycle = from; cycle <= to; cycle++) {
+      for (let i = d.flipStart[cycle]; i < d.flipStart[cycle + 1]; i++) last[d.flip[i]] = cycle;
     }
   }
-  if (state.showWires) {
-    c.lineCap = "square";
-    // a small view packs many wires to a pixel, so each is fainter
-    c.globalAlpha = Math.min(1, Math.max(0.3, s / 0.02));
-    paths.wires.forEach((p, l) => {
-      c.strokeStyle = col.wires[l] || col.wires[3];
-      // a wire is about 0.2 um, never thinner than a pixel
-      c.lineWidth = Math.max(px, 10);
-      c.stroke(p);
-    });
-    c.globalAlpha = 1;
+
+  // Returns true when the lights start over from a fade before the cycle shown, after a jump
+  // or for a longer fade.
+  function follow() {
+    const { cycle } = state;
+    const span = Math.ceil(fadeCycles());
+    const jumped = cycle < seen || cycle > seen + span || span > held;
+    if (jumped) {
+      last.fill(-1);
+      run(Math.max(0, cycle - span), cycle);
+      held = span;
+    } else {
+      run(seen + 1, cycle);
+    }
+    seen = cycle;
+    return jumped;
   }
-  // the SRAM macros
-  for (const [cell] of d.head.macros) {
-    c.fillStyle = col.macro;
-    c.fillRect(d.x[cell], d.y[cell], d.w[cell], d.h[cell]);
-    c.strokeStyle = col.macroEdge;
-    c.lineWidth = px * 1.5;
-    c.strokeRect(d.x[cell], d.y[cell], d.w[cell], d.h[cell]);
-  }
-  // labels in screen space
+
+  // true while a light is still easing
+  return function draw(dt) {
+    const jumped = follow();
+    const now = state.cycle + state.carry;
+    const span = fadeCycles();
+    const rise = 1 - Math.exp(-dt / 0.035);
+    const fall = 1 - Math.exp(-dt / 0.07);
+    let easing = false, w = 0, c = 0;
+    for (let net = 0; net < nets; net++) {
+      const age = last[net] < 0 ? span : now - last[net];
+      const goal = age < span ? Math.fround((1 - age / span) ** 2) : 0;
+      const was = light[net];
+      if (goal === was) {
+        if (!goal) continue;
+      } else {
+        const next = was + (goal - was) * (goal > was ? rise : fall);
+        light[net] = jumped || Math.abs(goal - next) < 0.004 ? goal : next;
+        easing ||= light[net] !== goal;
+      }
+      const a = light[net];
+      if (a < 0.004) continue;
+      const cell = d.driver[net];
+      const block = cell === NONE ? -1 : d.block[cell];
+      const colour = block < 0 ? WHITE : blocks[block];
+      if (state.showWires || block < 0) {
+        const from = d.segStart[net], to = d.segStart[net + 1];
+        while (4 * (w + to - from) > lit.box.length) {
+          const more = room(lit.box.length / 2);
+          more.box.set(lit.box);
+          more.colour.set(lit.colour);
+          lit = more;
+        }
+        lit.box.set(d.seg.subarray(4 * from, 4 * to), 4 * w);
+        for (let s = from; s < to; s++) putColour(lit.colour, w++, colour, 0.75 * a);
+      }
+      if (block >= 0) {
+        litCells.box.set([d.x[cell], d.y[cell], d.w[cell], d.h[cell]], 4 * c);
+        // a macro is washed so its label still shows
+        if (block === sram) putColour(litCells.colour, c++, colour, 0.03 * a);
+        else putColour(litCells.colour, c++, mix(colour, WHITE, 0.5 * a), a);
+      }
+      const pin = pins.get(net);
+      if (pin) {
+        const wide = Math.max(3 / state.view.s, 50), tall = Math.max(6 / state.view.s, 120);
+        litCells.box.set([pin[0] - wide / 2, pin[1] - tall, wide, tall], 4 * c);
+        putColour(litCells.colour, c++, WHITE, a);
+      }
+    }
+    const { gl } = paint;
+    paint.begin();
+    wires.set(lit, w);
+    cells.set(litCells, c);
+    // a wide faint pass for the glow, then MAX so a busy block doesn't turn white
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendColor(0, 0, 0, 0.05);
+    gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_COLOR);
+    wires.draw(3 / state.view.s);
+    gl.blendEquation(gl.MAX);
+    wires.draw(Math.max(WIRE, 0.7 / state.view.s));
+    cells.draw();
+    return easing;
+  };
+}
+
+// ---- labels, pin names and the probed cell, above the lights ----
+
+function drawOver() {
+  const d = state.data;
+  const c = overCtx;
+  const { width, height, dpr } = state.size;
+  const { s } = state.view;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = col.label;
+  c.clearRect(0, 0, width, height);
+  c.fillStyle = LABEL;
   c.textAlign = "center";
   c.textBaseline = "middle";
-  const fontSize = Math.max(10, Math.min(15, s * 900));
+  const fontSize = Math.min(15, s * 900);
   c.font = `${fontSize}px system-ui, sans-serif`;
-  for (const [cell, name] of d.head.macros) {
+  for (const [cell, name] of fontSize < 7 ? [] : d.head.macros) {
     const [sx, sy] = toScreen(d.x[cell] + d.w[cell] / 2, d.y[cell] + d.h[cell] / 2);
     const engine = name.match(/engine_(\d)/);
     const lines = engine ? ["program SRAM", "engine " + engine[1]] : ["data SRAM", "shared"];
@@ -328,162 +518,45 @@ function drawBase() {
   // master names once cells are big enough to hold them
   if (s * 189 > 26 && state.showCells) {
     c.font = `${Math.min(12, s * 60)}px ui-monospace, monospace`;
-    c.fillStyle = col.dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.6)";
-    const [x0, y1] = toDie(canvas.getBoundingClientRect().left, canvas.getBoundingClientRect().top);
-    const [x1, y0] = toDie(canvas.getBoundingClientRect().right, canvas.getBoundingClientRect().bottom);
+    c.fillStyle = "rgba(255,255,255,0.6)";
     for (let i = 0; i < d.head.cells; i++) {
-      if (d.x[i] + d.w[i] < x0 || d.x[i] > x1 || d.y[i] + d.h[i] < y0 || d.y[i] > y1) continue;
       if (d.w[i] * s < 34 || d.block[i] === d.head.blocks.length - 1) continue;
       const [sx, sy] = toScreen(d.x[i] + d.w[i] / 2, d.y[i] + d.h[i] / 2);
+      if (sx < -99 || sy < -99 || sx > width + 99 || sy > height + 99) continue;
       c.fillText(d.head.masters[d.master[i]].replace(/_\d+$/, ""), sx, sy);
     }
   }
-  drawPins(c, false);
-  state.baseDirty = false;
-}
-
-function toScreen(x, y) {
-  const r = canvas.getBoundingClientRect();
-  const { cx, cy, s } = state.view;
-  return [(x - cx) * s + r.width / 2, (cy - y) * s + r.height / 2];
-}
-
-// The pins sit on the top edge, each drawn as a tab, lit when it switches.
-function drawPins(c, live) {
-  const d = state.data;
-  const col = state.colours;
-  const s = state.view.s;
-  for (const [, label, x, y, net] of d.head.pins) {
+  const tab = Math.max(3, s * 50), length = Math.max(5, s * 120);
+  for (const [, label, x, y] of d.head.pins) {
     const [sx, sy] = toScreen(x, y);
-    const age = live ? state.ages.get(net) : undefined;
-    if (live && age === undefined) continue;
-    const a = live ? fade(age) : 1;
-    c.fillStyle = live ? rgba(col.flash, a) : col.pin;
-    const tab = Math.max(3, s * 50);
-    const length = Math.max(5, s * 120);
-    c.fillRect(sx - tab / 2, sy - 1, tab, length);
-    if (!live && s * 192 > 9) {
-      c.save();
-      c.translate(sx, sy + length + 4);
-      c.rotate(Math.PI / 2);
-      c.textAlign = "left";
-      c.font = `${Math.min(11, s * 170)}px system-ui, sans-serif`;
-      c.fillStyle = col.label;
-      c.fillText(label, 0, 0);
-      c.restore();
-    }
-  }
-}
-
-// ---- what is lit ----
-
-function fadeCycles() {
-  // at speed, a frame moves several cycles, so the trail grows with it
-  return Math.max(4, Math.ceil((2 * state.speed) / 60));
-}
-
-function fade(age) {
-  const t = 1 - age / fadeCycles();
-  return t * t;
-}
-
-// Each net that switched in the last few cycles, with how many cycles ago.
-function litNets() {
-  const d = state.data;
-  const ages = new Map();
-  const span = fadeCycles();
-  for (let age = 0; age < span && state.cycle - age >= 0; age++) {
-    const cycle = state.cycle - age;
-    for (let i = d.flipStart[cycle]; i < d.flipStart[cycle + 1]; i++) {
-      if (!ages.has(d.flip[i])) ages.set(d.flip[i], age);
-    }
-  }
-  return ages;
-}
-
-function drawLive() {
-  const d = state.data;
-  const col = state.colours;
-  const dpr = window.devicePixelRatio || 1;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(base, 0, 0);
-  state.ages = litNets();
-  const span = fadeCycles();
-  const levels = Math.min(span, 8);
-  const blocks = d.head.blocks.length;
-  // one path per block and fade level, cells and wires apart
-  const wires = [];
-  const cells = [];
-  for (let i = 0; i < blocks * levels; i++) {
-    wires.push(new Path2D());
-    cells.push(new Path2D());
-  }
-  const pinWires = [];
-  for (let i = 0; i < levels; i++) pinWires.push(new Path2D());
-  const macros = new Map();
-  const s = state.view.s;
-  for (const [net, age] of state.ages) {
-    const level = Math.min(levels - 1, Math.floor((age * levels) / span));
-    const cell = d.driver[net];
-    if (cell === NONE) {
-      pinWires[level].addPath(netPath(net));
-      continue;
-    }
-    const b = d.block[cell];
-    if (state.showWires) wires[b * levels + level].addPath(netPath(net));
-    if (b === blocks - 1) macros.set(cell, Math.min(age, macros.has(cell) ? macros.get(cell) : age));
-    else cells[b * levels + level].rect(d.x[cell], d.y[cell], d.w[cell], d.h[cell]);
-  }
-  dieTransform(ctx, dpr);
-  ctx.globalCompositeOperation = col.blend;
-  const px = 1 / (s * dpr);
-  ctx.lineCap = "square";
-  ctx.lineWidth = Math.max(1.6 * px, 12);
-  for (let b = 0; b < blocks; b++) {
-    for (let l = 0; l < levels; l++) {
-      const a = fade((l * span) / levels);
-      ctx.strokeStyle = rgba(col.hot[b], 0.85 * a);
-      ctx.stroke(wires[b * levels + l]);
-      // a cell flashes white, then takes its block's colour as it fades
-      ctx.fillStyle = rgba(mix(col.hot[b], col.flash, l === 0 ? 0.65 : 0.1), a);
-      ctx.fill(cells[b * levels + l]);
-    }
-  }
-  for (let l = 0; l < levels; l++) {
-    ctx.strokeStyle = rgba(col.flash, 0.9 * fade((l * span) / levels));
-    ctx.stroke(pinWires[l]);
-  }
-  // a macro whose outputs move was read: a wash, so its label still shows
-  for (const [cell, age] of macros) {
-    ctx.fillStyle = rgba(col.hot[blocks - 1], 0.22 * fade(age));
-    ctx.fillRect(d.x[cell], d.y[cell], d.w[cell], d.h[cell]);
-    ctx.strokeStyle = rgba(col.flash, fade(age));
-    ctx.lineWidth = 2 * px;
-    ctx.strokeRect(d.x[cell], d.y[cell], d.w[cell], d.h[cell]);
-  }
-  ctx.globalCompositeOperation = "source-over";
-  // the cells of the line searched for, those it named outright the stronger
-  if (state.lit) {
-    ctx.fillStyle = rgba(col.find, 0.35);
-    ctx.fill(state.lit.near);
-    ctx.fillStyle = rgba(col.find, 0.9);
-    ctx.fill(state.lit.own);
-    ctx.strokeStyle = rgba(col.find, 1);
-    ctx.lineWidth = 1.5 * px;
-    ctx.stroke(state.lit.own);
+    c.fillStyle = "rgba(170,178,192,0.45)";
+    c.fillRect(sx - tab / 2, sy, tab, length);
+    if (s * 192 <= 9) continue;
+    c.save();
+    c.translate(sx, sy + length + 4);
+    c.rotate(Math.PI / 2);
+    c.textAlign = "left";
+    c.font = `${Math.min(11, s * 170)}px system-ui, sans-serif`;
+    c.fillStyle = LABEL;
+    c.fillText(label, 0, 0);
+    c.restore();
   }
   // the probed cell and the nets it drives
-  if (state.picked >= 0) {
-    const cell = state.picked;
-    ctx.strokeStyle = col.pick;
-    ctx.lineWidth = Math.max(2 * px, 14);
-    for (const net of drivenBy(cell)) ctx.stroke(netPath(net));
-    ctx.lineWidth = 2.5 * px;
-    ctx.strokeRect(d.x[cell], d.y[cell], d.w[cell], d.h[cell]);
+  const cell = state.picked;
+  if (cell >= 0) {
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const net of drivenBy(cell)) {
+      for (let k = 4 * d.segStart[net]; k < 4 * d.segStart[net + 1]; k += 4) {
+        c.moveTo(...toScreen(d.seg[k], d.seg[k + 1]));
+        c.lineTo(...toScreen(d.seg[k + 2], d.seg[k + 3]));
+      }
+    }
+    const [sx, sy] = toScreen(d.x[cell], d.y[cell] + d.h[cell]);
+    c.rect(sx, sy, d.w[cell] * s, d.h[cell] * s);
+    c.stroke();
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawPins(ctx, true);
 }
 
 // nets are sorted by driver, so a cell's are one run
@@ -519,6 +592,9 @@ function updatePanel() {
   const d = state.data;
   const h = d.head;
   const cycle = state.cycle;
+  const shown = [cycle, state.playing, state.picked].join();
+  if (state.shown === shown) return;
+  state.shown = shown;
   $("s-cycle").textContent = `${cycle} / ${h.cycles - 1}`;
   $("s-time").textContent = `${(cycle / 48).toFixed(2)} us at 48 MHz`;
   const spi = frameAt(h.spi, cycle);
@@ -643,26 +719,20 @@ function find(query) {
   const d = state.data;
   state.query = query.trim();
   const hits = new Set(sourcesMatching(query));
-  let owned = 0, near = 0;
-  state.lit = hits.size ? { own: new Path2D(), near: new Path2D() } : null;
+  const cells = [];
   for (let i = 0; hits.size && i < d.head.cells; i++) {
     const o = d.origin[i];
-    if (o === NONE || !hits.has(o & 0x7fff)) continue;
-    if (o & 0x8000) {
-      near++;
-      state.lit.near.rect(d.x[i], d.y[i], d.w[i], d.h[i]);
-    } else {
-      owned++;
-      state.lit.own.rect(d.x[i], d.y[i], d.w[i], d.h[i]);
-    }
+    if (o !== NONE && hits.has(o & 0x7fff)) cells.push([i, !(o & 0x8000)]);
   }
+  const owned = cells.filter(([, own]) => own).length;
+  base?.find(cells);
   const lines = hits.size === 1 ? "1 line" : `${hits.size} lines`;
   $("found").textContent = !state.query
     ? ""
     : hits.size
-      ? `${(owned + near).toLocaleString("en")} cells from ${lines}, ${owned.toLocaleString("en")} by a name of their own`
+      ? `${cells.length.toLocaleString("en")} cells from ${lines}, ${owned.toLocaleString("en")} by a name of their own`
       : "no cell comes from that";
-  render();
+  moved();
 }
 
 function buildPanel() {
@@ -710,28 +780,59 @@ function buildPanel() {
 
 // ---- the scrubber ----
 
+// loading and checking take 99% of the cycles, so each phase has a fixed share of the width
+function phases() {
+  const { spi, cycles } = state.data.head;
+  const at = (what, fallback) => (spi.find((f) => f[2] === what) || [fallback])[0];
+  const start = at("write control 0001", cycles - 1);
+  const check = Math.min(start, at("write control 0010", start));
+  return [
+    { name: "load", from: 0, to: check, left: 0, right: 0.17 },
+    { name: "the chip's check", from: check, to: start, left: 0.17, right: 0.34 },
+    { name: "run", from: start, to: cycles - 1, left: 0.34, right: 1 },
+  ];
+}
+
+function cycleToX(cycle) {
+  const p = state.phases.find((q) => cycle <= q.to) || state.phases[2];
+  return p.left + ((cycle - p.from) / Math.max(1, p.to - p.from)) * (p.right - p.left);
+}
+
+function xToTime(t) {
+  const p = state.phases.find((q) => t <= q.right) || state.phases[2];
+  return p.from + ((t - p.left) / (p.right - p.left)) * (p.to - p.from);
+}
+const xToCycle = (t) => Math.round(xToTime(t));
+
 function drawScrub() {
   const d = state.data;
   const h = d.head;
-  const { width, height, dpr } = size(scrub, scrub);
+  const { width, height } = scrub.getBoundingClientRect();
+  const dpr = fitCanvas(scrub, width, height);
   const c = scrubCtx;
   const style = getComputedStyle(document.documentElement);
-  const text = style.getPropertyValue("--fg").trim();
-  const muted = style.getPropertyValue("--muted").trim();
-  const line = style.getPropertyValue("--line").trim();
-  const accent = style.getPropertyValue("--link").trim();
+  const colour = (name) => style.getPropertyValue(name).trim();
+  const text = colour("--fg"), muted = colour("--muted"), line = colour("--line"), accent = colour("--link");
+  const x = (cycle) => cycleToX(cycle) * width;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, width, height);
-  const x = (cycle) => (cycle / (h.cycles - 1)) * width;
   c.font = "11px system-ui, sans-serif";
   c.textBaseline = "middle";
+  c.textAlign = "left";
+
+  for (const { name, left, right } of state.phases) {
+    c.fillStyle = line;
+    if (left) c.fillRect(Math.round(left * width), 0, 1, height);
+    c.fillStyle = muted;
+    if (c.measureText(name).width + 8 < (right - left) * width) c.fillText(name, left * width + 6, 7);
+  }
 
   // nets switched each cycle, the busiest cycle of each pixel, on a square root scale
-  const top = 2, lane = 22;
+  const top = 16, lane = 24;
   c.fillStyle = muted;
   for (let px = 0; px < width; px++) {
-    const from = Math.floor((px / width) * h.cycles);
-    const to = Math.max(from + 1, Math.floor(((px + 1) / width) * h.cycles));
+    const from = Math.ceil(xToTime(px / width));
+    const to = px + 1 < width ? Math.max(from + 1, Math.ceil(xToTime((px + 1) / width))) : h.cycles;
     let most = 0;
     for (let cycle = from; cycle < to && cycle < h.cycles; cycle++) {
       most = Math.max(most, d.flipStart[cycle + 1] - d.flipStart[cycle]);
@@ -741,57 +842,38 @@ function drawScrub() {
   }
 
   // the host's SPI frames
-  const spiY = top + lane + 5;
+  const spiY = top + lane + 4;
   for (const [a, b, what] of h.spi) {
     c.fillStyle = what.startsWith("write tx") ? accent : line;
-    c.fillRect(x(a), spiY, Math.max(1, x(b) - x(a)), 10);
+    c.fillRect(x(a), spiY, Math.max(1, x(b) - x(a)), 6);
   }
-  c.fillStyle = muted;
-  c.textAlign = "left";
-  const phases = [];
-  for (const [a, , what] of h.spi) {
-    const name = what.replace(/^(write|read) /, "").replace(/ [0-9a-f ]+$/, "").replace(/ \d+$/, "");
-    if (!phases.length || phases[phases.length - 1][1] !== name) phases.push([a, name]);
-  }
-  phases.forEach(([a, name], i) => {
-    const next = i + 1 < phases.length ? x(phases[i + 1][0]) : width;
-    if (next - x(a) > c.measureText(name).width + 8) c.fillText(name, x(a) + 2, spiY + 18);
-  });
 
   // OUT0, with the bytes it carries
-  const outY = spiY + 30, high = 12;
+  const outY = spiY + 14, high = 12;
   c.strokeStyle = text;
   c.lineWidth = 1;
   c.beginPath();
-  let previous = null;
   for (let px = 0; px < width; px++) {
-    const cycle = Math.min(h.cycles - 1, Math.floor((px / width) * h.cycles));
-    const v = h.out0[cycle];
-    const yv = v === 1 ? outY : outY + high;
-    if (previous === null) c.moveTo(px, yv);
-    else c.lineTo(px, yv);
-    previous = v;
+    const yv = h.out0[xToCycle(px / width)] === 1 ? outY : outY + high;
+    if (px) c.lineTo(px, yv);
+    else c.moveTo(px, yv);
   }
   c.stroke();
   c.fillStyle = text;
   c.textAlign = "center";
   for (const [a, b, byte] of h.uart) {
-    if (x(b) - x(a) > 10) c.fillText(String.fromCharCode(byte), (x(a) + x(b)) / 2, outY + high + 10);
+    const letter = byte === 32 ? "space" : String.fromCharCode(byte);
+    if (x(b) - x(a) > c.measureText(letter).width) c.fillText(letter, (x(a) + x(b)) / 2, outY + high + 10);
   }
   c.textAlign = "left";
   c.fillStyle = muted;
-  c.fillText("OUT0", 2, outY + high / 2);
-
-  // the cycle shown
-  const at = x(state.cycle);
-  c.fillStyle = accent;
-  c.fillRect(Math.round(at) - 1, 0, 2, height);
+  c.fillText("OUT0", 5, outY + high + 10);
+  state.scrubDirty = false;
 }
 
 function scrubTo(clientX) {
   const r = scrub.getBoundingClientRect();
-  const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-  setCycle(Math.round(t * (state.data.head.cycles - 1)));
+  setCycle(xToCycle(Math.min(1, Math.max(0, (clientX - r.left) / r.width))));
 }
 
 // ---- running ----
@@ -813,38 +895,46 @@ function render() {
 function frame(now) {
   pending = false;
   if (!state.data) return;
+  const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
+  const end = state.data.head.cycles - 1;
   if (state.playing) {
-    const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
     state.carry += dt * state.speed;
     const steps = Math.floor(state.carry);
     state.carry -= steps;
-    if (state.cycle + steps >= state.data.head.cycles - 1) {
-      state.cycle = state.data.head.cycles - 1;
-      state.playing = false;
-    } else {
-      state.cycle += steps;
-    }
-    lastFrame = now;
-  } else {
-    lastFrame = 0;
+    state.cycle += steps;
+    // round again from the program's start
+    const { from } = state.phases[2];
+    if (state.cycle > end) state.cycle = from + ((state.cycle - from) % (end + 1 - from));
   }
-  if (state.baseDirty) drawBase();
-  drawLive();
-  drawScrub();
+  if (state.baseDirty) base?.draw();
+  if (state.overDirty) drawOver();
+  if (state.scrubDirty) drawScrub();
+  state.baseDirty = state.overDirty = false;
+  const easing = live ? live(dt) : false;
+  const at = cycleToX(Math.min(end, state.cycle + state.carry));
+  $("playhead").style.transform = `translateX(${at * scrub.clientWidth}px)`;
   updatePanel();
   writeHash();
-  if (state.playing) render();
+  lastFrame = state.playing || easing ? now : 0;
+  if (state.playing || easing) render();
 }
 
 function play(on) {
   state.playing = on;
-  if (on && state.cycle >= state.data.head.cycles - 1) state.cycle = 0;
+  state.carry = 0;
+  if (on && state.cycle >= state.data.head.cycles - 1) state.cycle = state.phases[2].from;
   lastFrame = 0;
   render();
 }
 
-// the cycle and view in the address, so a moment can be linked
+// the cycle and view in the address, so a moment can be linked, once they settle
+let hashTimer = 0;
 function writeHash() {
+  clearTimeout(hashTimer);
+  if (!state.playing) hashTimer = setTimeout(putHash, 250);
+}
+
+function putHash() {
   if (state.playing) return;
   const { cx, cy, s } = state.view;
   const zoom = s / state.fit;
@@ -879,8 +969,7 @@ function zoomAt(factor, clientX, clientY) {
     cx: wx - (clientX - r.left - r.width / 2) / s,
     cy: wy + (clientY - r.top - r.height / 2) / s,
   };
-  state.baseDirty = true;
-  render();
+  moved();
   rehover();
 }
 
@@ -909,6 +998,7 @@ function cellAt(clientX, clientY) {
 
 function pick(clientX, clientY) {
   state.picked = cellAt(clientX, clientY);
+  state.overDirty = true;
   render();
 }
 
@@ -949,7 +1039,7 @@ function showTip() {
     "\n" +
     (source ? (source.own ? "" : "near ") + source.text : "no src line");
   tip.hidden = false;
-  const r = stage.getBoundingClientRect();
+  const r = canvas.getBoundingClientRect();
   let x = e.clientX - r.left + 14;
   let y = e.clientY - r.top + 14;
   if (x + tip.offsetWidth > r.width - 4) x = e.clientX - r.left - tip.offsetWidth - 10;
@@ -990,8 +1080,7 @@ function wireInput() {
       if (Math.abs(dx) + Math.abs(dy) > 2) dragged = true;
       state.view.cx -= dx / state.view.s;
       state.view.cy += dy / state.view.s;
-      state.baseDirty = true;
-      render();
+      moved();
     }
   });
   stage.addEventListener("pointermove", hover);
@@ -1051,13 +1140,11 @@ function wireInput() {
   };
   $("show-wires").onchange = (e) => {
     state.showWires = e.target.checked;
-    state.baseDirty = true;
-    render();
+    moved();
   };
   $("show-cells").onchange = (e) => {
     state.showCells = e.target.checked;
-    state.baseDirty = true;
-    render();
+    moved();
   };
   $("find").addEventListener("input", (e) => find(e.target.value));
   $("find").addEventListener("keydown", (e) => {
@@ -1099,17 +1186,37 @@ function wireInput() {
   new ResizeObserver(() => {
     const zoom = state.view.s / state.fit;
     const { cx, cy } = state.view;
+    measure();
     fitView();
     if (zoom > 1.01) state.view = { cx, cy, s: state.fit * zoom };
-    size(stage, canvas);
+    state.scrubDirty = true;
     render();
   }).observe(stage);
 }
 
 function retheme() {
-  state.colours = palette(isDark(), state.data.head.blocks);
-  state.baseDirty = true;
+  state.scrubDirty = true;
   render();
+}
+
+// the browser can take a WebGL context away, and gives back an empty one
+function keepContexts() {
+  for (const c of [canvas, $("lights")]) {
+    c.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      if (c === canvas) base = null;
+      else live = null;
+    });
+    c.addEventListener("webglcontextrestored", () => {
+      if (c === canvas) {
+        base = makeBase(state.data);
+        find(state.query);
+      } else {
+        live = makeLights(state.data);
+      }
+      moved();
+    });
+  }
 }
 
 async function main() {
@@ -1121,11 +1228,18 @@ async function main() {
     return;
   }
   state.data = data;
-  paths = buildPaths(data);
-  size(stage, canvas);
+  state.phases = phases();
+  try {
+    base = makeBase(data);
+    live = makeLights(data);
+    keepContexts();
+  } catch (error) {
+    $("loading").textContent = "Could not draw the die: " + error.message;
+    return;
+  }
+  measure();
   fitView();
   const params = readHash();
-  state.colours = palette(isDark(), data.head.blocks);
   buildPanel();
   if (params.has("find") && data.head.sources) {
     $("find").value = params.get("find");
@@ -1135,10 +1249,10 @@ async function main() {
   $("loading").remove();
   // a first visit starts as the host starts the engine, after the chip's check
   if (!params.has("cycle")) {
-    const start = data.head.spi.find((f) => f[2] === "write control 0001");
-    state.cycle = start ? start[0] : 0;
+    state.cycle = state.phases[2].from;
   }
-  if (params.has("play") || !params.has("cycle")) play(true);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (params.has("play") || (!params.has("cycle") && !still)) play(true);
   else render();
 }
 
