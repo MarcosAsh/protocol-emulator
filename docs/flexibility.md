@@ -9,7 +9,8 @@ bitstream, and both passed. For LIN I captured the header and got no reply.
 ## A LIN reply on the same FPGA
 
 On 15 December I tried LIN again with the November bitstream. Engine 0 ran the original
-master. I loaded a responder on engine 1. The two engines shared IO5 and the 48 MHz clock.
+master. I loaded a responder on engine 1. The two engines shared IO5 and the 48 MHz clock, so
+the [isolation proof](verification.md) doesn't cover this run. Each engine's deadlines still hold.
 I kept this follow-up separate from the original 14 results.
 
 <div class="lin-traces" role="group" aria-label="Compare LIN captures">
@@ -230,7 +231,7 @@ are the limits that fail a hertz past each end of the firmware's clock window
 - Limit rows: 7 / 2 / 5, with 2 of 37 fields ruled
 - Binding rows (low end / high end, MHz): none / 48.800, forward frames 25 ms apart >= 2.5e+07 ns
 - sigrok from simulation: PASS, 38 lines, 1 tooth refused
-- Board: PASS. short address 1, Query Level (160), reply 254
+- Board: PASS. short address 1, Query Level (160), reply 254, both frames sent by the chip
 - Agent run: 36.8 min, $4.18, 87 turns
 
 ### NEC IR (`ir_nec`)

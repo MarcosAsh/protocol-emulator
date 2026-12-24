@@ -21,6 +21,10 @@ check. The chip runs that check itself before it starts an engine. The checker i
 lines. The chip's own check is `src/load_check.ml` and `load_checker.ml`.
 [Verification](verification.md) says what it guarantees, and under which assumptions.
 
+The chip's check is the stricter one, because its certificates leave out two kinds of row the
+host's kernel can use. `assemble` prints both verdicts, and the `chip:` line decides whether
+a program starts.
+
 ## One piece of Hardcaml, two uses
 
 Every deadline release comes from one compare, in `src/deadline.ml`:

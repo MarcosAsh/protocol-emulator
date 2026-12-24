@@ -10,18 +10,18 @@ These are the 72 library firmwares the kernel accepts in `test/test_kernel.ml`.
 | I2C | i2c_master, i2c_slave, i2c_logger, i2c_master_standard, i2c_master_fast, i2c_master_standard_asym, i2c_master_fast_asym, i2c_controller_wire, i2c_target_wire |
 | USB, low speed | usb_tx, usb_rx, usb_device |
 | USB, full speed | usb_fs_device |
-| Edge meter | edge_meter, which stamps every rising edge of OUT0 wired back to IN0 |
+| Edge meter | edge_meter, which stamps every rising edge of OUT0 wired back to IN0. That's faster than SPI can empty the fifo, so only for short bursts |
 | WS2812 | ws2812, ws2812_standard |
 | 10BASE-T Ethernet | ethernet |
 | 1-Wire | one_wire |
 | PS/2 | ps2 |
 | JTAG | jtag |
-| CAN | can |
+| CAN | can, which only transmits: no arbitration, and it doesn't read the ACK |
 | DShot600 | dshot600 |
 | SENT | sent |
 | CEC | cec |
 | SPI with chip select | spi_cs_mode0 to spi_cs_mode3, each also with default pins |
-| SPI target | spi_target_mode0 to spi_target_mode3, spi_target_fast_mode0 to spi_target_fast_mode3 |
+| SPI target | spi_target_mode0 to spi_target_mode3, spi_target_fast_mode0 to spi_target_fast_mode3. They drive MISO low while deselected, so they can't share it with another target |
 | SWD | swd |
 | Tables | table, table_open_drain |
 | NEC infrared | nec_tx, nec_rx |

@@ -46,7 +46,8 @@ The chip runs that check itself. Before it lets an engine start, it walks the pr
 against its certificate, and it refuses the start if the walk fails. If a deadline is ever
 missed anyway, the engine lets go of its pins and halts, and that is proved too. The chip
 also takes USB full speed packets off the pins into the data memory with their CRCs
-checked, and 10BASE-T frames when clocked at 40 or 50 MHz.
+checked, and 10BASE-T frames when clocked at 40 or 50 MHz. USB needs 48 MHz, so one clock
+can't do both.
 
 ![from firmware to silicon](docs/chain.svg)
 
@@ -96,7 +97,7 @@ on the same bitstream, the second engine answered ID `0x16` and stayed silent fo
 | Cores | 2 cores, 3 IHP 512 x 16 SRAM macros: a program memory each and a data memory they share | `src/protocol_emulator.v` |
 | Pins | 4 for the host's SPI, 5 in, 7 out, 8 bidirectional, and 8 wires between the cores | `info.yaml`, `src/isa.ml` |
 | Hardened | 48,924 standard cells at 66.7% utilisation, setup slack +1.869 ns at the slow corner, hold slack +0.060 ns, precheck clean | gds run [51371701243](https://github.com/MarcosAsh/protocol-emulator/actions/runs/51371701243) |
-| Firmware | 72 library firmwares the kernel accepts | `test/test_kernel.ml` |
+| Firmware | 72 library firmwares the kernel accepts. Twelve of them have no deadline to check | `test/test_kernel.ml` |
 | Proved | a program the kernel accepts never misses a deadline on each core's RTL, under the assumptions in [Verification](docs/verification.md#what-is-not-proved) | `formal/phase_table.sby`, `formal/phase_table_affine.sby` |
 | Board | the 8 x 4 RTL on an Icepi Zero (ECP5 FPGA), 42 recorded runs: 34 PASS, 6 learning runs, LIN in part and one FAIL, which is pico-examples' pio_i2c holding START too short. Each is listed under [On the board](docs/verification.md#on-the-board). No silicon yet | `test/board/` |
 
@@ -124,10 +125,10 @@ a job is and what comes back.
 The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 
 - [Write-up](docs/writeup/writeup.pdf): the whole entry in 13 pages, its LaTeX beside it
-- [Getting started](docs/getting-started.md): assemble a firmware, load it over SPI, build from source
+- [Getting started](docs/getting-started.md): write your own program and load it without OCaml, or build from source
 - [Run it on the board](docs/lab.md): send a job to the bench board and check the answer
 - [Architecture](docs/architecture.md): the engines, the deadlines and the kernel
-- [Datasheet](docs/datasheet.md): the instruction set, the pins and the host's registers
+- [Datasheet](docs/info.md): the instruction set, the pins and the host's registers
 - [Compared with PIO and PRU](docs/comparison.md)
 - [Protocols](docs/protocols.md): the library and what each firmware does
 - [Verification](docs/verification.md): what is proved, what is not, and how I tried to break it

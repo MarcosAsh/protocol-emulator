@@ -68,7 +68,7 @@ Each field counts from 0 in this order:
 So `wait t+` with no delay is `20c0`.
 
 A UART transmitter at 115200 baud from the 48 MHz clock. The host sends the bit period,
-417 cycles, as its first word:
+417 cycles, as its first word. That gives 115108 baud, close enough for a UART:
 
 ```
     wait tx
@@ -137,7 +137,7 @@ words in one frame repeat the access, which streams the fifos and the program wi
 
 The design is written in Hardcaml. The same OCaml model of the core is the executable
 specification, the reference the hardware runs against in lockstep, and the input to a
-static timing analyser that bounds every pin edge of a program before it runs.
+static timing analyser that checks every deadline of a program before it runs.
 
 ## How to test
 
@@ -146,14 +146,19 @@ that exchanges one SPI frame. `python/demo_board.py` does that on the Tiny Tapeo
 board. To see the UART transmitter above: assemble it with
 `dune exec -- bin/generate.exe assemble -period 417 uart.asm`, and its certificate with
 `-certificate` added, then `configure`, `load`, `certify` with `loaded=417`, `start`,
-`push` 417 and then two bytes. The frames appear on `uo[1]` (`OUT0`) at 115200 baud.
+`push` 417 and then two bytes. The frames appear on `uo[1]` (`OUT0`).
 Without the certify step the chip refuses the start and the core stays halted.
+
+A stop halts the core and leaves its pins where they were. The next start begins at address 0
+with `now` at 0. The pins and the fifos keep what they had, so flush the fifos first and have
+the program set its own pins. A fault lets go of the pins: the `IO` pins float and the `OUT` pins go
+low, unless the other core drives them. Only a reset clears it.
 
 Tiny Tapeout powers a design down when another is selected, so the chip loses its program,
 configuration and certificate. After it is selected again, reset it and repeat `configure`,
 `load` and `certify` before a start.
 
-`test/test.py` is the same sequence under cocotb against the Verilog, and the OCaml
+`test/test.py` does the same under cocotb against the Verilog, at 16 cycles a bit, and the OCaml
 tests under `test/` run UART, SPI and I2C masters and slaves, a low speed USB keyboard
 and mouse, WS2812, 1-Wire, PS/2 and 10BASE-T transmit firmware against protocol models
 and against the hardware.

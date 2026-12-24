@@ -138,7 +138,8 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
     captured level, stays there until the wait releases
   - the core runs the words and configuration the kernel checked, with zeros past the
     program
-  - the configuration is fixed from power-on, the only reset
+  - the only reset is at power-on, and the configuration changes only while the core is
+    halted (the chip ignores a config write to a running core)
 - The chip's certificate rows carry no spacing and no slope, so it refuses firmware that
   needs either, even where the host's kernel would accept it.
 - The theorem says nothing of the underflow and overflow a slow host can cause.
@@ -173,7 +174,8 @@ edges of engine 0's `Jane St!` at 9600 baud on the predicted cycles, quiet and w
 host flooding SPI with reads. The USB keyboard (`python/demo_usb.py`) passed there on
 2026-10-15 (release evidence-2026-10-15). The 8 x 4 chip's RTL has since run on the same
 board, bitstream sha256 012dc5e1b0769f12, and `test/board/` holds 42 witnesses, each with
-its bitstream hash:
+its bitstream hash. In 12 of the 34 passes the bits decoded but the capture was too coarse to
+settle some of the timing limits, 25 in all. Each `witness.json` marks those `unresolved`:
 
 - the 21 bench demos, self-timing and keyboard included, recorded 2026-11-03 (release
   evidence-2026-11-03). eth_rx ran on a 40 MHz build, sha256 c426327526b6b574
