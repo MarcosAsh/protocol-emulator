@@ -1,6 +1,6 @@
 // A line for whoever opens the console, a waveform in the footer, and a camel.
 document.addEventListener("DOMContentLoaded", () => {
-  console.log('%c# let () = print_endline "every edge on time";;', "font-family: monospace; color: #002863");
+  console.log('%c# let () = print_endline "every edge on time";;', "font-family: monospace");
 
   // 8N1, least significant bit first, one byte per character
   const bits = [..."on time"].flatMap((c) => {

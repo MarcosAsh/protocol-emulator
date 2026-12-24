@@ -829,48 +829,6 @@ def markdown_row(r):
             f"| {passes} | {r.teeth} | {minutes(r.time)} |")
 
 
-PAGE_STYLE = """
-  :root { --bg: #fff; --fg: #1a1a1a; --muted: #666; --code: #f4f4f4; --line: #ddd;
-    --ok: #1a7f37; --bad: #c62828; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161616; --fg: #e8e8e8; --muted: #9a9a9a;
-      --code: #232323; --line: #333; --ok: #57c27a; --bad: #ef6a6a; }
-  }
-  :root[data-theme="dark"] { --bg: #161616; --fg: #e8e8e8; --muted: #9a9a9a;
-    --code: #232323; --line: #333; --ok: #57c27a; --bad: #ef6a6a; }
-  body { font: 14px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 16px;
-    max-width: 76rem; background: var(--bg); color: var(--fg); }
-  a { color: inherit; }
-  code { font: 12px/1.4 ui-monospace, monospace; background: var(--code); padding: 0 3px;
-    overflow-wrap: anywhere; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; vertical-align: top; padding: 6px 8px;
-    border-bottom: 1px solid var(--line); }
-  thead th { font-weight: 600; white-space: nowrap; }
-  tr.section th { padding-top: 20px; font-size: 1.05rem; }
-  .status { font-weight: 600; }
-  .status, .nowrap { white-space: nowrap; }
-  .proved { color: var(--ok); }
-  .unverified, .bad { color: var(--bad); }
-  .muted, dd { color: var(--muted); }
-  .headline { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0; }
-  .figure { font-size: 1.6rem; font-weight: 600; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; }
-  dd { margin: 0; }
-  /* narrow: each row a card, the roles in the markup keep it a table to a screen reader */
-  @media (max-width: 720px) {
-    table, tbody, tr, th, td { display: block; }
-    thead { position: absolute; width: 1px; height: 1px; overflow: hidden;
-      clip-path: inset(50%); }
-    tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
-    th, td { border: 0; padding: 2px 0; }
-    td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
-    dl { grid-template-columns: 1fr; }
-    dd { margin-bottom: 6px; }
-  }
-"""
-
-
 def html_row(r):
     e = html.escape
     claim = r.claim
@@ -939,7 +897,7 @@ def headline(rows):
     board_row = rows.get(id(BOARD_RUNS))
     if board_row and shown(board_row):
         cells.append(("Board recordings rechecked", link(board_row, str(board_row.passes))))
-    return "".join(f'<div><div class="figure">{figure}</div><div class="muted">{e(label)}'
+    return "".join(f'<div><div class="count">{figure}</div><div class="muted">{e(label)}'
                    "</div></div>" for label, figure in cells)
 
 
@@ -969,11 +927,10 @@ def html_page(rows, now):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Protocol Emulator Results</title>
-<style>{PAGE_STYLE}</style>
+<link rel="stylesheet" href="../_static/tools.css">
 </head>
 <body>
-<p><a href="../">protocol-emulator</a></p>
-<h1>Results</h1>
+<div class="tool results">
 <p class="muted">The claims CI checks, the job that checks each, and its last run on main where
 every job behind it was green. Written by <code>test/results.py</code> at {e(now)} from the
 job logs, so it shows only what CI printed. Teeth are weakened copies and mutants that have
@@ -994,6 +951,7 @@ board.
 <dl>
 {legend}
 </dl>
+</div>
 </body>
 </html>
 """

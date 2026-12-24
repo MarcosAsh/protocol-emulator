@@ -13,42 +13,17 @@
   .bd-article div.highlight pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
-/* light theme: navy headings, one blue for links, grey code panels */
-html[data-theme="light"] {
-  --pst-color-primary: #0b62b8;
-  --pst-color-secondary: #002863;
-  --pst-color-link: #0b62b8;
-  --pst-color-link-hover: #002863;
-  --pst-color-heading: #002863;
-  --pst-color-surface: #edeff2;
-  --pst-color-inline-code: #002863;
-  --pst-color-text-base: #212121;
-  --pst-color-text-muted: #6d6d6d;
-  --pst-color-border: #dedede;
-}
-html {
-  --pst-font-family-base: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --pst-font-family-heading: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --pst-font-family-monospace: "Source Code Pro", Monaco, "Lucida Console", monospace;
-}
-.bd-article { line-height: 1.6; }
-.bd-article h1 { font-weight: 300; font-size: 2.6rem; letter-spacing: -0.01em; }
-.bd-article h2 { font-weight: 400; margin-top: 2.4rem; }
-.bd-article h1, .bd-article h2 { border: 0; }
-.bd-article div.highlight pre { border: 0; border-radius: 0; }
-.bd-article table thead th { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.06em; color: #5f5f5f; }
-
 /* the footer's small waveform, and the camel that "ocaml" calls */
 #on-time { display: block; margin: 12px 0 0; opacity: 0.45; }
 #camel { position: fixed; bottom: 6px; left: -40px; font-size: 26px; pointer-events: none; animation: camel 6s linear forwards; }
 @keyframes camel { to { left: 100vw; } }
-html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
 
 .uart-demo {
   margin: 1.4rem 0 1rem;
-  padding: 1.1rem 1.25rem;
-  background: #101925;
-  color: #f2f6fc;
+  padding: 1rem 1.25rem;
+  background: var(--pst-color-surface);
+  border-left: 0.2rem solid var(--pst-color-primary);
+  border-radius: 0.25rem;
 }
 .uart-demo p { margin: 0 0 0.85rem; }
 .uart-pair {
@@ -59,17 +34,18 @@ html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
 .uart-pair a {
   display: grid;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #53627a;
-  color: #98dfaa;
+  border: 1px solid var(--pst-color-border);
+  border-radius: 0.25rem;
+  background: var(--pst-color-background);
+  color: var(--ok);
   text-decoration: none;
 }
-.uart-pair a + a { color: #ffaaa4; }
-.uart-pair a:is(:hover, :focus-visible) { border-color: currentColor; background: #1b2d41; }
-.uart-pair code { background: none; padding: 0; border: 0; color: white; font-size: 1.05rem; }
-.uart-pair b { color: #ffcf56; }
+.uart-pair a + a { color: var(--bad); }
+.uart-pair a:is(:hover, :focus-visible) { border-color: currentColor; }
+.uart-pair code { background: none; padding: 0; border: 0; color: var(--pst-color-text-base); }
+.uart-pair b { color: var(--warn); }
 .uart-pair span { font-size: 0.93rem; }
-.uart-demo small { display: block; margin-top: 0.8rem; color: #c1ccdb; }
-.bd-article .uart-demo small a { color: #9ecbff; }
+.uart-demo small { display: block; margin-top: 0.8rem; color: var(--pst-color-text-muted); }
 .demo-links { display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap; }
 
 .bd-article section:has(> .bench-photo) { display: flow-root; }
@@ -93,7 +69,7 @@ html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
   cursor: pointer;
 }
 .lin-traces label:hover { border-color: currentColor; }
-.lin-traces input:checked + label { background: #124ab3; color: white; border-color: #124ab3; }
+.lin-traces input:checked + label { background: var(--pst-color-link); color: var(--pst-color-background); border-color: var(--pst-color-link); }
 .lin-traces input:focus-visible + label { outline: 3px solid #ce8500; outline-offset: 2px; }
 .lin-traces figure { display: none; width: 100%; margin: 0.35rem 0 0; }
 #lin-reply:checked ~ .lin-reply,
@@ -105,3 +81,9 @@ html[data-theme="light"] .bd-article :is(h1, h2, h3) { color: #002863; }
   .lin-traces label:first-of-type { flex-basis: 100%; }
   .lin-traces label { padding-inline: 0.4rem; }
 }
+
+.navbar-brand img { max-height: 6rem; width: auto; }
+
+/* the bar over the page only repeats the menu's search */
+html { --pst-header-height: 0rem; }
+.bd-header { display: none; }

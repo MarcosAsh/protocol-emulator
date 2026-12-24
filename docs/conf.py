@@ -19,10 +19,7 @@ myst_heading_anchors = 3
 html_theme = "sphinx_book_theme"
 templates_path = ["_templates"]
 html_static_path = ["_static"]
-html_css_files = [
-    "https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap",
-    "custom.css",
-]
+html_css_files = ["tools.css", "custom.css"]
 html_js_files = ["extra.js"]
 html_title = "protocol-emulator"
 html_logo = "cat.svg"
@@ -32,6 +29,9 @@ html_theme_options = {
     "repository_url": "https://github.com/MarcosAsh/protocol-emulator",
     "use_repository_button": True,
     "navigation_with_keys": False,
+    # a button up there takes over the phone menu's
+    "navbar_persistent": [],
+    "use_download_button": False,
 }
 
 

@@ -57,28 +57,6 @@ ORIGINS = {
 }
 RUNS_ON = f'The drawn and held-out runs are on <a href="{FLEXIBILITY}">Flexibility</a>.'
 
-CSS = """
-:root { --bg: #fff; --fg: #1a1a1a; --muted: #666; --code: #f4f4f4; --line: #ddd;
-  --bad: #b3261e; --ok: #1b6e2d; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #161616; --fg: #e8e8e8; --muted: #9a9a9a; --code: #232323;
-    --line: #333; --bad: #f2837c; --ok: #7fd18f; }
-}
-* { box-sizing: border-box; }
-body { font: 14px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 16px;
-  max-width: 64rem; background: var(--bg); color: var(--fg); }
-a { color: inherit; }
-code, pre { font: 12px/1.4 ui-monospace, monospace; background: var(--code); }
-pre { padding: 8px; overflow-x: auto; max-height: 28rem; }
-table { border-collapse: collapse; display: block; overflow-x: auto; }
-th, td { border: 1px solid var(--line); padding: 2px 6px; text-align: left; }
-.muted { color: var(--muted); }
-.bad { color: var(--bad); font-weight: 600; }
-.ok { color: var(--ok); }
-img { max-width: 100%; background: #fff; }
-"""
-
-
 def read_tsv(path):
     with open(path, newline="") as f:
         return list(csv.DictReader(f, delimiter="\t"))
@@ -89,14 +67,12 @@ def esc(x):
 
 
 def page(title, body, up=None):
-    nav = '<a href="../">protocol-emulator</a>'
-    if up:
-        nav += f' / <a href="{up}">all protocols</a>'
+    nav = f'<p><a href="{up}">All protocols</a></p>\n' if up else ""
     return (f'<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            f'<meta name="color-scheme" content="light dark">\n<title>{esc(title)}</title>\n'
-            f'<link rel="icon" href="data:,">\n<style>{CSS}</style>\n</head>\n<body>\n'
-            f'<p>{nav}</p>\n<h1>{esc(title)}</h1>\n{body}\n</body>\n</html>\n')
+            f'<title>{esc(title)}</title>\n'
+            f'<link rel="stylesheet" href="../_static/tools.css">\n</head>\n<body>\n'
+            f'<div class="tool corpus">\n{nav}{body}\n</div>\n</body>\n</html>\n')
 
 
 def table(head, rows, cls=None):

@@ -115,12 +115,8 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 <li><a href="writeup.pdf">Write-up</a>: the whole entry in 13 pages, as a PDF.</li>
 <li><a href="playground/">Firmware timing playground</a>: the assembler, the timing analyser and the kernel, compiled to JavaScript with js_of_ocaml.</li>
 <li><a href="die/">Live die</a>: the hardened die, cells and wires lit as they switch.</li>
-<!-- results -->
 <li><a href="results/">Results</a>: the claims CI checks, the job that checks each, and its last run on main.</li>
-<!-- /results -->
-<!-- corpus -->
 <li><a href="corpus/">Protocol corpus</a>: each protocol's limits, firmware, certificate and board runs, failures included.</li>
-<!-- /corpus -->
 <li><a id="viewer" href="https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&amp;model=https%3A%2F%2Fmarcosash.github.io%2Fprotocol-emulator%2Ftinytapeout.oas">3D viewer</a>: the last green gds run on main in Tiny Tapeout's GDS viewer, also as <a href="tinytapeout.gds">GDS</a> and <a href="tinytapeout.oas">OASIS</a>, and its <a href="gds_render.png">render</a>.</li>
 </ul>
 
@@ -145,11 +141,25 @@ protocols
 
 ```{toctree}
 :hidden:
+:caption: Try it
+:maxdepth: 1
+
+Playground <playground/index>
+playground/board
+playground/lab
+lab
+die/index
+```
+
+```{toctree}
+:hidden:
 :caption: Evidence
 :maxdepth: 1
 
 verification
 flexibility
+results/index
+corpus/index
 ai-use
 ```
 
@@ -159,16 +169,4 @@ ai-use
 :maxdepth: 1
 
 hardware
-lab
-```
-
-```{toctree}
-:hidden:
-:caption: Site
-:maxdepth: 1
-
-Playground <https://marcosash.github.io/protocol-emulator/playground/>
-Results <https://marcosash.github.io/protocol-emulator/results/>
-Live die <https://marcosash.github.io/protocol-emulator/die/>
-Repository <https://github.com/MarcosAsh/protocol-emulator>
 ```

@@ -1,8 +1,8 @@
 name: pages
 
-# Deploys the site, and is the only workflow that does. The docs/ pages are the root, with
-# the playground from main, the results page, the live die, the 3D viewer of the gds run
-# the README cites beside them. Runs after gds and results.
+# Deploys the site, and is the only workflow that does. The docs/ pages are the root, and
+# pages/frame.py puts the playground, the live die, the results and the corpus inside
+# theirs. The chip is from the gds run the README cites. Runs after gds and results.
 # js_of_ocaml is never locked.
 on:
   push:
@@ -219,7 +219,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: playground
-          path: site/playground
+          path: tools/playground
 
       # used as committed: demo/live_die.py builds the die's data by hand from one gds run.
       # test/evidence.py fetches the chip
@@ -238,7 +238,7 @@ jobs:
           sparse-checkout-cone-mode: false
           path: repo
 
-      # docs/ built with Sphinx is the site's root, and the pages below go up next to it
+      # docs/ built with Sphinx is the site's root
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
@@ -248,13 +248,18 @@ jobs:
         run: |
           pip install -r repo/docs/requirements.txt
           sphinx-build -W -b html repo/docs docs-html
+          mkdir -p site
           cp -r docs-html/. site/
           rm -rf site/.doctrees site/.buildinfo
 
-      - name: Add the live die
+      - name: Add the playground and the live die
         run: |
-          mkdir -p site/die
-          cp repo/pages/die/index.html repo/pages/die/die.js repo/pages/die/die.bin site/die/
+          for page in index lab board; do
+            python3 repo/pages/frame.py site playground/$page.html tools/playground/$page.html
+          done
+          cp tools/playground/playground.bc.js site/playground/
+          python3 repo/pages/frame.py site die/index.html repo/pages/die/index.html
+          cp repo/pages/die/die.js repo/pages/die/die.bin site/die/
 
       # test/corpus.py's pages from the corpus job (the site goes up without them)
       - name: Download the corpus
@@ -262,7 +267,16 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: corpus
-          path: site/corpus
+          path: tools/corpus
+
+      - name: Add the corpus
+        run: |
+          if [ -f tools/corpus/index.html ] \
+            && python3 repo/pages/frame.py site corpus tools/corpus; then
+            cp -r tools/corpus/. site/corpus/
+          else
+            echo "::warning::no corpus pages"
+          fi
 
       # test/results.py's page from the last passing results run (the site goes up
       # without it)
@@ -273,9 +287,7 @@ jobs:
           run=$(gh run list -R "${{ github.repository }}" --workflow results.yaml --branch main \
             --status success --limit 1 --json databaseId --jq '.[0].databaseId') || true
           if gh run download "$run" -R "${{ github.repository }}" -n results -D results \
-            && [ -f results/results.html ]; then
-            mkdir -p site/results
-            cp results/results.html site/results/index.html
+            && python3 repo/pages/frame.py site results/index.html results/results.html; then
             echo "results from results run $run" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::no results page in results run $run"
@@ -296,8 +308,7 @@ jobs:
           echo "pdk=$(jq -r .PDK chip/tt_submission/tt_submission/pdk.json)" >> "$GITHUB_OUTPUT"
           echo "chip from gds run $run, from $source" >> "$GITHUB_STEP_SUMMARY"
 
-      # the viewer's pdk as the gds run has it, and the results and corpus links only if
-      # their pages went up
+      # the viewer's pdk as the gds run has it
       - name: Finish the landing page
         env:
           PDK: ${{ steps.chip.outputs.pdk }}
@@ -305,8 +316,6 @@ jobs:
           cp repo/docs/die.png repo/docs/architecture.svg repo/info.yaml repo/docs/writeup/writeup.pdf site/
           sed -i -e "s|?pdk=[^&]*&|?pdk=$PDK\&|" site/index.html
           grep -q "?pdk=$PDK&" site/index.html
-          [ -f site/results/index.html ] || sed -i '/<!-- results -->/,/<!-- \/results -->/d' site/index.html
-          [ -f site/corpus/index.html ] || sed -i '/<!-- corpus -->/,/<!-- \/corpus -->/d' site/index.html
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5

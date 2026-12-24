@@ -716,10 +716,10 @@ function drawScrub() {
   const { width, height, dpr } = size(scrub, scrub);
   const c = scrubCtx;
   const style = getComputedStyle(document.documentElement);
-  const text = style.getPropertyValue("--text").trim();
+  const text = style.getPropertyValue("--fg").trim();
   const muted = style.getPropertyValue("--muted").trim();
   const line = style.getPropertyValue("--line").trim();
-  const accent = style.getPropertyValue("--accent").trim();
+  const accent = style.getPropertyValue("--link").trim();
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, width, height);
   const x = (cycle) => (cycle / (h.cycles - 1)) * width;
@@ -1066,19 +1066,13 @@ function wireInput() {
       find("");
     }
   });
-  $("theme").onclick = () => {
-    const next = isDark() ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("die-theme", next);
-    } catch (_) {}
-    retheme();
-  };
+  new MutationObserver(retheme).observe(document.documentElement, { attributeFilter: ["data-theme"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);
 
   // visual6502's keys: z and x zoom, n steps
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("select, input") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === " " && e.target.closest("button, a, label, summary")) return;
     const step = e.shiftKey ? 16 : 1;
     const keys = {
       " ": () => play(!state.playing),
@@ -1119,10 +1113,6 @@ function retheme() {
 }
 
 async function main() {
-  try {
-    const theme = localStorage.getItem("die-theme");
-    if (theme) document.documentElement.dataset.theme = theme;
-  } catch (_) {}
   let data;
   try {
     data = await load("die.bin");

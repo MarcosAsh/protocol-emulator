@@ -4,111 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Remote Lab</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap">
-<!-- Not published yet: until the lab is switched on, the pages workflow uploads only
-     index.html and playground.bc.js. Jobs come in through .github/ISSUE_TEMPLATE/lab.yml. -->
-<style>
-  :root {
-    --bg: #fff; --fg: #212121; --muted: #6d6d6d; --head: #002863; --link: #0b62b8;
-    --code: #edeff2; --line: #dedede; --field: #fff;
-    --ok: #1a7f37; --ok-bg: #e7f4ea; --bad: #c62828; --bad-bg: #fbeaea;
-    --warn: #8a5a00; --warn-bg: #fdf3e1; --mark: #e08a00; --model: #6b7bd6;
-    --mono: "Source Code Pro", Monaco, "Lucida Console", monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #14181f; --fg: #e4e6ea; --muted: #9aa1ab; --head: #9cc3ff; --link: #7fb2ff;
-      --code: #1d232c; --line: #2f3742; --field: #181d25;
-      --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
-      --warn: #e0b050; --warn-bg: #2a2214; --model: #9aa6ee;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #14181f; --fg: #e4e6ea; --muted: #9aa1ab; --head: #9cc3ff; --link: #7fb2ff;
-    --code: #1d232c; --line: #2f3742; --field: #181d25;
-    --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
-    --warn: #e0b050; --warn-bg: #2a2214; --model: #9aa6ee;
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { font: 15px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }
-  main { max-width: 72rem; margin: 0 auto; padding: 0 24px 64px; }
-  a { color: var(--link); }
-  a:hover { color: var(--head); }
-  .top { border-bottom: 1px solid var(--line); }
-  .top div { max-width: 72rem; margin: 0 auto; padding: 12px 24px; display: flex; gap: 20px; align-items: baseline; font-size: 14px; }
-  .top a { text-decoration: none; color: var(--muted); }
-  .top a.home { color: var(--head); font-weight: 600; margin-right: auto; }
-  .top a:hover, .top a[aria-current] { color: var(--head); }
-  h1 { color: var(--head); font-weight: 300; font-size: 2.4rem; letter-spacing: -0.01em; margin: 32px 0 4px; }
-  h2 { color: var(--head); font-weight: 400; font-size: 1.35rem; margin: 36px 0 8px; }
-  h3 { color: var(--head); font-weight: 600; font-size: 0.95rem; }
-  .muted { color: var(--muted); }
-  p.muted { font-size: 14px; max-width: 52rem; }
-  nav { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin: 16px 0 20px; }
-  nav a { color: var(--muted); text-decoration: none; padding: 10px 0; font-size: 12px; font-weight: 600;
-          text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  nav a:hover { color: var(--head); }
-  nav a[aria-current] { color: var(--head); border-bottom-color: var(--head); }
-  textarea, pre { font: 13px/1.5 var(--mono); width: 100%; background: var(--code); color: var(--fg); border: 0; padding: 12px 14px; margin: 0 0 12px; }
-  textarea { resize: vertical; border: 1px solid transparent; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-  textarea:focus { outline: none; border-color: var(--link); background: var(--field); }
-  pre { overflow-x: auto; white-space: pre; }
-  pre:empty { display: none; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0; font-size: 14px; }
-  .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
-  input, select { font: 13px var(--mono); color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
-  input[type=checkbox], input[type=range] { padding: 0; accent-color: var(--head); }
-  input[type=number] { width: 6rem; }
-  input:focus, select:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--link) 25%, transparent); }
-  button { font: 600 13px "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--head); background: var(--bg);
-           border: 1px solid var(--head); border-radius: 3px; padding: 6px 14px; cursor: pointer; }
-  button:hover { background: var(--code); }
-  button.go { color: #fff; background: var(--head); }
-  button.go:hover { background: var(--link); border-color: var(--link); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.go { color: #0d1117; } }
-  :root[data-theme="dark"] button.go { color: #0d1117; }
-  details { margin: 12px 0; }
-  summary { cursor: pointer; color: var(--head); font-weight: 600; font-size: 14px; }
-  .verdict { font-size: 1rem; font-weight: 600; margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--muted); background: var(--code); }
-  .verdict:empty { display: none; }
-  .verdict.ok, .verdict.accepted { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
-  .verdict.bad, .verdict.refused { color: var(--bad); border-color: var(--bad); background: var(--bad-bg); }
-  .ok, .accepted { color: var(--ok); }
-  .bad, .refused { color: var(--bad); }
-  .warn { color: var(--warn); }
-  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
-  @media (max-width: 52rem) { .split { grid-template-columns: 1fr; } }
-  .split pre, #mutation pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .wave { overflow-x: auto; background: var(--code); color: var(--head); padding: 8px 4px; margin: 0 0 12px; }
-  .wave svg { display: block; }
-  .wave text { font-family: var(--mono); }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  th { text-align: left; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  @media (max-width: 40rem) {
-    main { padding: 0 16px 48px; }
-    .top div { flex-wrap: wrap; gap: 4px 16px; padding: 10px 16px; }
-    .top a.home { width: 100%; }
-    h1 { font-size: 1.9rem; }
-    nav { gap: 16px; overflow-x: auto; white-space: nowrap; }
-  }
-  footer { max-width: 72rem; margin: 0 auto; padding: 16px 24px 32px; border-top: 1px solid var(--line); font-size: 13px; }
-  #diagram { height: 16rem; }
-  #frames { height: 5rem; }
-  #bench:empty, #result-label:empty { display: none; }
-  #provenance td:first-child, #files td:first-child { color: var(--muted); white-space: nowrap; }
-  td code { word-break: break-all; }
-  #how { background: var(--code); padding: 12px 16px; font-size: 14px; }
-  #how p { max-width: 52rem; }
-</style>
+<link rel="stylesheet" href="../_static/tools.css">
 </head>
 <body>
-<header class="top"><div><a class="home" href="../">protocol-emulator</a><a href="../">Docs</a><a href="./">Playground</a><a href="lab.html" aria-current="page">Remote lab</a><a href="https://github.com/MarcosAsh/protocol-emulator">GitHub</a></div></header>
-<main>
-<h1>Remote lab</h1>
-<nav><a href="#draw">Draw</a><a href="#result">Result</a></nav>
+<div class="tool lab">
+<nav class="tabs"><a href="#draw">Draw</a><a href="#result">Result</a></nav>
 <section id="draw-tab">
 <p class="muted">The kernel checks the job here, in the same code the bench's worker
 runs. A diagram runs on the table interpreter the kernel certified once. Firmware runs
@@ -177,7 +77,7 @@ it to check each against the hashes result.json records.</p>
 <h2>Files</h2>
 <table id="files"></table>
 </section>
-</main>
+</div>
 <footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a></footer>
 <script src="playground.bc.js"></script>
 <script>
@@ -453,8 +353,8 @@ it to check each against the hashes result.json records.</p>
 
   const tab = () => {
     const name = location.hash === "#result" ? "result" : "draw";
-    document.querySelectorAll("section").forEach((s) => { s.hidden = s.id !== name + "-tab"; });
-    document.querySelectorAll("nav a").forEach((a) => {
+    document.querySelectorAll(".tool > section").forEach((s) => { s.hidden = s.id !== name + "-tab"; });
+    document.querySelectorAll(".tabs a").forEach((a) => {
       if (a.hash === "#" + name) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });

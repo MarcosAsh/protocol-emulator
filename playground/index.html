@@ -4,144 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Firmware Timing Playground</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap">
-<style>
-  :root {
-    --bg: #fff; --fg: #212121; --muted: #6d6d6d; --head: #002863; --link: #0b62b8;
-    --code: #edeff2; --line: #dedede; --field: #fff;
-    --ok: #1a7f37; --ok-bg: #e7f4ea; --bad: #c62828; --bad-bg: #fbeaea;
-    --warn: #8a5a00; --warn-bg: #fdf3e1; --mark: #e08a00; --model: #6b7bd6;
-    --mono: "Source Code Pro", Monaco, "Lucida Console", monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #14181f; --fg: #e4e6ea; --muted: #9aa1ab; --head: #9cc3ff; --link: #7fb2ff;
-      --code: #1d232c; --line: #2f3742; --field: #181d25;
-      --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
-      --warn: #e0b050; --warn-bg: #2a2214; --model: #9aa6ee;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #14181f; --fg: #e4e6ea; --muted: #9aa1ab; --head: #9cc3ff; --link: #7fb2ff;
-    --code: #1d232c; --line: #2f3742; --field: #181d25;
-    --ok: #57c27a; --ok-bg: #16281d; --bad: #ef6a6a; --bad-bg: #2c1818;
-    --warn: #e0b050; --warn-bg: #2a2214; --model: #9aa6ee;
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { font: 15px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }
-  main { max-width: 72rem; margin: 0 auto; padding: 0 24px 64px; }
-  a { color: var(--link); }
-  a:hover { color: var(--head); }
-  .top { border-bottom: 1px solid var(--line); }
-  .top div { max-width: 72rem; margin: 0 auto; padding: 12px 24px; display: flex; gap: 20px; align-items: baseline; font-size: 14px; }
-  .top a { text-decoration: none; color: var(--muted); }
-  .top a.home { color: var(--head); font-weight: 600; margin-right: auto; }
-  .top a:hover, .top a[aria-current] { color: var(--head); }
-  h1 { color: var(--head); font-weight: 300; font-size: 2.4rem; letter-spacing: -0.01em; margin: 32px 0 4px; }
-  h2 { color: var(--head); font-weight: 400; font-size: 1.35rem; margin: 36px 0 8px; }
-  h3 { color: var(--head); font-weight: 600; font-size: 0.95rem; }
-  .muted { color: var(--muted); }
-  p.muted { font-size: 14px; max-width: 52rem; }
-  nav { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin: 16px 0 20px; }
-  nav a { color: var(--muted); text-decoration: none; padding: 10px 0; font-size: 12px; font-weight: 600;
-          text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  nav a:hover { color: var(--head); }
-  nav a[aria-current] { color: var(--head); border-bottom-color: var(--head); }
-  textarea, pre { font: 13px/1.5 var(--mono); width: 100%; background: var(--code); color: var(--fg); border: 0; padding: 12px 14px; margin: 0 0 12px; }
-  textarea { resize: vertical; border: 1px solid transparent; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-  textarea:focus { outline: none; border-color: var(--link); background: var(--field); }
-  pre { overflow-x: auto; white-space: pre; }
-  pre:empty { display: none; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0; font-size: 14px; }
-  .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
-  #uart-delay { background: var(--code); padding: 10px 14px; gap: 8px; }
-  #uart-delay[hidden] { display: none; }
-  #uart-delay span { margin-right: 8px; }
-  #uart-delay button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--head); }
-  @media (max-width: 720px) {
-    #firmware-tab .split > div { grid-row: 1; }
-    #uart-delay button { padding-inline: 9px; }
-  }
-  input, select { font: 13px var(--mono); color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
-  input[type=checkbox], input[type=range] { padding: 0; accent-color: var(--head); }
-  input[type=number] { width: 6rem; }
-  input:focus, select:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--link) 25%, transparent); }
-  button { font: 600 13px "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--head); background: var(--bg);
-           border: 1px solid var(--head); border-radius: 3px; padding: 6px 14px; cursor: pointer; }
-  button:hover { background: var(--code); }
-  button.go { color: #fff; background: var(--head); }
-  button.go:hover { background: var(--link); border-color: var(--link); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.go { color: #0d1117; } }
-  :root[data-theme="dark"] button.go { color: #0d1117; }
-  details { margin: 12px 0; }
-  summary { cursor: pointer; color: var(--head); font-weight: 600; font-size: 14px; }
-  .verdict { font-size: 1rem; font-weight: 600; margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--muted); background: var(--code); }
-  .verdict:empty { display: none; }
-  .verdict.ok, .verdict.accepted { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
-  .verdict.bad, .verdict.refused { color: var(--bad); border-color: var(--bad); background: var(--bad-bg); }
-  .ok, .accepted { color: var(--ok); }
-  .bad, .refused { color: var(--bad); }
-  .warn { color: var(--warn); }
-  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
-  @media (max-width: 52rem) { .split { grid-template-columns: 1fr; } }
-  .split pre, #mutation pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .wave { overflow-x: auto; background: var(--code); color: var(--head); padding: 8px 4px; margin: 0 0 12px; }
-  .wave svg { display: block; }
-  .wave text { font-family: var(--mono); }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  th { text-align: left; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  @media (max-width: 40rem) {
-    main { padding: 0 16px 48px; }
-    .top div { flex-wrap: wrap; gap: 4px 16px; padding: 10px 16px; }
-    .top a.home { width: 100%; }
-    h1 { font-size: 1.9rem; }
-    nav { gap: 16px; overflow-x: auto; white-space: nowrap; }
-  }
-  footer { max-width: 72rem; margin: 0 auto; padding: 16px 24px 32px; border-top: 1px solid var(--line); font-size: 13px; }
-  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict) { font-size: 1rem; font-weight: 600; margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--muted); background: var(--code); }
-  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict):empty { display: none; }
-  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict).accepted { border-color: var(--ok); background: var(--ok-bg); }
-  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict).refused { border-color: var(--bad); background: var(--bad-bg); }
-  :is(#verdict, #pio-verdict, #diagram-verdict, #table-verdict).muted { color: var(--muted); }
-  #source { height: 26rem; }
-  #pio-source { height: 18rem; }
-  #pio-spec { height: 9rem; }
-  #diagram-source { height: 16rem; }
-  #diagram-frames { height: 5rem; }
-  #table-source { height: 16rem; }
-  #sim-error:empty, #mutation-error:empty, #isa-text:empty { display: none; }
-  #table-examples { list-style: none; padding: 0; margin: 8px 0 12px; font-size: 14px; }
-  #table-examples li { margin: 6px 0; }
-  #table-examples button { margin-right: 6px; }
-  #mutation { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-  #mutation h3 { margin: 0; }
-  @media (max-width: 40rem) { #mutation { grid-template-columns: 1fr; } }
-  #waits { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
-  #waits button { font: 12px var(--mono); color: var(--fg); border-color: var(--line); padding: 4px 10px; }
-  #waits button[aria-pressed=true] { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
-  #dares pre { max-height: 9rem; overflow: auto; margin: 0; padding: 6px 8px; }
-  #dares td:first-child { white-space: nowrap; }
-  #isa-bits { display: flex; flex-wrap: wrap; gap: 3px; margin: 12px 0; }
-  #isa-bits button { width: 2.5rem; padding: 6px 0; font: 600 14px var(--mono); color: var(--fg); border-color: var(--line); }
-  #isa-bits small { display: block; color: var(--muted); font-size: 10px; font-weight: 400; }
-  #isa-fields { width: auto; min-width: 28rem; }
-  #isa-table td, #isa-fields td { font-family: var(--mono); font-size: 12px; }
-  .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 6px; }
-  #cat { padding: 0; border: 0; vertical-align: middle; margin-left: 8px; }
-  #cat img { display: block; }
-  #cat[aria-expanded=true] img { transform: rotate(-15deg); }
-  #postcard { color: var(--head); font: 600 14px var(--mono); }
-  .win-ok { fill: var(--ok); } .win-bad { fill: var(--bad); }
-</style>
+<link rel="stylesheet" href="../_static/tools.css">
 </head>
 <body>
-<header class="top"><div><a class="home" href="../">protocol-emulator</a><a href="../">Docs</a><a href="./" aria-current="page">Playground</a><a href="lab.html">Remote lab</a><a href="https://github.com/MarcosAsh/protocol-emulator">GitHub</a></div></header>
-<main>
-<h1>Firmware timing playground</h1>
-<nav><a href="#firmware">Firmware</a><a href="#pio">PIO</a><a href="#diagram">Diagram</a><a href="#datasheet">Datasheet</a><a href="#isa">ISA</a></nav>
+<div class="tool playground">
+<nav class="tabs"><a href="#firmware">Firmware</a><a href="#pio">PIO</a><a href="#diagram">Diagram</a><a href="#datasheet">Datasheet</a><a href="#isa">ISA</a></nav>
 <section id="firmware-tab">
 <div class="controls" id="uart-delay" hidden>
   <span><code id="uart-line"></code> &nbsp;·&nbsp; 16 cycles per bit</span>
@@ -325,7 +192,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
 <h2>Every opcode</h2>
 <div id="isa-table"></div>
 </section>
-</main>
+</div>
 <footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a>
 <button id="cat" aria-label="Pet the carrier board cat" aria-expanded="false" aria-controls="cat-hint"><img alt="" width="30" height="30" src="../_static/cat.svg"></button>
 <p id="cat-hint" hidden>My whiskers double as a logic analyser. Try <code>0x6d,0x65,0x6f,0x77</code> in Host words on uart_tx with no delay, then press Simulate.</p>
@@ -846,8 +713,8 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     const tab = ["#pio", "#diagram", "#datasheet", "#isa"].includes(location.hash) ? location.hash.slice(1) : "firmware";
     if (tab === "diagram" && !diagramRan) { diagramRan = true; runDiagram(); }
     if (tab === "datasheet" && !tableRan) { tableRan = true; $("table-source").value = pe.tableExamples[0][2]; runTable(); }
-    document.querySelectorAll("section").forEach((s) => { s.hidden = s.id !== tab + "-tab"; });
-    document.querySelectorAll("nav a").forEach((a) => {
+    document.querySelectorAll(".tool > section").forEach((s) => { s.hidden = s.id !== tab + "-tab"; });
+    document.querySelectorAll(".tabs a").forEach((a) => {
       if (a.hash === "#" + tab) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });

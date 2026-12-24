@@ -4,124 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Will the chip start? · Protocol emulator</title>
-<style>
-:root {
-  color-scheme:light dark;
-  --bg:#f4f6fa;--fg:#152b44;--sub:#475c73;--line:#cbd5e1;--panel:#fff;--faint:#eaf0f6;
-  --blue:#165aab;--tint:#e7f1ff;--green:#006654;--amber:#914606;--dark:#102132;
-}
-@media (prefers-color-scheme:dark) {
-  :root {--bg:#10151d;--fg:#f0f5ff;--sub:#b1c1d4;--line:#354556;--panel:#19232f;--faint:#223141;
-    --blue:#98caff;--tint:#233f5c;--green:#6fe4c8;--amber:#ffd07b;--dark:#0d1926}
-}
-*{box-sizing:border-box}
-body{margin:0 auto;width:min(960px,92%);background:var(--bg);color:var(--fg);font:16px/1.48 system-ui,sans-serif}
-header,footer,.row,.brand,nav,.buttons,.adjust,.readings,.handle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header,.row,footer,.handle{justify-content:space-between}
-header,footer{font-size:14px;padding:17px 0}
-header{border-bottom:1px solid var(--line)}
-footer{border-top:1px solid var(--line);margin:28px 0;color:var(--sub)}
-nav{gap:20px}
-a{color:var(--blue);text-underline-offset:3px}
-a:hover{text-decoration-thickness:2px}
-.brand{font-size:18px;font-weight:650;color:var(--fg);text-decoration:none;letter-spacing:-.02em}
-.brand svg{height:27px;width:40px;color:var(--blue)}
-h1,h2,p,pre{margin:0}
-h1{font-size:clamp(31px,5vw,47px);letter-spacing:-.044em;line-height:1.12;margin:26px 0 8px}
-h2{font-size:clamp(19px,2.4vw,25px);letter-spacing:-.025em;line-height:1.25}
-.lead{max-width:76ch;color:var(--sub);font-size:clamp(16px,1.8vw,18px)}
-#card{margin-top:22px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
-.controls{padding:18px 22px;display:grid;grid-template-columns:1fr 1.36fr;gap:28px;align-items:start}
-label,.label,small,.fine{color:var(--sub);font-size:14px}
-button,input,select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px}
-button,select{cursor:pointer;font-weight:600;padding:8px 14px}
-button:hover,select:hover{border-color:var(--blue)}
-button:disabled{opacity:.48;cursor:default}
-button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-select{font-size:16px;width:100%;margin-top:6px;max-width:100%}
-.adjust{flex-wrap:nowrap;gap:6px;margin-top:6px}
-.adjust button{font-size:21px;font-weight:500;min-width:43px;line-height:1;padding:5px}
-.adjust input[type=number]{font:600 19px ui-monospace,monospace;text-align:center;padding:0;width:74px;appearance:textfield}
-.adjust input::-webkit-inner-spin-button,.adjust input::-webkit-outer-spin-button{appearance:none}
-input[type=range]{accent-color:var(--blue);flex:1;min-width:42px;width:100%;margin:0 7px 0 0;padding:0;cursor:ew-resize}
-.handle{gap:4px}
-#examples{background:none;color:var(--blue);border:none;min-height:0;font:500 14px/1.4 system-ui;padding:0}
-#examples:hover{text-decoration:underline}
-#question{grid-column:1/-1;color:var(--sub);margin-top:-14px}
-.scope{background:var(--dark);padding:17px 22px 18px;color:#e5efff}
-.scope .row{font-size:14px;gap:6px}
-#mark{color:#ffd17a}
-#scale{font:13px/1.5 ui-monospace,monospace;color:#c3d6e8}
-#rail{height:70px;position:relative;margin:14px 0 1px}
-#track{position:absolute;inset:10px 0 29px;background:#304356;border-radius:4px}
-#fill,#grid{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#88baff;transition:width .14s ease}
-#fill.ok{background:#70d9bf} #fill.stop{background:#ffbf78}
-#grid{width:100%;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--step) - 2px),var(--dark) calc(var(--step) - 2px) var(--step))}
-#cursor{position:absolute;top:-9px;bottom:-6px;border-left:2px solid #fff}
-#boundary{position:absolute;inset:-9px auto -6px;border-left:2px dashed #ffcf6d}
-.ticks{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:end;color:#c3d6e8;font-size:13px;line-height:18px}
-#caption{font-size:14px;color:#d9e8f7}
-#ask,#answer{padding:19px 22px}
-.primary{background:#195ca7;color:#fff;border-color:#195ca7}
-.primary:hover{background:#0b4a91;border-color:#0b4a91}
-#ask .buttons button{min-width:139px}
-.small{background:none;color:var(--blue);border:none;padding-inline:0;font-size:14px;min-height:36px}
-.small:hover{text-decoration:underline}
-.readings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 8px}
-.stat{background:var(--faint);border-radius:10px;padding:13px 15px}
-.stat strong{display:block;font-size:21px;font-weight:660;letter-spacing:-.02em;line-height:1.35;margin:3px 0}
-.stat p,#why{font-size:15px;color:var(--sub)}
-.good{color:var(--green)} .bad{color:var(--amber)}
-#why{margin:11px 0 14px}
-#experiment{margin-bottom:13px}
-#answer .buttons button{font-size:15px}
-#answer .buttons .small{margin-left:auto}
-#bits{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:390px;margin:12px 0}
-#bits button{font:18px ui-monospace,monospace;min-width:0;padding:5px}
-#bits [aria-pressed=true]{color:white;background:#195ca7;border-color:#195ca7}
-#byte-demo{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px;margin:12px 0}
-#byte-demo .handle{justify-content:flex-start}
-#byte-demo select{width:auto;min-width:0}
-#trial{font-size:17px;font-weight:650}
-details{border-top:1px solid var(--line);padding:15px 0}
-details:last-of-type{padding-bottom:0}
-summary{font-size:16px;font-weight:600;cursor:pointer;color:var(--blue)}
-details p{max-width:80ch;color:var(--sub);margin:10px 0}
-#proof{margin-top:16px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;background:var(--faint);padding:10px 12px;font-size:14px}
-code{font:14px ui-monospace,monospace;overflow-wrap:anywhere}
-.note{font-size:14px;color:var(--sub);margin:14px 0 22px}
-table{width:100%;border-collapse:collapse;font:15px/1.4 system-ui;text-align:left;font-variant-numeric:tabular-nums}
-td,th{padding:7px 4px;border-bottom:1px solid var(--line)}
-th{font-size:14px;color:var(--sub);font-weight:550}
-#table button{padding:4px 11px;min-height:38px;font-size:14px;background:var(--tint);color:var(--blue)}
-.scroll{overflow:auto}
-[hidden]{display:none!important}
-@media(max-width:675px){
-  header{gap:8px;padding:13px 0}nav{gap:14px}h1{margin-top:19px}
-  .controls{grid-template-columns:1fr;gap:11px;padding:13px 14px}
-  #question{margin-top:0;font-size:15px}
-  .scope,#ask,#answer{padding:14px}
-  #rail{height:64px;margin:8px 0 2px}
-  #mark,#scale,#caption{font-size:13px}
-  .buttons{gap:7px;width:100%}
-  #ask .buttons button,#answer .buttons button{flex:1;min-width:110px;padding:7px 9px}
-  #ask .small{min-height:31px}
-  .readings{gap:8px;margin:9px 0}
-  .stat{padding:10px}.stat strong{font-size:18px}.stat p{font-size:14px}
-  .stat .label{font-size:13px}
-  td,th{font-size:13px}#table button{font-size:13px;padding:4px 7px}
-}
-@media(prefers-reduced-motion:reduce){#fill{transition:none}}
-</style>
+<link rel="stylesheet" href="../_static/tools.css">
 </head>
 <body>
-<header>
- <a class="brand" href="index.html"><svg viewBox="0 0 40 27" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" d="M1 22H8V5H19V22H27V13H39"/></svg>Protocol emulator</a>
- <nav aria-label="Project"><a href="index.html">Playground</a><a href="#all">All eight programs</a></nav>
-</header>
-<main>
-<h1>Will the chip start?</h1>
+<div class="tool board">
 <p class="lead">Add a delay just before a deadline. Predict the chip’s decision, then compare it with a real FPGA recording.</p>
 <div id="card">
  <div class="controls">
@@ -199,8 +85,7 @@ th{font-size:14px;color:var(--sub);font-weight:550}
  <p><a id="source" href="#">Test code on GitHub</a> · <a id="records" href="#">Recording and hashes</a> · <a href="index.html">Try editing firmware</a></p>
  <p>FPGA image SHA-256<br><code id="image"></code></p>
 </details>
-</main>
-<footer><span>Protocol emulator · FPGA timing</span><a href="index.html">Firmware playground →</a></footer>
+</div>
 <script>
 'use strict';
 const data=BOARD_RECORDS;
@@ -345,7 +230,6 @@ $('reveal').onclick=()=>reveal();
 $('reset').onclick=()=>{shown=false;render();$('yes').focus()};
 $('adjacent').onclick=()=>adjust(programs[name].slack+(k===programs[name].slack?1:0));
 $('all').addEventListener('toggle',()=>{if($('all').open)$('all').scrollIntoView({block:'nearest'})});
-document.querySelector('a[href="#all"]').onclick=()=>{$('all').open=true};
 $('sample').href=source+'blob/'+rev+'/test/test_delay_variants.ml#L13-L49';
 $('byte-source').href=source+'blob/main/playground/can_bytes.ml';
 let byte=0x65;
