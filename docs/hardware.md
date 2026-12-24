@@ -64,6 +64,8 @@ decoders the bench uses.
 
 [Release v0.6.1](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.1) has
 `generate-linux-x86_64`, the Icepi Zero bitstream, and the chip's GDS and render.
+[Evidence 2026-12-24](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-12-24)
+keeps the final layout, with its timing and precheck reports.
 [Evidence 2026-11-03](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-11-03)
 holds the
 [board runs](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-11-03/board-evidence-2026-11-03.tar.gz)
