@@ -49,7 +49,7 @@ There are two cores, each with a deadline register, and \texttt{wait t+} release
 
 To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six, and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header, with a reply in a separate run (Figure~\ref{fig:lin}). All 14 have since run again on the final RTL.
 
-An AI model could have seen all of those in training, so I had Codex invent \href{https://github.com/MarcosAsh/protocol-emulator/blob/main/docs/flexibility.md\#twenty-four-invented-exchanges}{\underline{24 timed exchanges}}. It knew the wire and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the chip's docs and a simulator. All 24 passed their first scored run on the same build. I ran both models and set those limits, so it isn't an outside test.
+An AI model could have seen all of those in training, so I had Codex invent \href{https://github.com/MarcosAsh/protocol-emulator/blob/main/docs/flexibility.md\#twenty-four-invented-exchanges}{\underline{24 timed exchanges}}. It knew the wire and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the chip's docs and a simulator. All 24 passed their first scored run on the frozen build. I ran both models and set those limits, so it isn't an outside test.
 
 I've proved against the RTL that a program the chip accepts never misses a deadline on its core, under the assumptions on page~\pageref{sec:assumptions}. It can still send the wrong bits, and the proof can't see how slowly a wire rises.
 
@@ -92,9 +92,9 @@ The bytes still need a test. In Figure~\ref{fig:lin} engine 0 is the master and 
 
 \section*{Can it run protocols I didn't design it for?}
 
-I tried 14 protocols without changing the chip. The first 14 board runs used the same frozen FPGA build (SHA-256 prefix \texttt{012dc5e1b0769f12}).
+I tried 14 protocols without changing the chip. The November trial ran all of them on one frozen FPGA build (SHA-256 prefix \texttt{012dc5e1b0769f12}).
 
-I used a public randomness beacon (drand round 33346612) to pick six of sigrok's decoders. Before any run I pinned each spec by URL and hash. An agent wrote the firmware blind from the spec. Two readers extracted the timing limits separately and I settled the disagreements by hand (\href{https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_rulings.tsv}{\underline{all 388}}). Each run took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
+I used a public randomness beacon (drand round 33346612) to pick six of sigrok's decoders. Before any run I pinned each spec by URL and hash. An agent wrote the firmware blind from the spec. Two readers extracted the timing limits separately and I settled the disagreements by hand (\href{https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_rulings.tsv}{\underline{388 fields across all 14}}). Each run took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
 
 Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight passed the deadline check. Five passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same firmware, once the test gave sigrok a clean start. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
 
@@ -245,7 +245,7 @@ Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ether
 RTL simulations and recorded traces & 80 passes (53 tests and 27 replays). \\[4pt]
 Gate-level simulations of the layout in Figure~\ref{fig:die} & 75 passes, plus 180 with routed delays across slow, typical and fast corners. \\[4pt]
 Deliberate changes to the design & The tests detected 126 of 128 valid mutants. The other two were equivalent. \\[4pt]
-42 runs on the Icepi Zero & 34 passes, a partial LIN run, 6 learning runs and a failure in the Pico's PIO example. \\
+42 original runs on the Icepi Zero & 34 passes, a partial LIN run, 6 learning runs and a failure in the Pico's PIO example. \\
 \bottomrule
 \end{tabularx}
 \end{center}

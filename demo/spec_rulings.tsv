@@ -1,6 +1,6 @@
 # Every field the two blind readings of a spec disagreed on, and how it was ruled by hand, for the
 # six drawn and eight held-out protocols. The specs are pinned in demo/corpus_specs.tsv and
-# demo/heldout_specs.tsv. (no row): that reader didn't list the parameter, or the ruling drops it.
+# demo/heldout_specs.tsv. (no row): that reader has no row by this name, or the ruling drops it.
 # protocol	symbol	condition	field	reading a	reading b	page	ruling
 microwire	SK clock high time	NM93C06A	min	1	(no row)	6	(no row)
 microwire	SK clock high time	NM93C06A	typ		(no row)	6	(no row)

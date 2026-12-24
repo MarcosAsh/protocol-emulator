@@ -163,7 +163,7 @@ ruled where they disagreed ([the rulings](#how-i-ruled-on-the-specs)). Each run 
 | Microwire | National AN-452 | certified against the limits in its tables |
 | XY2-100 | rhothor X7 datasheet | certified against its setup and hold limits |
 | Caliper | ShumaTech's page | certified, but the page only gives "about" values, read as minimums |
-| LFAST | NXP AN5134 | certified, but its one limit is a top speed, so it binds nothing |
+| LFAST | NXP AN5134 | certified, but the one limit that applies is a top speed, so it binds nothing |
 | RC-6 | SB-Projects page | certified, but the page gives no limits at all |
 | TDM audio | Cirrus AN301 | certified, but the note gives no timing limits, so nothing binds |
 
@@ -199,13 +199,15 @@ That bitstream is older than four RTL fixes made on 19 November:
 
 On 24 December I ran the six drawn and eight held-out protocols on commit `bf8e2072`, the one
 the final layout was built from (bitstream sha256 f133f16390f8e9f5). The firmware was byte for
-byte what I ran in November. I wrote down the order and the rule for repeats before the first
-run.
+byte what I ran in November. I wrote
+[the rules](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/board_rerun/RULES.txt)
+before the first run.
 
 Thirteen passed. LIN sent the same header and still had nothing to answer it. Wiegand's first
 launch stopped before any capture, because the bench's fresh checkout was missing a file for
-the second Pico. I added the file and it passed on the one repeat the rule allowed. The
-first-time counts at the top of this page are November's.
+the second Pico
+([its log](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/board_rerun/wiegand_first_launch.txt)).
+I added the file and it passed on the one repeat the rules allowed. The first-time counts at the top of this page are November's.
 
 The recordings are in
 [`test/board_rerun`](https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun),
@@ -213,13 +215,14 @@ and CI decodes them the same way as the originals.
 
 ### How I ruled on the specs
 
-The two readers of each spec worked separately, and I settled every field where they
-disagreed. That came to 388 fields over the 14 protocols. TDM audio had none.
+The two readers of each spec worked separately. A script compared their tables field by field
+and left me 388 fields to settle over the 14 protocols. TDM audio had none.
 
-Of those, 223 were a min, typ or max value. In 204, only one reader had listed the parameter
-at all. The readers never put two different numbers in the same field. They wrote the same
-number differently (`~300` and `300`) or filed it under another heading. For S/PDIF's 50 ppm
-clock accuracy, one said typical and the other maximum. The other 165 fields were page
+Of those, 223 were a min, typ or max value, and 204 of them come from 68 rows the script
+couldn't match to one from the other reader. Either only one reader had listed the parameter
+or they'd named it differently. In the 19 left, the two never gave different numbers for the
+same limit. They wrote it differently (`~300` and `300`) or one left it blank. For S/PDIF's
+50 ppm clock accuracy, one said typical and the other maximum. The other 165 fields were page
 numbers, table names, dates and revisions.
 
 [`demo/spec_rulings.tsv`](https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_rulings.tsv)

@@ -86,7 +86,7 @@ frozen FPGA build, 11 passed on the board the first time. DMX512 and S/PDIF pass
 once the test gave sigrok a clean start. I captured only the LIN header in that trial. All 14
 came out the same on the final RTL on 24 December, 13 passes and the LIN header.
 In a [separate run](https://marcosash.github.io/protocol-emulator/flexibility.html#a-lin-reply-on-the-same-fpga)
-on the same bitstream, the second engine answered ID `0x16` and stayed silent for `0x3B`.
+on the November bitstream, the second engine answered ID `0x16` and stayed silent for `0x3B`.
 [Flexibility](docs/flexibility.md) gives the timing assumptions and each result.
 
 ## At a glance

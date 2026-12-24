@@ -1,0 +1,34 @@
+demo: wiegand
+result: ERROR
+expected: PASS
+time: 2026-12-24T14:15:45
+commit: bf8e20722546d0b6c671d00efcb78d859287b23f
+bitstream: /home/marcos/runs/rerun14/v1.3.bit
+bitstream_sha256: f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c
+netlist_sha256: -
+pico_a: id:e66548545717552e
+pico_b: e66548545740ad29 unknown
+rate: 24M
+$ mpremote connect id:e66548545717552e exec 'from machine import Pin; Pin(8, Pin.OUT, value=1)'
+$ openFPGALoader -b icepi-zero /home/marcos/runs/rerun14/v1.3.bit
+Jtag probe limited to 3MHz
+Jtag frequency : requested 6000000Hz -> real 3000000Hz
+ret 0
+Open file: DONE
+b3bdffff
+Parse file: DONE
+Enable configuration: DONE
+SRAM erase: DONE
+Loading: [========                                          ] 15.11%
+Loading: [================                                  ] 30.22%
+Loading: [=======================                           ] 45.33%
+Loading: [===============================                   ] 60.43%
+Loading: [======================================            ] 75.54%
+Loading: [==============================================    ] 90.35%
+Loading: [==================================================] 100.00%
+
+Done
+Disable configuration: DONE
+$ PICO_B_SERIAL=e66548545740ad29 demo/pico_b.sh can_node
+no demo/../build/can_node/can_node.uf2
+Pico B did not take can_node: not run
