@@ -25,6 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
     footer.append(svg);
   }
 
+  const clip = document.querySelector(".die-clip video");
+  if (clip && !matchMedia("(prefers-reduced-motion: reduce)").matches) clip.play().catch(() => {});
+
   let typed = "";
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, [contenteditable]")) return;

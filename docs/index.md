@@ -4,20 +4,33 @@ This is a small chip that bit-bangs protocols from firmware, and it won't start 
 whose timing it can't prove. It's written in Hardcaml for Jane Street's protocol emulator
 ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
 
+<figure class="die-clip">
+  <video controls muted loop playsinline poster="_static/die.jpg" width="1272" height="532" aria-label="The chip's layout, its wires lighting up as they switch">
+    <source src="_static/die.mp4" type="video/mp4">
+  </video>
+  <figcaption>The final layout sending a letter over UART, slowed down. Each light is a wire that switched. <a href="die/">Open the live die</a>.</figcaption>
+</figure>
+
+I tried 14 protocols it wasn't built for on one frozen FPGA build. Eleven passed the first time
+and two more on a rerun with the same firmware. LIN sent its header, but nothing on the bench
+could answer it. [See all 14](flexibility.md).
+
 <div class="uart-demo">
   <p>This UART sends one bit every 16 cycles. The loop uses four. How much delay can you add?</p>
   <div class="uart-pair">
     <a href="playground/?delay=12"><code>out pins, 1 <b>[12]</b></code><span>Accepted with zero slack</span></a>
-    <a href="playground/?delay=13"><code>out pins, 1 <b>[13]</b></code><span>Try loading it after the warning</span></a>
+    <a href="playground/?delay=13"><code>out pins, 1 <b>[13]</b></code><span>Refused. Try loading it anyway</span></a>
   </div>
   <small>Open either example in the playground to run the timing check. <a href="playground/board.html">Predict the FPGA result</a> (3,735 cases).</small>
 </div>
 
-<div class="demo-links">
-  <a href="https://youtu.be/0gLVKmCeBdY">YouTube demo (7 min)</a>
-  <a href="die/">Watch the live die</a>
-  <a href="flexibility.html">14 protocols on one FPGA build</a>
-  <a href="writeup.pdf">Read the write-up (PDF)</a>
+<div class="watch">
+  <a href="https://youtu.be/0gLVKmCeBdY"><img src="_static/video.jpg" width="800" height="450" alt="Video thumbnail: One tick too late"></a>
+  <div>
+    <p><a href="https://youtu.be/0gLVKmCeBdY">Watch the demo on YouTube (7 min)</a></p>
+    <p><a href="writeup.pdf">Read the write-up (PDF, 14 pages)</a></p>
+    <p><a href="getting-started.html">Write your own firmware</a></p>
+  </div>
 </div>
 
 ## How it works
@@ -95,13 +108,11 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline
   ([Verification](verification.md)).
-- Six protocols drawn by a public random beacon and eight sealed in advance ran on one
-  FPGA build. Eleven passed the first time and two more on a rerun with the same
-  firmware. LIN had no responder in that trial. In a
-  [later run](flexibility.md#a-lin-reply-on-the-same-fpga) on the same bitstream,
-  the second engine answered the LIN header.
-  [Flexibility](flexibility.md) lists the timing limits and the assumptions I made.
-- The same build also passed [24 exchanges](flexibility.md#twenty-four-invented-exchanges)
+- A public random beacon drew six of the 14 protocols and I sealed the other eight in
+  advance. In a [later run](flexibility.md#a-lin-reply-on-the-same-fpga) on the same
+  bitstream, the second engine answered the LIN header. [Flexibility](flexibility.md) lists
+  the timing limits and the assumptions I made.
+- That build also passed [24 exchanges](flexibility.md#twenty-four-invented-exchanges)
   that one AI model invented. Another wrote the firmware for each from its spec and a
   worked example. I ran both models, so it isn't an outside test.
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
