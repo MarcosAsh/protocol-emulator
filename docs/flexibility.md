@@ -1,53 +1,40 @@
 # Flexibility
 
-I ran six protocols drawn by a public beacon and eight sealed in advance on one frozen
-FPGA build. All 14 passed the deadline check. Eleven passed on the board the first time.
-DMX512 and S/PDIF came out in part, because sigrok lost the start of each capture. I
+I ran 14 protocols the chip wasn't built for on one frozen FPGA build. A public random beacon
+drew six and I'd sealed the other eight by hash a month before. All 14 passed the deadline
+check, and on the board 11 passed the first time.
+
+| Protocol | Picked by | Timing limits | Board, November | Final RTL, 24 December |
+|---|---|---|---|---|
+| Microwire | beacon | from the spec | PASS | PASS |
+| XY2-100 | beacon | from the spec | PASS | PASS |
+| Caliper | beacon | assumed | PASS | PASS |
+| LFAST | beacon | none that bind | PASS | PASS |
+| RC-6 | beacon | none | PASS | PASS |
+| TDM audio | beacon | none | PASS | PASS |
+| SWD | sealed | from the spec | PASS | PASS |
+| LIN | sealed | from the spec | header only | header only |
+| DMX512 | sealed | from the spec | PASS on a rerun | PASS |
+| DALI | sealed | from the spec | PASS | PASS |
+| NEC infrared | sealed | assumed | PASS | PASS |
+| Wiegand | sealed | none | PASS | PASS on a second launch |
+| S/PDIF | sealed | from the spec | PASS on a rerun | PASS |
+| USB Power Delivery | sealed | from the spec | PASS | PASS |
+
+DMX512 and S/PDIF first came out in part, because sigrok lost the start of each capture. I
 changed what the test sends first and reran both on 18 November with the same firmware and
-bitstream, and both passed. For LIN I captured the header and got no reply.
+bitstream. LIN needs a responder to answer its header, and the bench didn't have one.
+The second engine [answered it later](#a-lin-reply-on-the-same-fpga).
 
-On 24 December I ran all 14 again on the [final RTL](#the-14-again-on-the-final-rtl).
+PASS means sigrok read back what I sent. At 24 MS/s the analyser was too coarse to settle
+DMX512's exact bit width or TDM audio's clock period.
 
-## A LIN reply on the same FPGA
+"Assumed" means the source only gives nominal values and I
+[read them as minimums](#which-timing-limits-came-from-the-spec). The last column is
+[the same firmware on the final RTL](#the-14-again-on-the-final-rtl).
 
-On 15 December I tried LIN again with the November bitstream. Engine 0 ran the original
-master. I loaded a responder on engine 1. The two engines shared IO5 and the 48 MHz clock, so
-the [isolation proof](verification.md) doesn't cover this run. Each engine's deadlines still hold.
-I kept this follow-up separate from the original 14 results.
-
-<div class="lin-traces" role="group" aria-label="Compare LIN captures">
-  <input type="radio" id="lin-reply" name="lin" checked>
-  <label for="lin-reply">Two engines · ID 0x16</label>
-  <input type="radio" id="lin-other" name="lin">
-  <label for="lin-other">Other ID · 0x3B</label>
-  <input type="radio" id="lin-original" name="lin">
-  <label for="lin-original">Original · ID 0x16</label>
-  <figure class="lin-reply">
-    <img src="lin_pair.svg" alt="Break, sync, protected ID D6, then data 4C 49 4E and checksum 45.">
-    <figcaption>15 December. The master read back <code>4C 49 4E</code> (“LIN”) and the enhanced checksum <code>45</code>. The logic analyser saw the same four bytes.</figcaption>
-  </figure>
-  <figure class="lin-other">
-    <img src="lin_other_id.svg" alt="Break, sync and protected ID FB followed by an idle line.">
-    <figcaption>15 December. I changed the ID to <code>0x3B</code>. The responder saw the protected byte <code>0xFB</code> and stayed silent. The master received nothing.</figcaption>
-  </figure>
-  <figure class="lin-original">
-    <img src="lin_november.svg" alt="Break, sync and protected ID D6 followed by an idle line.">
-    <figcaption>7 November. The master sent the same header as in the first trace. There was no responder on IO5.</figcaption>
-  </figure>
-</div>
-
-The axis shows milliseconds from the start of the break. Analyser A sampled IO5 on D7
-at 24 MS/s. These traces show the logic pin, without a LIN transceiver.
-
-<a href="lin-reply.zip" download>Download the three captures and the checker</a>.
-Unzip the files and run `python3 check.py`. It reads the edges, checks the identifier
-parity and checksum, and compares the bytes with sigrok and the Pico logs.
-
-On 20 December a second Pico sent the header on its own clock. The same FPGA
-bitstream ran the responder on IO2. It answered three times at each of 19,008,
-19,200 and 19,392 baud. A different ID, a bad parity bit and a short break each
-left the line quiet. The [recordings and checker](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-20/icepi-lin-and-usb.zip)
-include a control with the responder off. This was also a logic-level test.
+Those protocols are public, so I also ran [24 exchanges](#twenty-four-invented-exchanges) that
+an AI model invented for the test. All 24 passed.
 
 ## Twenty-four invented exchanges
 
@@ -116,6 +103,47 @@ The agents' transcripts aren't in there, only their hashes.
 | 22 | Pocket calculator | hard | 57 | 39 | PASS | 23 min |
 | 23 | Rehearsal keys | hard | 63 | 31 | PASS | 52 min |
 | 24 | Beacon mixer | hard | 60 | 32 | PASS | 36 min |
+
+## A LIN reply on the same FPGA
+
+On 15 December I tried LIN again with the November bitstream. Engine 0 ran the original
+master. I loaded a responder on engine 1. The two engines shared IO5 and the 48 MHz clock, so
+the [isolation proof](verification.md) doesn't cover this run. Each engine's deadlines still hold.
+I kept this follow-up separate from the original 14 results.
+
+<div class="lin-traces" role="group" aria-label="Compare LIN captures">
+  <input type="radio" id="lin-reply" name="lin" checked>
+  <label for="lin-reply">Two engines · ID 0x16</label>
+  <input type="radio" id="lin-other" name="lin">
+  <label for="lin-other">Other ID · 0x3B</label>
+  <input type="radio" id="lin-original" name="lin">
+  <label for="lin-original">Original · ID 0x16</label>
+  <figure class="lin-reply">
+    <img src="lin_pair.svg" alt="Break, sync, protected ID D6, then data 4C 49 4E and checksum 45.">
+    <figcaption>15 December. The master read back <code>4C 49 4E</code> (“LIN”) and the enhanced checksum <code>45</code>. The logic analyser saw the same four bytes.</figcaption>
+  </figure>
+  <figure class="lin-other">
+    <img src="lin_other_id.svg" alt="Break, sync and protected ID FB followed by an idle line.">
+    <figcaption>15 December. I changed the ID to <code>0x3B</code>. The responder saw the protected byte <code>0xFB</code> and stayed silent. The master received nothing.</figcaption>
+  </figure>
+  <figure class="lin-original">
+    <img src="lin_november.svg" alt="Break, sync and protected ID D6 followed by an idle line.">
+    <figcaption>7 November. The master sent the same header as in the first trace. There was no responder on IO5.</figcaption>
+  </figure>
+</div>
+
+The axis shows milliseconds from the start of the break. Analyser A sampled IO5 on D7
+at 24 MS/s. These traces show the logic pin, without a LIN transceiver.
+
+<a href="lin-reply.zip" download>Download the three captures and the checker</a>.
+Unzip the files and run `python3 check.py`. It reads the edges, checks the identifier
+parity and checksum, and compares the bytes with sigrok and the Pico logs.
+
+On 20 December a second Pico sent the header on its own clock. The same FPGA
+bitstream ran the responder on IO2. It answered three times at each of 19,008,
+19,200 and 19,392 baud. A different ID, a bad parity bit and a short break each
+left the line quiet. The [recordings and checker](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-20/icepi-lin-and-usb.zip)
+include a control with the responder off. This was also a logic-level test.
 
 ## Which timing limits came from the spec?
 
@@ -207,7 +235,7 @@ Thirteen passed. LIN sent the same header and still had nothing to answer it. Wi
 launch stopped before any capture, because the bench's fresh checkout was missing a file for
 the second Pico
 ([its log](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/board_rerun/wiegand_first_launch.txt)).
-I added the file and it passed on the one repeat the rules allowed. The first-time counts at the top of this page are November's.
+I added the file and it passed on the one repeat the rules allowed. The first-time count at the top of this page is November's.
 
 The recordings are in
 [`test/board_rerun`](https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun),
