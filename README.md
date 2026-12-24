@@ -83,7 +83,8 @@ public random beacon (drand round 33346612) drew six from sigrok's decoders, and
 wrote each firmware blind from the pinned spec. I sealed eight more as a SHA-256 on
 2026-10-02 and opened the list on 2026-11-02. All 14 passed the deadline check. On one
 frozen FPGA build, 11 passed on the board the first time. DMX512 and S/PDIF passed on a rerun,
-once the test gave sigrok a clean start. I captured only the LIN header in that trial.
+once the test gave sigrok a clean start. I captured only the LIN header in that trial. All 14
+came out the same on the final RTL on 24 December, 13 passes and the LIN header.
 In a [separate run](https://marcosash.github.io/protocol-emulator/flexibility.html#a-lin-reply-on-the-same-fpga)
 on the same bitstream, the second engine answered ID `0x16` and stayed silent for `0x3B`.
 [Flexibility](docs/flexibility.md) gives the timing assumptions and each result.
@@ -124,7 +125,7 @@ a job is and what comes back.
 
 The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 
-- [Write-up](docs/writeup/writeup.pdf): the whole entry in 13 pages, its LaTeX beside it
+- [Write-up](docs/writeup/writeup.pdf): the whole entry in 14 pages, its LaTeX beside it
 - [Getting started](docs/getting-started.md): write your own program and load it without OCaml, or build from source
 - [Run it on the board](docs/lab.md): send a job to the bench board and check the answer
 - [Architecture](docs/architecture.md): the engines, the deadlines and the kernel

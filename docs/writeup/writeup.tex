@@ -47,7 +47,7 @@ There are two cores, each with a deadline register, and \texttt{wait t+} release
 \noindent\demo{12}{ok}{Accepted with zero cycles to spare}\hfill
 \demo{13}{bad}{Three waits can run late}\par
 
-To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six, and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header, with a reply in a separate run (Figure~\ref{fig:lin}).
+To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six, and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header, with a reply in a separate run (Figure~\ref{fig:lin}). All 14 have since run again on the final RTL.
 
 An AI model could have seen all of those in training, so I had Codex invent \href{https://github.com/MarcosAsh/protocol-emulator/blob/main/docs/flexibility.md\#twenty-four-invented-exchanges}{\underline{24 timed exchanges}}. It knew the wire and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the chip's docs and a simulator. All 24 passed their first scored run on the same build. I ran both models and set those limits, so it isn't an outside test.
 
@@ -61,12 +61,54 @@ There's no silicon yet, so every board result is from the FPGA.
 
 \begin{itemize}
 \item Eight of the 14 protocols had timing limits that constrained the test. For two more I chose minimums from nominal values.
-\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA.
+\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on the final RTL.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz.
 \end{itemize}
 \clearpage
 
+\section*{One protocol, from the spec to the wire}
+
+LIN is the single wire that connects cheap parts in a car. The line idles high. A master pulls it low for a break, then sends a sync byte and an ID. Whoever owns that ID has to answer with its data and a checksum. At 19,200 baud each bit is 2,500 of my 48\,MHz cycles.
+
+This is how the responder reads a byte. The host loads \texttt{p} with half a bit, 1,250 cycles.
+
+\begin{center}
+\colorbox{soft}{\parbox{0.95\linewidth}{\small\ttfamily
+read:\\
+\phantom{re}wait t+ \hfill \rmfamily wait for the deadline, then move it half a bit\phantom{x}\\
+\ttfamily\phantom{re}in pins, 1 \hfill \rmfamily sample the middle of the bit\phantom{x}\\
+\ttfamily\phantom{re}add t, p \hfill \rmfamily move the deadline the other half\phantom{x}\\
+\ttfamily\phantom{re}jmp x-{}-, read \hfill \rmfamily eight times\phantom{x}}}
+\end{center}
+
+The whole responder is 50 words with 6 deadline waits. The kernel accepts it at that baud rate with 1,245 cycles to spare, and the chip's own check accepts its 47-word certificate. I can also ask how much faster the same words could go. At a half bit of five cycles they just fit. At four, two of the waits can run late and the chip won't start.
+
+With PIO I'd add those cycles up myself, and if I got it wrong an edge would go out late with nothing to tell me. XMOS's XTA could check timing at compile time, and FlexPRET has timed waits in its instruction set. Here the chip repeats the check before it starts the program, and I've proved on the RTL that what it accepts isn't late.
+
+The bytes still need a test. In Figure~\ref{fig:lin} engine 0 is the master and engine 1 the responder. For ID \texttt{0x16} the master read back \texttt{4C 49 4E}, which is LIN, and the checksum \texttt{45}. For \texttt{0x3B} the line stays quiet. Five days later a Pico sent the header on its own clock. The responder answered at 19,200 baud and at 1\% either side, and ignored a short break and a bad parity bit.
+
+\figlin
+
+\section*{Can it run protocols I didn't design it for?}
+
+I tried 14 protocols without changing the chip. The first 14 board runs used the same frozen FPGA build (SHA-256 prefix \texttt{012dc5e1b0769f12}).
+
+I used a public randomness beacon (drand round 33346612) to pick six of sigrok's decoders. Before any run I pinned each spec by URL and hash. An agent wrote the firmware blind from the spec. Two readers extracted the timing limits separately and I settled the disagreements by hand (\href{https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_rulings.tsv}{\underline{all 388}}). Each run took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
+
+Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight passed the deadline check. Five passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same firmware, once the test gave sigrok a clean start. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
+
+The \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{LIN reply}} in Figure~\ref{fig:lin} came on 15 December from the same FPGA build. I kept it separate from the 14 results in Figure~\ref{fig:flex}.
+
+That build is older than four RTL fixes. On 24 December I ran the 14 again on the RTL that went into the final layout, with the same firmware. This time 13 passed. LIN sent its header as before. Wiegand needed a second launch, because the first stopped before any capture when a file for the second Pico was missing. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
+
+I originally counted nine protocols with timing bounds. I included the caliper and left out NEC infrared, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
+
+\figflex
+
+I checked the \href{https://github.com/MarcosAsh/protocol-emulator/blob/c3fabe6436a4dcd7df8d6cdde45be398f655f01f/python/clock_cliffs.py}{\underline{clock limits}} for 41 bench configurations. DMX512 and both asymmetric I2C configurations sit on a limit at 48 MHz. Of the other 38, S/PDIF comes closest. Its upper limit is 48,052,433 Hz, or 1,092 ppm above nominal. For comparison, Tiny Tapeout \href{https://blog.janestreet.com/protocol-emulator-asic-competition/\#faq}{\underline{measured}} +92 ppm on one demo board. The \href{https://github.com/cheyao/icepi-zero/blob/c40cd7db8f5d5fe89fabb62617a3a542e867a83c/hardware/v1.4/production/bom.csv}{\underline{Icepi Zero v1.4}} oscillator is \href{https://www.lcsc.com/product-detail/C390526.html}{\underline{rated}} at $\pm$50 ppm.
+
+\clearpage
 \figdie
 
 \section*{How it works}
@@ -247,23 +289,6 @@ Raspberry Pi's example I2C program for PIO holds a START for 3.125\,\textmu{}s. 
 I found two bugs in \texttt{hardcaml\_verify}. Its solver wrapper took a single line of output as proof of UNSAT and never checked a SAT model against the clauses. When it translated a vector to CNF, it asserted only one bit, so a satisfiable answer about the vector could be wrong. I filed hardcaml\_verify \#1 and \#2 on 2 October. Jane Street fixed both and closed them on 29 October. My tests don't depend on those fixes. They ask only one-bit questions and check every model against the clauses. Every UNSAT goes through cake\_lpr.
 
 A proof that looked up registers by name checked the wrong engine. Inside a \texttt{List.mapi} over the two engines, Hardcaml's \texttt{let\%hw} named engine 0's register \texttt{certified\_1} and engine 1's \texttt{certified}. The proof failed on a property that was true by construction. \texttt{let\%hw\_list} names them in order.
-
-\section*{Can it run protocols I didn't design it for?}
-
-I tried 14 protocols without changing the chip. All 14 board runs used the same frozen FPGA build (SHA-256 prefix \texttt{012dc5e1b0769f12}).
-
-I used a public randomness beacon (drand round 33346612) to pick six of sigrok's decoders. Before any run I pinned each spec by URL and hash. An agent wrote the firmware blind from the spec. Two readers independently extracted the timing limits and I settled disagreements. Each run took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
-
-Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight passed the deadline check. Five passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same firmware, once the test gave sigrok a clean start. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
-
-On 15 December I \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{tried LIN again}} on the same FPGA bitstream. I kept the original master on engine 0 and loaded a responder on engine 1. For ID \texttt{0x16} the master read back \texttt{4C 49 4E} (LIN) and the enhanced checksum \texttt{0x45}. When I changed the ID to \texttt{0x3B}, the responder stayed silent. I kept this follow-up separate from the 14 results in Figure~\ref{fig:flex}.
-
-I originally counted nine protocols with timing bounds. I included the caliper and left out NEC infrared, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
-
-\figflex
-\figlin
-
-I checked the \href{https://github.com/MarcosAsh/protocol-emulator/blob/c3fabe6436a4dcd7df8d6cdde45be398f655f01f/python/clock_cliffs.py}{\underline{clock limits}} for 41 bench configurations. DMX512 and both asymmetric I2C configurations sit on a limit at 48 MHz. Of the other 38, S/PDIF comes closest. Its upper limit is 48,052,433 Hz, or 1,092 ppm above nominal. For comparison, Tiny Tapeout \href{https://blog.janestreet.com/protocol-emulator-asic-competition/\#faq}{\underline{measured}} +92 ppm on one demo board. The \href{https://github.com/cheyao/icepi-zero/blob/c40cd7db8f5d5fe89fabb62617a3a542e867a83c/hardware/v1.4/production/bom.csv}{\underline{Icepi Zero v1.4}} oscillator is \href{https://www.lcsc.com/product-detail/C390526.html}{\underline{rated}} at $\pm$50 ppm.
 
 \section*{The bench}
 
