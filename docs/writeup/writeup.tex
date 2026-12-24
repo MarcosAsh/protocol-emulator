@@ -200,15 +200,15 @@ Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ether
 \midrule
 \textbf{What I tested} & \textbf{What passed} \\
 \midrule
-RTL simulations and recorded traces & 78 passes (51 tests and 27 replays). \\[4pt]
-Gate-level simulations of the layout in Figure~\ref{fig:die} & 73 passes, plus 174 with routed delays across slow, typical and fast corners. \\[4pt]
+RTL simulations and recorded traces & 80 passes (53 tests and 27 replays). \\[4pt]
+Gate-level simulations of the layout in Figure~\ref{fig:die} & 75 passes, plus 180 with routed delays across slow, typical and fast corners. \\[4pt]
 Deliberate changes to the design & The tests detected 126 of 128 valid mutants. The other two were equivalent. \\[4pt]
 42 runs on the Icepi Zero & 34 passes, a partial LIN run, 6 learning runs and a failure in the Pico's PIO example. \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-The RTL suite includes 19 bench rehearsals that simulate milliseconds. Only the gate-level suite replays the 15 sigrok traces.
+The RTL suite includes 18 bench rehearsals that simulate milliseconds. Only the gate-level suite replays the 15 sigrok traces.
 
 The deadline proof has two parts. SymbiYosys proves by induction that the RTL moves between certificate rows as the kernel's step function predicts. It also proves that a core that reaches a deadline wait in time never faults on that wait. On the OCaml side, a SAT query covers every instruction word and every row. It checks that an accepted table is closed under the step. I count an UNSAT only if cake\_lpr, a verified checker, accepts the solver's proof.
 
