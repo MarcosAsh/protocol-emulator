@@ -60,7 +60,8 @@ There's no silicon yet, so every board result is from the FPGA.
 \section*{Results before fabrication}
 
 \begin{itemize}
-\item Eight of the 14 protocols had timing limits that constrained the test. For two more I chose minimums from nominal values.
+\item On the final RTL 13 of the 14 protocols pass on the board. LIN sends its header.
+\item Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
 \item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on the final RTL.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz.
@@ -84,7 +85,7 @@ read:\\
 
 The whole responder is 50 words with 6 deadline waits. The kernel accepts it at that baud rate with 1,245 cycles to spare, and the chip's own check accepts its 47-word certificate. I can also ask how much faster the same words could go. At a half bit of five cycles they just fit. At four, two of the waits can run late and the chip won't start.
 
-With PIO I'd add those cycles up myself, and if I got it wrong an edge would go out late with nothing to tell me. XMOS's XTA could check timing at compile time, and FlexPRET has timed waits in its instruction set. Here the chip repeats the check before it starts the program, and I've proved on the RTL that what it accepts isn't late.
+With PIO I'd add those cycles up myself, and if I got it wrong an edge would go out late with nothing to tell me. XMOS's XTA could check timing at compile time, and FlexPRET has timed waits in its instruction set. Here the chip repeats the check before it starts the program, and I've proved on the RTL that what it accepts isn't late. The site has a longer \href{https://marcosash.github.io/protocol-emulator/comparison.html}{\underline{comparison with PIO and PRU}}.
 
 The bytes still need a test. In Figure~\ref{fig:lin} engine 0 is the master and engine 1 the responder. For ID \texttt{0x16} the master read back \texttt{4C 49 4E}, which is LIN, and the checksum \texttt{45}. For \texttt{0x3B} the line stays quiet. Five days later a Pico sent the header on its own clock. The responder answered at 19,200 baud and at 1\% either side, and ignored a short break and a bad parity bit.
 
