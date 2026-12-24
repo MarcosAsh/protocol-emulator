@@ -6,6 +6,8 @@ DMX512 and S/PDIF came out in part, because sigrok lost the start of each captur
 changed what the test sends first and reran both on 18 November with the same firmware and
 bitstream, and both passed. For LIN I captured the header and got no reply.
 
+On 24 December I ran all 14 again on the [final RTL](#the-14-again-on-the-final-rtl).
+
 ## A LIN reply on the same FPGA
 
 On 15 December I tried LIN again with the November bitstream. Engine 0 ran the original
@@ -153,7 +155,8 @@ To show the chip handles protocols it wasn't built for, I let a public random be
 six from sigrok's decoders. I pinned each one's spec before any run and had an agent write
 the firmware blind from it (`demo/corpus_draw_33346612.json`, `demo/corpus_specs.tsv`,
 `demo/intake.sh`). Two readers pulled the timing limits out of each spec separately, and I
-ruled where they disagreed. Each run took 24 to 50 minutes.
+ruled where they disagreed ([the rulings](#how-i-ruled-on-the-specs)). Each run took 24 to
+50 minutes.
 
 | Protocol | Spec | Result |
 |---|---|---|
@@ -170,7 +173,7 @@ Eight more protocols, none of them in the library when sealed, went into
 `test/heldout.sha256`, the SHA-256 of a salted list committed on 2026-10-02. The list was
 opened on 2026-11-02 (`test/heldout.txt`, specs pinned in `demo/heldout_specs.tsv`) and all
 eight went through the same pipeline. Each spec's limits were read twice blind. All eight
-readings disagreed somewhere and were ruled by hand. I haven't published those rulings.
+readings disagreed somewhere and were ruled by hand.
 
 The board runs were on 2026-11-07, DMX512 and S/PDIF again on 2026-11-18, on the Icepi Zero
 with the frozen 8x4 bitstream (sha256 012dc5e1b0769f12), each witnessed in `test/board/`.
@@ -180,9 +183,6 @@ That bitstream is older than four RTL fixes made on 19 November:
 - Overwriting a data word an engine has kept updates the kept copy (`830ccd6a`).
 - A USB packet with a stuffing error is never reported good (`2c0f2fd0`).
 - The USB receiver checks the PID's check bits (`bb99e25d`).
-
-The nightly bench runs its 12 demos on the fixed RTL, but I haven't rerun these 14
-protocols on it.
 
 | Protocol | Spec | Verdict | Board | Agent run |
 |---|---|---|---|---|
@@ -194,6 +194,38 @@ protocols on it.
 | Wiegand | Wikipedia rev. 1374164469 | certified, no timing bounds | PASS | 60.5 min |
 | S/PDIF | Wikipedia rev. 1378032122 | certified | PASS | 49.0 min |
 | USB Power Delivery | USB PD R3.2 V1.2 | certified | PASS | 52.3 min |
+
+### The 14 again on the final RTL
+
+On 24 December I ran the six drawn and eight held-out protocols on commit `bf8e2072`, the one
+the final layout was built from (bitstream sha256 f133f16390f8e9f5). The firmware was byte for
+byte what I ran in November. I wrote down the order and the rule for repeats before the first
+run.
+
+Thirteen passed. LIN sent the same header and still had nothing to answer it. Wiegand's first
+launch stopped before any capture, because the bench's fresh checkout was missing a file for
+the second Pico. I added the file and it passed on the one repeat the rule allowed. The
+first-time counts at the top of this page are November's.
+
+The recordings are in
+[`test/board_rerun`](https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun),
+and CI decodes them the same way as the originals.
+
+### How I ruled on the specs
+
+The two readers of each spec worked separately, and I settled every field where they
+disagreed. That came to 388 fields over the 14 protocols. TDM audio had none.
+
+Of those, 223 were a min, typ or max value. In 204, only one reader had listed the parameter
+at all. The readers never put two different numbers in the same field. They wrote the same
+number differently (`~300` and `300`) or filed it under another heading. For S/PDIF's 50 ppm
+clock accuracy, one said typical and the other maximum. The other 165 fields were page
+numbers, table names, dates and revisions.
+
+[`demo/spec_rulings.tsv`](https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_rulings.tsv)
+has both readings and my ruling for each field.
+[`demo/spec_limits.tsv`](https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_limits.tsv)
+has the limits that came out, with the page of the spec they're on.
 
 ## Each held-out run
 

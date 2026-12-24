@@ -1,0 +1,189 @@
+{
+  "demo": "ir_rc6",
+  "time": "2026-12-24T14:13:35",
+  "result": "PASS",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "3c6da2bb0057a2cb0bc8e4d702e70009964236a5ea34435339730d90d68dbe13",
+  "capture": {
+    "file": "ir_rc6.sr",
+    "sha256": "16181770a17b163d013b1da641b9b93e6d708c09dac99a7cf6c629265c926091",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "A",
+    "channels": {
+      "D4": "OUT0, high for a mark, no carrier"
+    }
+  },
+  "decode": {
+    "arguments": "-P ir_rc6:ir=D4 -A ir_rc6=address:command",
+    "sha256": "879e041fc51a2ba6d81c1e3ee4d0704647e01134dc527e12c69fd7e94f118d51"
+  },
+  "timing": [
+    {
+      "parameter": "mark 1t",
+      "limit": ">= 421.80 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 27,
+      "measured": "444.25 us to 444.67 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 1t",
+      "limit": "<= 466.20 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 27,
+      "measured": "444.25 us to 444.67 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 2t",
+      "limit": ">= 843.60 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 7,
+      "measured": "888.79 us to 889.17 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 2t",
+      "limit": "<= 932.40 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 7,
+      "measured": "888.79 us to 889.17 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 3t",
+      "limit": ">= 1265.40 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 1,
+      "measured": "1333.20 us to 1333.55 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 3t",
+      "limit": "<= 1398.60 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 1,
+      "measured": "1333.20 us to 1333.55 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 6t",
+      "limit": ">= 2530.80 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 2,
+      "measured": "2666.44 us to 2667.10 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "mark 6t",
+      "limit": "<= 2797.20 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 2,
+      "measured": "2666.44 us to 2667.10 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "space 1t",
+      "limit": ">= 421.80 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 25,
+      "measured": "444.25 us to 444.67 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "space 1t",
+      "limit": "<= 466.20 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 25,
+      "measured": "444.25 us to 444.67 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "space 2t",
+      "limit": ">= 843.60 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 9,
+      "measured": "888.70 us to 889.05 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "space 2t",
+      "limit": "<= 932.40 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 9,
+      "measured": "888.70 us to 889.05 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "space 3t",
+      "limit": ">= 1265.40 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 1,
+      "measured": "1333.24 us to 1333.59 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "space 3t",
+      "limit": "<= 1398.60 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 1,
+      "measured": "1333.24 us to 1333.59 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "signal free time",
+      "limit": ">= 2530.80 us",
+      "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
+      "source": "own",
+      "spans": 1,
+      "measured": "12059.96 us to 12062.46 us",
+      "verdict": "proved"
+    }
+  ],
+  "proved": {
+    "spec": 0,
+    "own": 15,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": null,
+  "teeth": [
+    "the first address bit's halves swapped",
+    "the first leader mark a unit short"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "IR_RC6": "ccadc74466b71dfde1603c971f568359d388da862ce71086e133555e34b81181"
+  },
+  "host_scripts": {
+    "python/demo_ir_rc6.py": "16ff8682eca353bbf8717250cf70263e953c73b4a670d868c756c314916a44b0"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing, Pico B idle on OUT0, analyser A (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of ir_rc6, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "drawn at random and written blind from its spec (docs/flexibility.md)",
+    "the page gives no tolerance, so the windows are its nominal times to Ir_rc6.decode's 5%"
+  ]
+}

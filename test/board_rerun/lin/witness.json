@@ -1,0 +1,127 @@
+{
+  "demo": "lin",
+  "time": "2026-12-24T14:16:24",
+  "result": "PARTIAL",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "887bf6d688099fc8ec586f3d360f6d4cf977aef0bb29c28b4ccdc02ca4cc7132",
+  "capture": {
+    "file": "lin.sr",
+    "sha256": "6ac4fd7dcdb8a937709a9c19904e360c74082575a52aab2f9ecc13bafd0f20ad",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "A",
+    "channels": {
+      "D7": "LIN, IO5, open drain, 4k7 pull-up"
+    }
+  },
+  "decode": {
+    "arguments": "-P uart:rx=D7:baudrate=19200,lin -A lin=data:control",
+    "sha256": "0a0c820a82dce2b41bab259958c64993d67ea04bbc9c2957db4ab37ea768b07c"
+  },
+  "timing": [
+    {
+      "parameter": "break field",
+      "limit": ">= 677.08 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A 2.3.1.1, p. 30",
+      "source": "spec",
+      "spans": 1,
+      "measured": "703.26 us to 703.49 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "break delimiter",
+      "limit": ">= 52.08 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A 2.3.1.1, p. 30",
+      "source": "spec",
+      "spans": 1,
+      "measured": "77.87 us to 77.97 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "break field length (dominant + delimiter)",
+      "limit": ">= 729.17 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A Table 2.3, p. 52",
+      "source": "spec",
+      "spans": 1,
+      "measured": "781.17 us to 781.41 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "THeader_Maximum, 1.4 * THeader_Nominal of 34 TBit",
+      "limit": "<= 2479.17 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A 2.3.2 eq. (3), p. 32, eq. (6), p. 33",
+      "source": "spec",
+      "spans": 1,
+      "measured": "1822.83 us to 1823.17 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "FTOL_RES_MASTER, bit",
+      "limit": ">= 51.82 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A Table 6.1, p. 113",
+      "source": "spec",
+      "spans": 13,
+      "measured": "51.83 us to 52.34 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "FTOL_RES_MASTER, bit",
+      "limit": "<= 52.34 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A Table 6.1, p. 113",
+      "source": "spec",
+      "spans": 13,
+      "measured": "51.83 us to 52.34 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "bit rate, 20 kbit/s",
+      "limit": ">= 50.00 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A 6.3, p. 112",
+      "source": "spec",
+      "spans": 13,
+      "measured": "51.83 us to 52.34 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "bit rate, 1 kbit/s",
+      "limit": "<= 1000.00 us",
+      "sheet": "LIN master, LIN Specification Package Revision 2.2A 6.3, p. 112",
+      "source": "spec",
+      "spans": 13,
+      "measured": "51.83 us to 52.34 us",
+      "verdict": "proved"
+    }
+  ],
+  "proved": {
+    "spec": 8,
+    "own": 0,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": "without the response: no slave on the bench answers the header",
+  "teeth": [
+    "half of the PID's bit 0 inverted",
+    "the break 30 us short"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "LIN": "820e8be620c6bf312948a80a0b5009a768f75ea0294744fff63e2a6c7da63b91"
+  },
+  "host_scripts": {
+    "python/demo_lin.py": "38ae90f2835181e62230c1222608d5340a069830ecb5686af4cfa40c41af635b"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing: no slave answers the header, analyser A (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of lin, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
+    "IO5 is open drain, so at the analyser's threshold a low reads a little long and a high as much short",
+    "THeader_Maximum adds the PID's ten nominal bits to the break's fall to the PID's, as test/lin.ml does"
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "demo": "usb_power_delivery",
+  "time": "2026-12-24T14:15:38",
+  "result": "PASS",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "01f8fa22e2a995fe7ba60f880f191ccd4874b5bf48d38e5cb10c133a3536d38c",
+  "capture": {
+    "file": "usb_power_delivery.sr",
+    "sha256": "befce6efb0dab526d102e7b5446e18235b14ccd28c3ca9d1a1bbc78112a6d228",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "A",
+    "channels": {
+      "D4": "OUT0, the BMC level, low when idle"
+    }
+  },
+  "decode": {
+    "arguments": "-P usb_power_delivery:cc1=D4 -A usb_power_delivery=header:data:crc:warnings:src:payload",
+    "sha256": "9b1678bfcdfc914950acd6878addce64d0e3c2fe719120a6170a5e1a25e0fd2a"
+  },
+  "timing": [
+    {
+      "parameter": "fBitRate max 330 kbps: each bit cell",
+      "limit": ">= 3030 ns",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.9, p.110",
+      "source": "spec",
+      "spans": 189,
+      "measured": "3291 ns to 3375 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "fBitRate min 270 kbps: each bit cell",
+      "limit": "<= 3704 ns",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.9, p.110",
+      "source": "spec",
+      "spans": 189,
+      "measured": "3291 ns to 3375 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "tUnitInterval min",
+      "limit": ">= 3030 ns",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.9, p.110",
+      "source": "spec",
+      "spans": 189,
+      "measured": "3291 ns to 3375 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "tUnitInterval max",
+      "limit": "<= 3700 ns",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.9, p.110",
+      "source": "spec",
+      "spans": 189,
+      "measured": "3291 ns to 3375 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "pBitRate 0.25 %: 32 bits against the preamble's last 32, of 32 UI at 300 kbps",
+      "limit": "<= 267 ns",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.10, p.110, and 5.3.4.8 p.108; 300 kbps nominal, Table 5.9",
+      "source": "spec",
+      "spans": 125,
+      "measured": "0 ns to 83 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "tHoldLowBMC: every low",
+      "limit": ">= 1000 ns",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.10, p.110",
+      "source": "spec",
+      "spans": 143,
+      "measured": "1625 ns to 3375 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "tInterFrameGap: each idle low",
+      "limit": ">= 25.00 us",
+      "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.10, p.110",
+      "source": "spec",
+      "spans": 2,
+      "measured": "659965.08 us to open",
+      "verdict": "proved"
+    }
+  ],
+  "proved": {
+    "spec": 7,
+    "own": 0,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": null,
+  "teeth": [
+    "a stray half bit in the header",
+    "the first half-bit low cut to 0.8 us"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "USB_POWER_DELIVERY": "0386021e76c5b4e755780173af062f219b7d3072725e8ec9803c64ff04e806d3"
+  },
+  "host_scripts": {
+    "python/demo_usb_power_delivery.py": "8bb1fbc84cfa94e5e9d05ea78dea71196ed92cb4e2393c5b4c5485e732304457"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing, Pico B idle on OUT0, analyser A (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of usb_power_delivery, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
+    "OUT0 has no third state, so tStartDrive, tEndDriveBMC and the slew are not held",
+    "the idle lows run to the capture's ends, so tInterFrameGap holds only their least"
+  ]
+}

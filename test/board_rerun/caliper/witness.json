@@ -1,0 +1,100 @@
+{
+  "demo": "caliper",
+  "time": "2026-12-24T14:13:06",
+  "result": "PASS",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "f753aed37f6ed57ecb9ecb72a3b4d5e2496cc123aff6e340a2c71be2009d1bfd",
+  "capture": {
+    "file": "caliper.sr",
+    "sha256": "a2b987c4e03bc6282e85521e76a8c39011ff8f560fc6f91e471ce2c1ef9253be",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "A",
+    "channels": {
+      "D4": "CLK, OUT0",
+      "D6": "DATA, OUT2, SWCLK to Pico B's idle RP2040"
+    }
+  },
+  "decode": {
+    "arguments": "-P caliper:clk=D4:data=D6 -A caliper=measurement",
+    "sha256": "6feb225b0ef068490b7d894a631a50d288fd86585469fc3f9e5fd9d6762a3177"
+  },
+  "timing": [
+    {
+      "parameter": "clock high",
+      "limit": ">= 5556 ns",
+      "sheet": "ShumaTech, Chinese Scales, page 1, lines 52-54, 90 kHz",
+      "source": "spec",
+      "spans": 92,
+      "measured": "5583 ns to 5667 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "clock low",
+      "limit": ">= 5556 ns",
+      "sheet": "ShumaTech, Chinese Scales, page 1, lines 52-54, 90 kHz",
+      "source": "spec",
+      "spans": 96,
+      "measured": "5583 ns to 5709 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "first pause",
+      "limit": ">= 55.00 us",
+      "sheet": "ShumaTech, Chinese Scales, page 1, lines 55-57",
+      "source": "spec",
+      "spans": 2,
+      "measured": "20123.74 us to 20424.79 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "pause between the words",
+      "limit": ">= 110.00 us",
+      "sheet": "ShumaTech, Chinese Scales, page 1, lines 58-60",
+      "source": "spec",
+      "spans": 2,
+      "measured": "112.45 us to 112.59 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "last pause",
+      "limit": ">= 55.00 us",
+      "sheet": "ShumaTech, Chinese Scales, page 1, lines 61-63",
+      "source": "spec",
+      "spans": 1,
+      "measured": "20123.74 us to 20127.85 us",
+      "verdict": "proved"
+    }
+  ],
+  "proved": {
+    "spec": 5,
+    "own": 0,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": null,
+  "teeth": [
+    "DATA inverted over the first bit",
+    "the first clock low 1 us short"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "CALIPER": "680125c89ef4590730ecfe0aed14640de4036c33c468d13eed01d1d4e91d9e93"
+  },
+  "host_scripts": {
+    "python/demo_caliper.py": "414f1bf603812f43682be60599afb44a18abb00e46063338569d4aa8701e3372"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing, Pico B idle on OUT0, analyser A (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of caliper, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "drawn at random and written blind from its spec (docs/flexibility.md)",
+    "the page gives its times as about, which the library holds as least times"
+  ]
+}

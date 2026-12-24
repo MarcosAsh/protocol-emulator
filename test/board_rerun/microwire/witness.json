@@ -1,0 +1,139 @@
+{
+  "demo": "microwire",
+  "time": "2026-12-24T14:12:37",
+  "result": "PASS",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "402887fd7a4c21c932bee51e2f3b2ea30fe38e40a2cdd1bf43882b93e9f61f9a",
+  "capture": {
+    "file": "microwire.sr",
+    "sha256": "f7b74513d371af25aabc365d44c19e3095c5c1cc0b726eafa6d07052b2290d8f",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "B",
+    "channels": {
+      "D0": "SK, OUT5, the flash's CLK",
+      "D1": "DI, OUT4, the flash's DI",
+      "D2": "DO, IN0, the flash's DO",
+      "D3": "CS, OUT6, the flash's CS"
+    }
+  },
+  "decode": {
+    "arguments": "-P microwire:cs=D3:sk=D0:si=D1:so=D2 -A microwire=start-bit:si-bit",
+    "sha256": "4f4de5592b2cf83c6ba02036dcff26c8588976d3d29b28ebb107c193f18b3236"
+  },
+  "timing": [
+    {
+      "parameter": "SK period",
+      "limit": ">= 5000 ns",
+      "sheet": "National AN-452 (1992), COP430, Table I p.5",
+      "source": "spec",
+      "spans": 80,
+      "measured": "6416 ns to 6542 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "SK period",
+      "limit": "<= 10.00 us",
+      "sheet": "National AN-452 (1992), COP420, p.6 note 1",
+      "source": "spec",
+      "spans": 80,
+      "measured": "6.42 us to 6.54 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "SK high",
+      "limit": ">= 1000 ns",
+      "sheet": "National AN-452 (1992), NM93C06A, p.6 note 1",
+      "source": "spec",
+      "spans": 84,
+      "measured": "3166 ns to 3292 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "DI setup",
+      "limit": ">= 1000 ns",
+      "sheet": "National AN-452 (1992), COP472-3, Table I p.5",
+      "source": "spec",
+      "spans": 28,
+      "measured": "2291 ns to 3292 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "DI hold",
+      "limit": ">= 800 ns",
+      "sheet": "National AN-452 (1992), DS8908, Table I p.5",
+      "source": "spec",
+      "spans": 26,
+      "measured": "4041 ns to 4167 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "CS setup",
+      "limit": ">= 1000 ns",
+      "sheet": "National AN-452 (1992), COP472-3, Table I p.5",
+      "source": "spec",
+      "spans": 4,
+      "measured": "6458 ns to 6542 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "CS hold",
+      "limit": ">= 1000 ns",
+      "sheet": "National AN-452 (1992), COP472-3, Table I p.5",
+      "source": "spec",
+      "spans": 4,
+      "measured": "3166 ns to 3292 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "CS low after an erase/write",
+      "limit": ">= 20000.00 us",
+      "sheet": "National AN-452 (1992), COP494 TWE, p.10",
+      "source": "spec",
+      "spans": 1,
+      "measured": "25940.66 us to 25945.93 us",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "CS low after an erase/write",
+      "limit": "<= 30000.00 us",
+      "sheet": "National AN-452 (1992), NM93C06A, p.6 note 2",
+      "source": "spec",
+      "spans": 1,
+      "measured": "25940.66 us to 25945.93 us",
+      "verdict": "proved"
+    }
+  ],
+  "proved": {
+    "spec": 9,
+    "own": 0,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": null,
+  "teeth": [
+    "DI inverted over EWEN's first opcode bit",
+    "EWEN's CS rise 0.5 us before SK's first rise"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "MICROWIRE": "d33f2cde271f53873c9c4dc0ac236954d6ac22f0b8809197719101cd265d1a9a"
+  },
+  "host_scripts": {
+    "python/demo_microwire.py": "1baa85dfd5abb370158c9842b465d22c6d7b8be28b1e98707bd8758c633d7a5a"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing: the flash on the same pins is deselected while CS is high, analyser B (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of microwire, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "drawn at random and written blind from its spec (docs/flexibility.md)",
+    "no bench part answers MICROWIRE, so DO is not held to anything",
+    "each window is the strictest the library's AN-452 parts give"
+  ]
+}

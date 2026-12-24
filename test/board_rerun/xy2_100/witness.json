@@ -1,0 +1,74 @@
+{
+  "demo": "xy2_100",
+  "time": "2026-12-24T14:12:52",
+  "result": "PASS",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "d86056bee069d801c0dab22c651b63612a859e2fbc9364254a6ab2120536285e",
+  "capture": {
+    "file": "xy2_100.sr",
+    "sha256": "2e397151843863b487f1b7d6a22f9533acf17bac7b779257011f1d056b44e60a",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "B",
+    "channels": {
+      "D4": "SENDCK, OUT3",
+      "D1": "SYNC, OUT4, the flash's DI",
+      "D3": "DATA, OUT6, the flash's CS"
+    }
+  },
+  "decode": {
+    "arguments": "-P xy2-100:clk=D4:sync=D1:data=D3 -A xy2-100=type:parity:position",
+    "sha256": "33426f763da471a26a671e3f812927de2f6feedc9d6797f565d082fd83e85d7d"
+  },
+  "timing": [
+    {
+      "parameter": "tDS",
+      "limit": ">= 50 ns",
+      "sheet": "Newson rhothor X7 XY2-100 datasheet rev. 0703, p.2",
+      "source": "spec",
+      "spans": 488,
+      "measured": "208 ns to 292 ns",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "tDH",
+      "limit": ">= 100 ns",
+      "sheet": "Newson rhothor X7 XY2-100 datasheet rev. 0703, p.2",
+      "source": "spec",
+      "spans": 488,
+      "measured": "208 ns to 292 ns",
+      "verdict": "proved"
+    }
+  ],
+  "proved": {
+    "spec": 2,
+    "own": 0,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": null,
+  "teeth": [
+    "DATA inverted over the first D15",
+    "a DATA move put on the SENDCK fall after it"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "XY2_100": "fb3e1028e0f1ae611ec066f6da6c03ca7fc085410b543fe424e8ef00c3753379"
+  },
+  "host_scripts": {
+    "python/demo_xy2_100.py": "069126d07dd03ff61f64a31716ca0006ddaec415e284c073d8297e96d0184bd5"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing, the flash's clock held still, analyser B (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of xy2_100, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "drawn at random and written blind from its spec (docs/flexibility.md)",
+    "tDS and tDH are held on DATA only, as the library holds them"
+  ]
+}

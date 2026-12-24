@@ -1,0 +1,101 @@
+{
+  "demo": "tdm_audio",
+  "time": "2026-12-24T14:13:50",
+  "result": "PASS",
+  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
+  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+  "netlist_sha256": "-",
+  "sums_sha256": "e6f2248fba66d10b58df235638a060f6629e7ffd606b3a0cd33c0ab94d90056f",
+  "capture": {
+    "file": "tdm_audio.sr",
+    "sha256": "eb52121953310bf3b269755e3c34b4e41d6063042bc258c72566b1ed5f7f918b",
+    "rate_hz": 24000000,
+    "seconds": 2.0,
+    "analyser": "B",
+    "channels": {
+      "D4": "SCLK, OUT3",
+      "D1": "FSYNC, OUT4, the flash's DI",
+      "D3": "SDATA, OUT6, the flash's CS"
+    }
+  },
+  "decode": {
+    "arguments": "-P tdm_audio:clock=D4:frame=D1:data=D3:bps=32:channels=8 -A tdm_audio=ch0:ch1:ch2:ch3:ch4:ch5:ch6:ch7",
+    "sha256": "c9a82a0a59d95680ac4dbc1b678b0f53736885f844bde263ca552cfd22439f40"
+  },
+  "timing": [
+    {
+      "parameter": "SCLK periods FSYNC is high",
+      "limit": ">= 1 periods",
+      "sheet": "Cirrus Logic AN301 Rev. 1, p.3 and Figure 4",
+      "source": "spec",
+      "spans": 43,
+      "measured": "1 to 1 periods",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "SCLK rises a frame",
+      "limit": ">= 256 rises",
+      "sheet": "Cirrus Logic AN301 Rev. 1, Figure 3, 8 channels of 32 bits",
+      "source": "spec",
+      "spans": 42,
+      "measured": "256 to 256 rises",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "SCLK rises a frame",
+      "limit": "<= 256 rises",
+      "sheet": "Cirrus Logic AN301 Rev. 1, Figure 3, 8 channels of 32 bits",
+      "source": "spec",
+      "spans": 42,
+      "measured": "256 to 256 rises",
+      "verdict": "proved"
+    },
+    {
+      "parameter": "SCLK period",
+      "limit": ">= 62 ns",
+      "sheet": "6 cycles at 48 MHz, the firmware's SCLK, to half a period (AN301 gives no least or most)",
+      "source": "own",
+      "spans": 10953,
+      "measured": "42 ns to 208 ns",
+      "verdict": "unresolved"
+    },
+    {
+      "parameter": "SCLK period",
+      "limit": "<= 188 ns",
+      "sheet": "6 cycles at 48 MHz, the firmware's SCLK, to half a period (AN301 gives no least or most)",
+      "source": "own",
+      "spans": 10953,
+      "measured": "42 ns to 208 ns",
+      "verdict": "unresolved"
+    }
+  ],
+  "proved": {
+    "spec": 3,
+    "own": 0,
+    "decoder": 0,
+    "derived": 0
+  },
+  "partial": null,
+  "teeth": [
+    "SDATA inverted over channel 1's MSB",
+    "the second FSYNC six bits early"
+  ],
+  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
+  "firmware": {
+    "TDM_AUDIO": "13bfadd3b94c1735b8cdbd5210bbf8b40136340a3b339acf2d687cc6b73b241d"
+  },
+  "host_scripts": {
+    "python/demo_tdm_audio.py": "016b9e0dd4461e94bb1025294f701fa414c963fe65b40efd8b6149a99d3c2d97"
+  },
+  "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, nothing, the flash's clock held still, analyser B (fx2lafw) at 24 MS/s",
+  "scope": "the bytes on the wire and their timing in one run of tdm_audio, as the analyser saw them",
+  "limits": [
+    "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
+    "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
+    "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
+    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "drawn at random and written blind from its spec (docs/flexibility.md)",
+    "AN301 gives no times, so the SCLK window is the firmware's own period to half a period, and the frame is held in SCLK periods"
+  ]
+}

@@ -1,0 +1,13 @@
+demo: lin
+result: PASS
+pico_a_says: PASS
+traffic: held to the capture
+expected: PASS
+time: 2026-12-24T14:16:24
+commit: bf8e20722546d0b6c671d00efcb78d859287b23f
+bitstream: /home/marcos/runs/rerun14/v1.3.bit
+bitstream_sha256: f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c
+netlist_sha256: -
+pico_a: id:e66548545717552e
+pico_b: e66548545740ad29 micropython
+rate: 24M
