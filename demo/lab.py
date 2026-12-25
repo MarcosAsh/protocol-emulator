@@ -311,21 +311,30 @@ def changes(edges, ns_a_step):
 
 
 def captured(sr, channel):
-    """Returns the capture's rate, its starting level and each change on channel as (ns, level)."""
+    """Returns the capture's rate, its starting level (None with no samples) and each change on
+    channel as (ns, level)."""
     rate, names, samples = sigrok.read(sr)
     bit = {name: b for b, name in names.items()}[channel]
     at, levels = sigrok.edges(samples, bit)
-    first = (samples[0] >> bit) & 1 if samples else 0
+    first = (samples[0] >> bit) & 1 if samples else None
     return rate, first, [(int(a) * 1e9 / rate, int(level)) for a, level in zip(at, levels)]
 
 
-def compare(model, capture, rate):
+def compare(model, capture, rate, level, first):
     """Compares the capture with the model's changes. It aligns on whichever of the
     capture's first 64 changes lines up the most model changes, where each interval must be
     within two samples and 200 ppm (the two crystals' difference)."""
     if not model:
-        return {"verdict": "matches the model" if not capture else "differs",
-                "why": "the model's lane never changes", "changes": len(capture)}
+        why = "the model's lane never changes"
+        if capture:
+            verdict = "differs"
+        elif first == level:
+            verdict = "matches the model"
+        else:
+            verdict = "differs"
+            why += (": it stays %d, the capture %s" % (
+                level, "has no samples" if first is None else "stays %d" % first))
+        return {"verdict": verdict, "why": why, "changes": len(capture)}
     sample = 1e9 / rate
     best = (-1, None, 0.0)
     for start in range(min(64, len(capture))):
@@ -496,8 +505,9 @@ class Worker:
                 continue
             result["captures"][sr.name] = ledger.sha256(sr)
             rate, first, capture = captured(sr, probe["channel"])
-            model = changes(lanes[probe["pin"]]["edges"], 1e9 / simulated["clock_hz"])
-            match = dict(compare(model, capture, rate), pin=probe["pin"])
+            edges = lanes[probe["pin"]]["edges"]
+            model = changes(edges, 1e9 / simulated["clock_hz"])
+            match = dict(compare(model, capture, rate, edges[0][1], first), pin=probe["pin"])
             matches.append(match)
             start = match.get("start") or 0
             result["captured"].append({

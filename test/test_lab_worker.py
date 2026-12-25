@@ -366,13 +366,17 @@ class Compare(unittest.TestCase):
     def test_aligns_past_glitches(self):
         model = [(100.0, 1), (600.0, 0), (1100.0, 1)]
         capture = [(5.0, 1), (7.0, 0), (2000.0, 1), (2500.0, 0), (3000.0, 1), (3500.0, 0)]
-        m = lab.compare(model, capture, 24e6)
+        m = lab.compare(model, capture, 24e6, 0, 0)
         self.assertEqual((m["verdict"], m["start"], m["extra"]), ("matches the model", 2, 1))
 
     def test_past_the_tolerance(self):
         model = [(0.0, 1), (10_000.0, 0)]
         capture = [(0.0, 1), (10_000.0 + 2 * 1e9 / 24e6 + 3, 0)]
-        self.assertEqual(lab.compare(model, capture, 24e6)["verdict"], "differs")
+        self.assertEqual(lab.compare(model, capture, 24e6, 0, 0)["verdict"], "differs")
+
+    def test_a_still_lane_is_held_to_its_level(self):
+        for first, verdict in ((0, "matches the model"), (1, "differs"), (None, "differs")):
+            self.assertEqual(lab.compare([], [], 24e6, 0, first)["verdict"], verdict, first)
 
 
 if __name__ == "__main__":
