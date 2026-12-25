@@ -80,8 +80,12 @@ def reset_chip():
     time.sleep(2)
 
 
+# what bench.load and demo_margins.run_point read of a point
+FIRMWARE = ["config", "words", "load", "certificate", "loaded", "floor", "single_edge"]
+
+
 def code(sweep, point, repeats):
-    firmware = {"config": point["config"], "words": point["words"], "load": point["load"]}
+    firmware = {key: point[key] for key in FIRMWARE}
     words = point["model_words"] if sweep["part"] == "24LC256" else None
     return ("import demo_margins\ndemo_margins.main(%r, %r, %d, %r, %r)\n"
             % (sweep["part"], firmware, repeats, kind(sweep), words))

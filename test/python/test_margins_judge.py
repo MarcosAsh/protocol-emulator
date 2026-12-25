@@ -8,9 +8,12 @@ import tempfile
 import types
 from pathlib import Path
 
-sys.path.insert(0, sys.argv[1])
+sys.path[:0] = sys.argv[1:3]
+import bench  # noqa: E402
 import margins  # noqa: E402
 
+POINT = {"config": {"in_base": 3}, "words": [1, 2], "load": 1, "model_words": [],
+         "certificate": [7, 8], "loaded": 96, "floor": False, "single_edge": True}
 ABSENT = [0xFF] * 8
 # the ROM a DS18B20 sends: family 0x28, a serial, then the CRC of those seven bytes
 ROM = [0x28, 0x61, 0x64, 0x12, 0x3C, 0x7C, 0x2F]
@@ -53,12 +56,31 @@ def test_a_point_that_never_starts_has_no_log():
     try:
         with tempfile.TemporaryDirectory() as where:
             sweep = {"part": "24LC256", "parameter": "tBUF"}
-            point = {"config": {}, "words": [], "load": 1, "model_words": []}
             args = types.SimpleNamespace(pico="fake", repeats=2)
-            out = margins.run_point(args, sweep, point, Path(where))
+            out = margins.run_point(args, sweep, POINT, Path(where))
     finally:
         margins.mpremote, margins.subprocess, margins.time, margins.reset_chip = stubbed
     assert out == {"error": "no log"}, out
+
+
+def test_a_point_carries_its_certificate():
+    """The Pico's bench.load certifies what the point's script hands it."""
+    ran, certified = [], []
+
+    class Host:
+        def __getattr__(self, name):
+            return lambda *args: [0]
+
+        def certify(self, certificate, **premises):
+            certified.append((certificate, premises))
+
+    sys.modules["demo_margins"] = types.SimpleNamespace(main=lambda *args: ran.append(args))
+    try:
+        exec(margins.code({"part": "SK6812", "parameter": "T0H"}, POINT, 2), {})
+    finally:
+        del sys.modules["demo_margins"]
+    bench.load(Host(), ran[0][1])
+    assert certified == [([7, 8], {"loaded": 96, "floor": False, "single_edge": True})]
 
 
 def test_clear_fails_if_the_log_stays():
@@ -91,3 +113,4 @@ def test_clear_fails_if_the_log_stays():
 test_no_part_passes_no_point()
 test_a_point_that_never_starts_has_no_log()
 test_clear_fails_if_the_log_stays()
+test_a_point_carries_its_certificate()

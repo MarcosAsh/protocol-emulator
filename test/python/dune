@@ -158,9 +158,13 @@
 
 (rule
  (alias runtest)
- (deps ../../demo/margins.py ../../demo/sigrok.py)
+ (deps
+  ../../demo/margins.py
+  ../../demo/sigrok.py
+  ../../python/bench.py
+  ../../python/protocol_emulator.py)
  (action
-  (run python3 -B %{dep:test_margins_judge.py} ../../demo)))
+  (run python3 -B %{dep:test_margins_judge.py} ../../demo ../../python)))
 
 (rule
  (alias runtest)
