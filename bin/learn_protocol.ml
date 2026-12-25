@@ -135,9 +135,10 @@ let command =
     ~summary:"Learn the protocol of a recording, and write firmware that speaks it"
     ~readme:(fun () ->
       "Prints what was learned, or why it cannot say. With -out, also writes firmware \
-       for one engine that sends a message the recording never held, checked by the \
-       analyser and the kernel, run on the model and read back with what was learned, \
-       and send.json for the host: config, words, period and the frames' words.")
+       for one engine that sends a message the recording never held, unless -value picks \
+       one it did, checked by the analyser and the kernel, run on the model and read \
+       back with what was learned, and send.json for the host: config, words, period and \
+       the frames' words.")
     [%map_open.Command
       let file = anon ("RECORDING" %: string)
       and lines =
@@ -155,7 +156,11 @@ let command =
           (optional clocked_arg)
           ~doc:
             "CLOCK,DATA output pins for a clocked protocol; the pin after CLOCK held high"
-      and value = flag "-value" (optional int) ~doc:"N the new message's field value"
+      and value =
+        flag
+          "-value"
+          (optional int)
+          ~doc:"N the new message's field value, recorded or not"
       and repeat =
         flag
           "-repeat"
