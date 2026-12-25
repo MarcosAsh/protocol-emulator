@@ -146,8 +146,14 @@ let create (scope : Scope.t) (i : Signal.t I.t) =
   let%hw half = latch rx.word.valid in
   let%hw aligned = latch rx.aligned in
   let%hw stuff_error = latch rx.stuff_error in
-  (* a packet cut short by a stuffing error can still land on a CRC-5 residue *)
-  let%hw good = mux2 data_pid crc16_ok crc5_ok &: ~:stuff_error &: pid_ok in
+  (* a whole word, then a byte alone as the packet ends *)
+  let%hw three_bytes = latch (rx.word.valid &: (words ==:. 1)) in
+  (* a fault that breaks or moves a stuffed 0 can still leave a CRC at its residue *)
+  let%hw good =
+    mux2 data_pid (crc16_ok &: aligned) (crc5_ok &: three_bytes)
+    &: ~:stuff_error
+    &: pid_ok
+  in
   { O.write =
       { valid = writes
       ; addr = sel_bottom addr ~width:Isa.data_addr_bits

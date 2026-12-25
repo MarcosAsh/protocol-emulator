@@ -1,8 +1,7 @@
 (** USB full speed receive into the data memory, like [Frame_rx] for 10BASE-T: [Usb_rx] at
     8 samples a bit on both clock edges, then CRC-5 and CRC-16 after the PID, each checked
-    against its residue at the packet's end. A token is good if [crc5_ok], a data packet
-    if [crc16_ok], neither after a stuffing error. With [rearm] each packet lands from
-    [base] in turn and [finished] holds until the next SYNC. *)
+    against its residue at the packet's end, which [good] sums up. With [rearm] each
+    packet lands from [base] in turn and [finished] holds until the next SYNC. *)
 
 open! Core
 open! Hardcaml
@@ -31,8 +30,8 @@ module Status : sig
     ; crc5_ok : 'a
     ; crc16_ok : 'a
     ; good : 'a
-    (** [crc16_ok] after a data PID, else [crc5_ok], and never after a [stuff_error] or a
-        PID whose check bits are wrong. *)
+    (** [crc16_ok] and whole bytes after a data PID, else [crc5_ok] and three bytes, and
+        never after a [stuff_error] or a PID whose check bits are wrong. *)
     ; half : 'a
     ; aligned : 'a
     ; stuff_error : 'a

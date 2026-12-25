@@ -1,8 +1,8 @@
 // Round trip: a host sends one packet (any PID byte) from any sampling phase, at exactly 8
 // samples a bit, into usb_frame_rx with may_write free: up to BYTES bytes of data with its
 // CRC-16, a token with its CRC-5, or a handshake. Each word written is the bytes sent as the
-// receiver packs them, at base + its index. At finished, the counts, half, aligned and CRC are
-// right. SEVEN: seven 1s after SYNC end in stuff_error.
+// receiver packs them, at base + its index. At finished, the counts, half, aligned, CRC and
+// good are right. SEVEN: seven 1s after SYNC end in stuff_error.
 
 `ifndef BYTES
 `define BYTES 8
@@ -44,6 +44,8 @@ module usb_roundtrip (input clk);
   wire [10:0] token = token_1;
   wire rearm = 0;
 `endif
+  // the last four bits are the first four inverted
+  wire pid_whole = pid[7:4] == ~pid[3:0];
   (* anyconst *) wire [2:0] offset;
   (* anyconst *) wire [1:0] gap;
   (* anyconst *) wire [8:0] base;
@@ -233,7 +235,8 @@ module usb_roundtrip (input clk);
   wire [15:0] rx_word, frame_crc16;
   wire [3:0] rx_word_bits;
   wire [4:0] frame_crc5;
-  wire rx_last_dp, rx_was_low, pending, ended, past_pid;
+  wire rx_last_dp, rx_was_low, pending, ended, past_pid, data_pid, pid_ok;
+  wire [3:0] pid_first;
 
   usb_frame_rx_top dut (
     .clock(clk), .clear(clear),
@@ -248,7 +251,8 @@ module usb_roundtrip (input clk);
     .rx_phase(rx_phase), .rx_last_dp(rx_last_dp), .rx_was_low(rx_was_low), .rx_sm(rx_sm),
     .rx_zeros(rx_zeros), .rx_ones(rx_ones), .rx_word(rx_word),
     .rx_word_bits(rx_word_bits), .pending(pending), .ended(ended), .pid_bits(pid_bits),
-    .past_pid(past_pid), .frame_crc16(frame_crc16), .frame_crc5(frame_crc5));
+    .past_pid(past_pid), .data_pid(data_pid), .pid_first(pid_first), .pid_ok(pid_ok),
+    .frame_crc16(frame_crc16), .frame_crc5(frame_crc5));
 
   // the message packed two bytes to a word, as the receiver packs it; 0 past its end
   wire [9:0] expected_words = (message_bits + 10'd15) >> 4;
@@ -282,6 +286,9 @@ module usb_roundtrip (input clk);
       assert(dropped || wrote == expected_words);
       if (kind == DATA) assert(crc16_ok);
       if (kind == TOKEN) assert(crc5_ok);
+      if (kind != HANDSHAKE && pid_whole && (kind == DATA) == (pid[1:0] == 3)) assert(good);
+      if (!pid_whole) assert(!good);
+      if (kind == DATA && pid[1:0] != 3 && len != 0) assert(!good);
     end
     if (idle >= 2) assert(finished);
 `ifdef TWICE
@@ -382,6 +389,13 @@ module usb_roundtrip (input clk);
 `ifndef SEVEN
     if (state == MESSAGE) begin
       assert(pid_bits == count[2:0] && past_pid == count >= 8 && words == count >> 4);
+      assert(pid_ok == &({count > 7, count > 6, count > 5, count > 4} & ~(pid[7:4] ^ pid[3:0])
+        ^ 4'hf));
+      assert(data_pid == ((count < 1 || pid[0]) && (count < 2 || pid[1])));
+      // the PID's last four bits so far, newest at the top
+      if (count <= 8)
+        assert(pid_first >> (count < 4 ? 4 - count : 0)
+          == ((pid & ((9'd1 << count) - 9'd1)) >> (count < 4 ? 0 : count - 4)));
       if (kind == DATA)
         assert(frame_crc16 == (count <= 8 + covered ? crc16
           : crc16_tail(crc16, crc16_sent, crc_bits)));
@@ -391,8 +405,12 @@ module usb_roundtrip (input clk);
     end
     if (state >= EOP) begin
       assert(words == expected_words && half == bytes[0] && aligned);
+      assert(pid_ok == pid_whole && data_pid == (pid[1:0] == 3));
       if (kind == DATA) assert(crc16_ok);
       if (kind == TOKEN) assert(crc5_ok);
+      if (kind != HANDSHAKE && pid_whole && (kind == DATA) == (pid[1:0] == 3)) assert(good);
+      if (!pid_whole) assert(!good);
+      if (kind == DATA && pid[1:0] != 3 && len != 0) assert(!good);
     end
 `endif
   end

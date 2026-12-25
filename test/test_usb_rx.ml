@@ -337,7 +337,8 @@ let%expect_test "a token, a stuffed data packet and a stuffing error into the da
 ;;
 
 (* Good is the CRC-16's for a data packet and the CRC-5's for a token. The corrupt DATA0
-   leaves the CRC-5 at its residue, as about 1 in 32 do, and is not good. *)
+   leaves the CRC-5 at its residue, as about 1 in 32 do, and is not good. Nor is a token
+   of any length but three bytes (USB 2.0 8.4.1), whatever its CRC-5. *)
 let%expect_test "good follows the packet's type" =
   let module Harness =
     Hardcaml_test_harness.Lws_harness.Make (Usb_frame_rx.I) (Usb_frame_rx.O)
@@ -347,6 +348,9 @@ let%expect_test "good follows the packet's type" =
     [ "token", Usb.token ~address:5 ~pid:in_ ~endpoint:1
     ; "data", Usb.data ~pid:Usb.data0 [ 0x12; 0x34 ]
     ; "corrupt data", [ 0xc3; 0xa8; 0xb8; 0xa8; 0x9b ]
+    ; "two byte token", [ in_; 0x11 ]
+    ; "four byte token", [ in_; 0x85; 0x60; 0x08 ]
+    ; "five byte token", [ in_; 0x85; 0x60; 0x12; 0x09 ]
     ]
   in
   Harness.run ~create:Usb_frame_rx.hierarchical (fun (h @ local) ~inputs ~outputs ->
@@ -384,12 +388,19 @@ let%expect_test "good follows the packet's type" =
      (crc16_ok true) (good true))
     ("corrupt data" (bytes (0xc3 0xa8 0xb8 0xa8 0x9b)) (finished true)
      (crc5_ok true) (crc16_ok false) (good false))
+    ("two byte token" (bytes (0x69 0x11)) (finished true) (crc5_ok true)
+     (crc16_ok false) (good false))
+    ("four byte token" (bytes (0x69 0x85 0x60 0x8)) (finished true)
+     (crc5_ok true) (crc16_ok false) (good false))
+    ("five byte token" (bytes (0x69 0x85 0x60 0x12 0x9)) (finished true)
+     (crc5_ok true) (crc16_ok false) (good false))
     |}]
 ;;
 
 (* One bit time's state swapped between J and K, or the packet cut short at any bit time.
    Only a swap in SYNC's first three bit times still reads good, where the receiver locks
-   on the rest. *)
+   on the rest. In the last five a swap moves or breaks a stuffed 0 and the CRC still
+   matches. The last also reads good cut before its final stuffed 0, with every byte in. *)
 let%expect_test "no packet with one line fault past SYNC is good" =
   let module Harness =
     Hardcaml_test_harness.Lws_harness.Make (Usb_frame_rx.I) (Usb_frame_rx.O)
@@ -399,6 +410,11 @@ let%expect_test "no packet with one line fault past SYNC is good" =
     [ "token", Usb.token ~address:5 ~pid:in_ ~endpoint:1
     ; "data", Usb.data ~pid:Usb.data0 [ 0x12; 0x34 ]
     ; "stuffed data", Usb.data ~pid:Usb.data1 [ 0xff; 0xff; 0x3c; 0x7e; 0x01 ]
+    ; "token read as 25 bits", Usb.token ~address:63 ~pid:0x2d ~endpoint:0
+    ; "token read as 23 bits", Usb.token ~address:95 ~pid:0x2d ~endpoint:0
+    ; "data read as 57 bits", Usb.data ~pid:Usb.data0 [ 0xfb; 0xf7; 0xfb; 0xdf ]
+    ; "data read as 55 bits", Usb.data ~pid:Usb.data0 [ 0xfb; 0xef; 0xfb; 0xdf ]
+    ; "data with a stuffing error", Usb.data ~pid:Usb.data1 [ 0x14; 0xba ]
     ]
   in
   let end_ = [ Usb_ls.Line.Se0; Se0; J ] in
@@ -447,6 +463,16 @@ let%expect_test "no packet with one line fault past SYNC is good" =
     (token (bits 32) (intact true) (good_swapped (0 1 2)) (good_cut ()))
     (data (bits 48) (intact true) (good_swapped (0 1 2)) (good_cut ()))
     ("stuffed data" (bits 75) (intact true) (good_swapped (0 1 2)) (good_cut ()))
+    ("token read as 25 bits" (bits 33) (intact true) (good_swapped (0 1 2))
+     (good_cut ()))
+    ("token read as 23 bits" (bits 32) (intact true) (good_swapped (0 1 2))
+     (good_cut ()))
+    ("data read as 57 bits" (bits 67) (intact true) (good_swapped (0 1 2))
+     (good_cut ()))
+    ("data read as 55 bits" (bits 67) (intact true) (good_swapped (0 1 2))
+     (good_cut ()))
+    ("data with a stuffing error" (bits 49) (intact true) (good_swapped (0 1 2))
+     (good_cut (48)))
     |}]
 ;;
 

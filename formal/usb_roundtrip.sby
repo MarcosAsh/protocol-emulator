@@ -63,6 +63,7 @@ expose w:usb_frame_rx.usb_rx.word w:usb_frame_rx.usb_rx.word_bits
 expose w:usb_frame_rx.usb_rx.was_low
 expose w:usb_frame_rx.pending w:usb_frame_rx.ended w:usb_frame_rx.pid_bits
 expose w:usb_frame_rx.past_pid w:usb_frame_rx.crc16 w:usb_frame_rx.crc5
+expose w:usb_frame_rx.data_pid w:usb_frame_rx.pid_first w:usb_frame_rx.pid_ok
 rename usb_frame_rx.usb_rx.phase rx_phase
 rename usb_frame_rx.usb_rx.last_dp rx_last_dp
 rename usb_frame_rx.usb_rx.was_low rx_was_low
@@ -75,6 +76,9 @@ rename usb_frame_rx.pending pending
 rename usb_frame_rx.ended ended
 rename usb_frame_rx.pid_bits pid_bits
 rename usb_frame_rx.past_pid past_pid
+rename usb_frame_rx.data_pid data_pid
+rename usb_frame_rx.pid_first pid_first
+rename usb_frame_rx.pid_ok pid_ok
 rename usb_frame_rx.crc16 frame_crc16
 rename usb_frame_rx.crc5 frame_crc5
 cd ..
