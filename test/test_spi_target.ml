@@ -102,8 +102,8 @@ let%expect_test "the kernel accepts the fast target in every mode" =
 (* A controller on its own clock, across the pads, in ns. Each pin reaches the core
    through the top's two flops. MISO is read [delay] after the chip's edge that drives it,
    covering the pad, board and controller's setup. CS falls and rises a half period from
-   SCK and stays high two half periods or 10 cycles, whichever is longer. With [cut], a
-   frame that many bits long comes first. *)
+   SCK and stays high two half periods or the shortest the target takes, whichever is
+   longer. A [first] frame of ones can come before the others. *)
 module Over_pads = struct
   let cycle = 1000. /. 48.
   let flops = 2
@@ -114,8 +114,17 @@ module Over_pads = struct
     [ [ 0xa5; 0x3c; 0x5a; 0xc3 ]; [ 0x0f; 0xf0; 0x69; 0x96 ]; [ 0x81; 0x7e; 0x55; 0xaa ] ]
   ;;
 
-  let sent = List.concat frames
-  let replies = [ 0x12; 0xed; 0x34; 0xcb; 0x80; 0x01; 0xfe; 0x7f; 0x99; 0x66; 0x3a; 0xc5 ]
+  (* Each frame's first reply starts with a 1, since MISO is 0 while CS is high. *)
+  let replies = [ 0xed; 0x12; 0x34; 0xcb; 0x80; 0x01; 0xfe; 0x7f; 0x99; 0x66; 0x3a; 0xc5 ]
+
+  (* CS rises [hold] cycles after the last edge and stays high for [deselect]. When
+     [late], the last trailing edge comes after CS rises and [deselect] runs from it. *)
+  type first =
+    { bits : int
+    ; hold : float
+    ; late : bool
+    ; deselect : int
+    }
 
   (* Where the controller's first edge falls against the chip's clock, in cycles. *)
   let phases = [ 0.; 0.13; 0.37; 0.5; 0.71; 0.93 ]
@@ -129,11 +138,17 @@ module Over_pads = struct
 
   let bits byte = List.init 8 ~f:(fun i -> (byte lsr (7 - i)) land 1)
 
-  let plan ~cut ~(mode : Spi_cs.Mode.t) ~half ~phase =
+  let plan ?first ~frames ~(mode : Spi_cs.Mode.t) ~half ~phase () =
     let idle = Bool.to_int mode.cpol in
-    let deselect = Float.max (2. *. half) (10. *. cycle) in
     let start = (40. +. phase) *. cycle in
-    let frame (moves, samples, select) bits =
+    let shortest =
+      match first with
+      | None -> Spi_target.shortest_deselect
+      | Some _ -> Spi_target.shortest_deselect_after_cut
+    in
+    let deselect = Float.max (2. *. half) (Float.of_int shortest *. cycle) in
+    let frame ?(hold = half) ?(late = false) ?(deselect = deselect) acc bits =
+      let moves, samples, select = acc in
       let first = select +. half in
       let edges =
         List.concat_mapi bits ~f:(fun k bit ->
@@ -149,21 +164,36 @@ module Over_pads = struct
         List.mapi bits ~f:(fun k _ ->
           first +. (2. *. Float.of_int k *. half) +. if mode.cpha then half else 0.)
       in
-      let rise =
-        first +. (((2. *. Float.of_int (List.length bits)) -. 1.) *. half) +. half
+      let trailing = first +. (((2. *. Float.of_int (List.length bits)) -. 1.) *. half) in
+      let rise = trailing +. hold -. if late then half else 0. in
+      let idle_from = if late then rise +. half else rise in
+      let edges =
+        if late
+        then
+          List.map edges ~f:(fun (at, pin, level) ->
+            if pin = pins.sck && Float.equal at trailing
+            then idle_from, pin, level
+            else at, pin, level)
+        else edges
       in
       ( moves @ [ select, pins.cs, 0 ] @ edges @ [ rise, pins.cs, 1 ]
       , samples @ sampled
-      , rise +. deselect )
+      , idle_from +. deselect )
     in
     let moves, _, start =
-      if cut = 0
-      then [], [], start
-      else frame ([], [], start) (List.init cut ~f:(fun _ -> 1))
+      match first with
+      | None -> [], [], start
+      | Some { bits; hold; late; deselect } ->
+        frame
+          ~hold:(hold *. cycle)
+          ~late
+          ~deselect:(Float.of_int deselect *. cycle)
+          ([], [], start)
+          (List.init bits ~f:(fun _ -> 1))
     in
     let moves, samples, finish =
       List.map frames ~f:(List.concat_map ~f:bits)
-      |> List.fold ~init:(moves, [], start) ~f:frame
+      |> List.fold ~init:(moves, [], start) ~f:(fun acc bits -> frame acc bits)
     in
     { moves =
         List.stable_sort moves ~compare:(fun (a, _, _) (b, _, _) -> Float.compare a b)
@@ -195,8 +225,8 @@ module Over_pads = struct
 
   (* The bytes the target pushed and the replies the controller read, run on the model, or
      on the RTL beside it when [rtl] is set. [None] if the two disagree. *)
-  let run ?(rtl = false) ?(cut = 0) ~(timed : Timed_program.t) ~mode ~half ~phase () =
-    let plan = plan ~cut ~mode ~half:(half *. cycle) ~phase in
+  let run ?(rtl = false) ?first ~frames ~(timed : Timed_program.t) ~mode ~half ~phase () =
+    let plan = plan ?first ~frames ~mode ~half:(half *. cycle) ~phase () in
     let cycles = Float.iround_up_exn (plan.finish /. cycle) + 40 in
     let config = Timed_program.config timed in
     let program = Timed_program.words timed in
@@ -207,7 +237,10 @@ module Over_pads = struct
       miso.(!step) <- (m.pin_out lsr pins.miso) land 1;
       incr step
     in
-    let lost = if cut = 0 then [] else [ 0x2d ] in
+    let begun =
+      Option.value_map first ~default:0 ~f:(fun { bits; _ } -> (bits + 7) / 8)
+    in
+    let lost = List.init begun ~f:(fun _ -> 0x2d) in
     let preload = List.map (lost @ replies) ~f:(fun byte -> byte lsl 8) in
     let pushed =
       if rtl
@@ -240,11 +273,15 @@ module Over_pads = struct
     Option.map pushed ~f:(fun pushed -> pushed, read)
   ;;
 
-  let passes ?rtl ?cut ~timed ~mode half =
+  let passes ?rtl ?first ?(frames = frames) ?(phases = phases) ~timed ~mode half =
+    let sent = List.concat frames in
+    let whole = Option.value_map first ~default:0 ~f:(fun { bits; _ } -> bits / 8) in
+    let expected = List.init whole ~f:(fun _ -> 0xff) @ sent in
     List.for_all phases ~f:(fun phase ->
-      match run ?rtl ?cut ~timed ~mode ~half ~phase () with
+      match run ?rtl ?first ~frames ~timed ~mode ~half ~phase () with
       | Some (pushed, read) ->
-        [%equal: int list] pushed sent && [%equal: int list] read replies
+        [%equal: int list] pushed expected
+        && [%equal: int list] read (List.take replies (List.length sent))
       | None -> false)
   ;;
 
@@ -252,7 +289,14 @@ module Over_pads = struct
   let most = 16.
 
   let least ?cut ~timed ~mode () =
-    let passes = passes ?cut ~timed ~mode in
+    let passes half =
+      let first =
+        Option.map cut ~f:(fun bits ->
+          let deselect = Spi_target.shortest_deselect_after_cut in
+          { bits; hold = half; late = false; deselect })
+      in
+      passes ?first ~timed ~mode half
+    in
     let rec down half =
       let lower = half -. 0.25 in
       if Float.( > ) lower 0. && passes lower then down lower else half
@@ -292,14 +336,90 @@ let%expect_test "the least half period over the pads" =
             (after_a_cut : float option)]));
   [%expect
     {|
-    (firmware (mode 0) (least (14)) (mhz (1.71)) (rtl (true)) (after_a_cut (14)))
+    (firmware (mode 0) (least (14)) (mhz (1.71)) (rtl (true))
+     (after_a_cut (14.25)))
     (firmware (mode 1) (least (16)) (mhz (1.50)) (rtl (true)) (after_a_cut (16)))
-    (firmware (mode 2) (least (14)) (mhz (1.71)) (rtl (true)) (after_a_cut (14)))
+    (firmware (mode 2) (least (14)) (mhz (1.71)) (rtl (true))
+     (after_a_cut (14.25)))
     (firmware (mode 3) (least (16)) (mhz (1.50)) (rtl (true)) (after_a_cut (16)))
-    (fast (mode 0) (least (7.5)) (mhz (3.20)) (rtl (true)) (after_a_cut (8.25)))
+    (fast (mode 0) (least (7.5)) (mhz (3.20)) (rtl (true)) (after_a_cut (8)))
     (fast (mode 1) (least (5.5)) (mhz (4.36)) (rtl (true)) (after_a_cut (5.5)))
-    (fast (mode 2) (least (7.5)) (mhz (3.20)) (rtl (true)) (after_a_cut (8.25)))
+    (fast (mode 2) (least (7.5)) (mhz (3.20)) (rtl (true)) (after_a_cut (8)))
     (fast (mode 3) (least (5.5)) (mhz (4.36)) (rtl (true)) (after_a_cut (5.5)))
+    |}]
+;;
+
+(* A late frame's last edge comes after CS rises. CS rising within 6 cycles of a byte's
+   first edge can keep that byte's reply, so late frames start there. The phases keep off
+   the chip's edges, where rounding could move one. *)
+let%expect_test "the targets take a frame after the shortest deselect" =
+  let open Over_pads in
+  List.iter targets ~f:(fun (name, source, config, half) ->
+    let least ~lengths ?(late = false) stated =
+      let holds = List.range (if late then 6 else Spi_target.shortest_hold) 20 in
+      let passes deselect =
+        List.for_all Spi_cs.Mode.all ~f:(fun mode ->
+          let timed =
+            Timed_program.of_source_exn ~config:(config pins) (source ~mode pins)
+          in
+          List.for_all lengths ~f:(fun bits ->
+            List.for_all holds ~f:(fun hold ->
+              let first = { bits; hold = Float.of_int hold; late; deselect } in
+              passes
+                ~first
+                ~frames:[ [ 0xa5 ] ]
+                ~phases:[ 0.1; 0.85 ]
+                ~timed
+                ~mode
+                (Float.of_int half))))
+      in
+      List.take_while (List.range ~stride:(-1) stated 0) ~f:passes |> List.last
+    in
+    let whole = least ~lengths:[ 8; 16 ] Spi_target.shortest_deselect in
+    let cut = least ~lengths:(List.range 1 8) in
+    let after_cut = Spi_target.shortest_deselect_after_cut in
+    print_s
+      [%message
+        name
+          (whole : int option)
+          ~cut:(cut after_cut : int option)
+          ~late:(cut ~late:true after_cut : int option)]);
+  [%expect
+    {|
+    (firmware (whole (13)) (cut (17)) (late (19)))
+    (fast (whole (13)) (cut (20)) (late (17)))
+    |}]
+;;
+
+(* CPHA 0 samples on the leading edge, so there CS rises before the trailing one. *)
+let%expect_test "a byte is whole after the shortest hold" =
+  let open Over_pads in
+  List.iter targets ~f:(fun (name, source, config, half) ->
+    let passes hold =
+      List.for_all Spi_cs.Mode.all ~f:(fun mode ->
+        let timed =
+          Timed_program.of_source_exn ~config:(config pins) (source ~mode pins)
+        in
+        let first =
+          { bits = 8
+          ; hold = Float.of_int hold
+          ; late = not mode.cpha
+          ; deselect = Spi_target.shortest_deselect_after_cut
+          }
+        in
+        passes ~first ~frames:[ [ 0xa5 ] ] ~timed ~mode (Float.of_int half))
+    in
+    let hold = Spi_target.shortest_hold in
+    print_s
+      [%message
+        name
+          (hold : int)
+          ~passes:(passes hold : bool)
+          ~one_less:(passes (hold - 1) : bool)]);
+  [%expect
+    {|
+    (firmware (hold 3) (passes true) (one_less false))
+    (fast (hold 3) (passes true) (one_less false))
     |}]
 ;;
 
