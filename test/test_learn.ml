@@ -247,7 +247,7 @@ let%expect_test "an IR carrier is no protocol" =
     |}]
 ;;
 
-let%expect_test "a new message the field cannot make is refused" =
+let%expect_test "a new message takes a field with a value left" =
   let t = Learn.learn (recording "nec_ceiling_light") |> ok_exn in
   List.iter [ None; Some 4; Some (-1); Some 3 ] ~f:(fun value ->
     print_s
@@ -256,15 +256,20 @@ let%expect_test "a new message the field cannot make is refused" =
           (value : int option)
           ~_:
             (Or_error.map (Learn.new_message ?value t) ~f:(fun (field, message) ->
-               Learn.field_value t field message.bits)
-             : int Or_error.t)]);
+               field.first, Learn.field_value t field message.bits)
+             : (int * int) Or_error.t)]);
+  let full = List.filter t.fields ~f:(fun field -> field.first = 16) in
+  print_s
+    [%sexp
+      (Or_error.map (Learn.new_message { t with fields = full }) ~f:ignore
+       : unit Or_error.t)];
   [%expect
     {|
-    ((value ())
-     (Error ("every value of the field was recorded" (first_bit 16) (bits 2))))
+    ((value ()) (Ok (19 0)))
     ((value (4)) (Error ("the field cannot hold the value" (v 4) (bits 2))))
     ((value (-1)) (Error ("the field cannot hold the value" (v -1) (bits 2))))
-    ((value (3)) (Ok 3))
+    ((value (3)) (Ok (16 3)))
+    (Error "every value of every field was recorded")
     |}]
 ;;
 

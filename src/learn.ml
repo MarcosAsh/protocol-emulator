@@ -965,32 +965,30 @@ let learn ?lines (recording : Recording.t) =
 ;;
 
 let new_message ?value t =
+  let holds (field : Field.t) v =
+    v >= 0 && (field.width >= Int.num_bits - 1 || v < 1 lsl field.width)
+  in
+  let least_free (field : Field.t) =
+    let seen = Int.Set.of_list field.seen in
+    let rec least v = if Set.mem seen v then least (v + 1) else v in
+    Some (least 0) |> Option.filter ~f:(holds field)
+  in
+  let value_of field = Option.first_some value (least_free field) in
   match
-    List.max_elt t.fields ~compare:(fun (a : Field.t) b ->
+    List.filter_map t.fields ~f:(fun field ->
+      Option.map (value_of field) ~f:(fun value -> field, value))
+    |> List.max_elt ~compare:(fun ((a : Field.t), _) (b, _) ->
       [%compare: int * int] (List.length a.seen, a.first) (List.length b.seen, b.first))
   with
-  | None -> Or_error.error_s [%message "no field differs between frames"]
-  | Some field ->
-    let%map.Or_error value =
-      match value with
-      | Some v when v < 0 || (field.width < Int.num_bits - 1 && v >= 1 lsl field.width) ->
-        Or_error.error_s
-          [%message "the field cannot hold the value" (v : int) ~bits:(field.width : int)]
-      | Some v -> Ok v
-      | None ->
-        let seen = Int.Set.of_list field.seen in
-        let rec least v = if Set.mem seen v then least (v + 1) else v in
-        (match least 0 with
-         | v when field.width >= Int.num_bits - 1 || v < 1 lsl field.width -> Ok v
-         | _ ->
-           Or_error.error_s
-             [%message
-               "every value of the field was recorded"
-                 ~first_bit:(field.first : int)
-                 ~bits:(field.width : int)])
-    in
+  | None when List.is_empty t.fields ->
+    Or_error.error_s [%message "no field differs between frames"]
+  | None -> Or_error.error_s [%message "every value of every field was recorded"]
+  | Some (field, v) when not (holds field v) ->
+    Or_error.error_s
+      [%message "the field cannot hold the value" (v : int) ~bits:(field.width : int)]
+  | Some (field, value) ->
     let base = List.find_exn t.frames ~f:(fun f -> f.kind = field.kind) in
-    field, { base with bits = with_field t field base.bits value; at = 0. }
+    Ok (field, { base with bits = with_field t field base.bits value; at = 0. })
 ;;
 
 let runs t ~kind bits =
