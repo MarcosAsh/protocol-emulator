@@ -159,10 +159,11 @@ def main():
         done_ks = {r["k"] for r in got
                    if r["faults"] or sum(g["k"] == r["k"] for g in got) == args.frames}
         pending = [i for i in pending if i["k"] not in done_ks]
-        if "DONE" not in out or not got:
-            empty = 0 if got else empty + 1
-            if empty == 3:
-                sys.exit("no result from the Pico three times: see %s/board.log" % args.out)
+        # some of a k's frames count as none, since it runs again from the first
+        empty = 0 if done_ks else empty + 1
+        if empty == 3:
+            sys.exit("no result from the Pico three times: see %s/board.log" % args.out)
+        if "DONE" not in out or not done_ks:
             # faults stick until reset
             load_bitstream(args.bitstream, log)
     text = summary(images, results)
