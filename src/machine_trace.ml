@@ -130,7 +130,11 @@ let run machine ~cycles ~tx ~(inputs : Input.t list) =
       else level land lnot (1 lsl input.pin))
   in
   (* the chip samples the pins before the start too, so a pin already high makes no edge *)
-  let machine = Machine.pins_before machine ~inputs:(input_at 0) in
+  let machine =
+    if machine.Machine.now = 0
+    then Machine.pins_before machine ~inputs:(input_at 0)
+    else machine
+  in
   let machine, tx, rx, faults, halted =
     List.fold
       (List.range 0 cycles)

@@ -201,6 +201,30 @@ let%expect_test "a pin held high from before the start makes no rising edge" =
     |}]
 ;;
 
+let%expect_test "a machine already stepped keeps its last pin sample" =
+  let program = Asm.assemble "set pins, 1\nwait rise pin 5\nhalt" |> ok_exn in
+  let machine =
+    Machine.create
+      ~config:(Asm.Program.configure program Program_config.default)
+      ~program:(Asm.Program.words program |> ok_exn)
+    |> ok_exn
+  in
+  Machine_trace.run (Machine.step machine ~inputs:0) ~cycles:6 ~tx:[] ~inputs:[]
+  |> Machine_trace.to_string
+  |> print_string;
+  [%expect
+    {|
+    cycles 0 to 5, one a column: _ low, - high, | both
+    OUT0  ------
+
+    OUT0  starts high
+
+    rx: empty
+    faults: none
+    halted at cycle 1, pc 2
+    |}]
+;;
+
 let%expect_test "a data word the memory cannot hold is refused" =
   let machine = Machine.create ~config:Program_config.default ~program:[] |> ok_exn in
   List.iter [ 0; 65535; 65536; -1 ] ~f:(fun word ->
