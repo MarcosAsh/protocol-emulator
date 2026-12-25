@@ -7,7 +7,7 @@ from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
 import sys
 
 sys.path.insert(0, "../python")
-from protocol_emulator import PROGRAM_WORDS, CHECK_STATUS, CONFIG_FIELDS, CONTROL, DATA, DATA_ADDR, DEFAULT_CONFIG, PROGRAM_ADDR, PROGRAM as PROGRAM_REG, REJECT_PC, REJECT_REASON, STATUS, TX, Host, Refused, certify_writes, config_writes
+from protocol_emulator import PROGRAM_WORDS, CHECK_STATUS, CONFIG_FIELDS, CONTROL, DATA, DATA_ADDR, DEFAULT_CONFIG, FAULTS, PROGRAM_ADDR, PROGRAM as PROGRAM_REG, REJECT_PC, REJECT_REASON, STATUS, TX, Host, Refused, certify_writes, config_writes
 from certified_hex import assumptions, certificate
 
 HALF = 4
@@ -219,7 +219,7 @@ async def test_data_memory(dut):
     while shown and shown[0] == idle:
         shown = shown[1:]
     assert shown[:8] == [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88], shown
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
 
 
 WRAPPED_LOOP = assembled("wrapped_loop")
@@ -310,7 +310,7 @@ async def test_i2c_start_watch(dut):
     pad_latency = settings["latency"] + PAD_DELAY
     assert [v - s for s, v in zip(starts, verdicts)] == [pad_latency] * 2, (starts, verdicts)
     assert len(verdicts) == 2, verdicts
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
 
 
 async def refused_watch(dut, name, pc):
@@ -382,4 +382,4 @@ async def test_crc_send(dut):
     for bit in sent[-32:]:
         crc = (crc << 1) | bit
     assert crc == 0x0376E6E7, hex(crc)
-    assert (await host.read(STATUS))[0] & 0x3D == 1, "halted, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 1, "halted, no fault"

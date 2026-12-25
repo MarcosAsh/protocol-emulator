@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 import demo_ir_rc6  # noqa: E402
 import demo_lfast  # noqa: E402
 import demo_spdif_ac3  # noqa: E402
+import protocol_emulator  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 # copied from the ledger run; each is listed in its SHA256SUMS
@@ -2143,7 +2144,7 @@ def fault_judge(run):
     if len(status) != 4 or len(pcs) != 2:
         problems.append("the log lacks a status line")
     else:
-        s = {k: int(v, 16) & 0x3D for k, v in status.items()}
+        s = {k: int(v, 16) & (protocol_emulator.FAULTS | 1) for k, v in status.items()}
         if s["before"] or s["engine 1"]:
             problems.append("an engine faulted or halted besides engine 0's underflow")
         if s["after"] != 0x05:

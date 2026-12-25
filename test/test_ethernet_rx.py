@@ -13,7 +13,7 @@ from cocotb.utils import get_sim_time
 
 from test import AsyncHost, Pins, assembled, padded, reset
 from protocol_emulator import (
-    CONTROL, DATA, DATA_ADDR, DEFAULT_CONFIG, FRAME_STATUS, PROGRAM, PROGRAM_ADDR, RX,
+    CONTROL, DATA, DATA_ADDR, DEFAULT_CONFIG, FAULTS, FRAME_STATUS, PROGRAM, PROGRAM_ADDR, RX,
     SELECT, STATUS, TX, arm_frame_writes, config_writes, frame_fields,
 )
 import ethernet
@@ -75,7 +75,7 @@ async def handed(host, count):
         level = ((await host.read(STATUS))[0] >> 10) & 15
         if level:
             words += await host.read(RX, level)
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
     return status, ethernet.received(words, count)
 
 

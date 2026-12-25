@@ -9,7 +9,7 @@ import cocotb
 from cocotb.triggers import ClockCycles
 
 from test import AsyncHost, Pins, assembled, padded, reset
-from protocol_emulator import PROGRAM, PROGRAM_ADDR, STATUS, config_writes
+from protocol_emulator import FAULTS, PROGRAM, PROGRAM_ADDR, STATUS, config_writes
 import ethernet
 
 
@@ -55,4 +55,4 @@ async def test_udp_datagram(dut):
     assert fcs == list(zlib.crc32(bytes(frame)).to_bytes(4, "little")), fcs
     tail = levels[4 * len(bits):]
     assert all(level > 0 for level in tail) and 10 <= len(tail) <= 14, "TP_IDL"
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"

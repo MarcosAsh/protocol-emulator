@@ -132,7 +132,7 @@ def record(spi, host, engines, ms):
     faults = []
     for e in engines:
         host.select(e["engine"])
-        faults.append(host.read(pe.STATUS)[0] & 0x3C)
+        faults.append(host.read(pe.STATUS)[0] & pe.FAULTS)
         host.stop()
     return words, times, late, faults
 

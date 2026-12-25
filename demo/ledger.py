@@ -64,10 +64,15 @@ class Demo:
 
 
 SMOKE = """import pico_board
-s = pico_board.host().status()
-print(s)
-faults = [s[k] for k in ("underflow", "overflow", "missed_deadline", "decode")]
-print("PASS" if s["halted"] == 1 and not any(faults) else "FAIL")"""
+import protocol_emulator as pe
+host = pico_board.host()
+ok = True
+for engine in (1, 0):
+    host.select(engine)
+    s = host.read(pe.STATUS)[0]
+    print("engine %d status 0x%04x" % (engine, s))
+    ok = ok and s & (pe.FAULTS | 1) == 1
+print("PASS" if ok else "FAIL")"""
 
 
 def outside(name, pico_b=None):

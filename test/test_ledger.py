@@ -65,6 +65,22 @@ class Ledger(unittest.TestCase):
                         # not the carrier's analyser ports, which only the bench has
                         DEVICE="fx2lafw")
 
+    def test_smoke_sees_a_fault_on_either_engine(self):
+        """A broken assumption is bit 14, and engine 1 can hold one while 0 is clean."""
+        (self.tmp / "protocol_emulator.py").write_text("STATUS, FAULTS = 1, 0x403C\n")
+        (self.tmp / "pico_board.py").write_text(
+            "import os\n"
+            "class Host:\n"
+            "    def select(self, engine): self.engine = engine\n"
+            "    def read(self, reg):\n"
+            "        return [int(os.environ['STATUS%d' % self.engine])]\n"
+            "def host(): return Host()\n")
+        for first, second, said in ((1, 1, "PASS"), (0x4001, 1, "FAIL"), (1, 0x4001, "FAIL")):
+            run = subprocess.run(
+                [sys.executable, "-B", "-c", ledger.SMOKE], cwd=self.tmp, capture_output=True,
+                text=True, env=os.environ | {"STATUS0": str(first), "STATUS1": str(second)})
+            self.assertEqual(run.stdout.split()[-1:], [said], run.stderr)
+
     def run_ledger(self, *demos, **env):
         only = [w for d in demos for w in ("--only", d)]
         return subprocess.run(

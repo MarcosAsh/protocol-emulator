@@ -6,7 +6,7 @@ import cocotb
 from cocotb.triggers import ClockCycles
 
 from test import AsyncHost, Pins, padded, reset
-from protocol_emulator import CONTROL, PROGRAM, PROGRAM_ADDR, RX, STATUS, TX, config_writes
+from protocol_emulator import CONTROL, FAULTS, PROGRAM, PROGRAM_ADDR, RX, STATUS, TX, config_writes
 import certified_firmware
 
 CYCLE_NS = 20
@@ -97,7 +97,7 @@ async def test_dshot600(dut):
     await ClockCycles(dut.clk, 5200)
     task.cancel()
     assert decode_dshot(levels) == sent
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
 
 
 SENT_CRC = [0, 13, 7, 10, 14, 3, 9, 4, 1, 12, 6, 11, 15, 2, 8, 5]
@@ -167,7 +167,7 @@ async def test_sent(dut):
     await ClockCycles(dut.clk, 12000)
     task.cancel()
     assert decode_sent(levels) == sent
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
 
 
 class CecFollower:
@@ -296,7 +296,7 @@ async def test_cec(dut):
     task.cancel()
     assert follower.frames == [([0x40], [1]), ([0x45], [0])], follower.frames
     assert await host.read(RX, 2) == [0, 1], "ACK from 0, none from 5"
-    assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
 
 
 def cec_lows(sends, ack_units=12, cuts=None):

@@ -5,7 +5,7 @@ import cocotb
 from cocotb.triggers import ClockCycles, FallingEdge
 
 from test import AsyncHost, Pins, assembled, padded, reset
-from protocol_emulator import CONTROL, DATA, DATA_ADDR, DEFAULT_CONFIG, PC, PROGRAM, PROGRAM_ADDR, RX, SELECT, STATUS, TX, config_writes
+from protocol_emulator import CONTROL, DATA, DATA_ADDR, DEFAULT_CONFIG, FAULTS, PC, PROGRAM, PROGRAM_ADDR, RX, SELECT, STATUS, TX, config_writes
 
 WIRE = 20
 
@@ -85,9 +85,9 @@ async def test_one_engine_times_the_other(dut):
         await ClockCycles(dut.clk, 100)
     assert len(stamps) == expected, f"{len(stamps)} edges seen, {expected} expected"
     # both still running, no irq, no fault
-    assert (await host.read(STATUS))[0] & 0x3F == 0
+    assert (await host.read(STATUS))[0] & (FAULTS | 3) == 0
     await host.write(SELECT, [0])
-    assert (await host.read(STATUS))[0] & 0x3F == 0
+    assert (await host.read(STATUS))[0] & (FAULTS | 3) == 0
 
     # the first stamp is the line going idle, then come the frames, start bit first
     stamps = stamps[1:]
@@ -123,7 +123,7 @@ async def self_check(dut, period):
     await ClockCycles(dut.clk, 3 * 11 * period)
     caught = (await host.read(STATUS))[0] >> 15
     await host.write(SELECT, [1])
-    assert (await host.read(STATUS))[0] & 0x3F == 3 * caught, "halted with the irq, no fault"
+    assert (await host.read(STATUS))[0] & (FAULTS | 3) == 3 * caught, "halted with the irq, no fault"
     return caught
 
 
@@ -163,7 +163,7 @@ async def test_a_faulted_engine_lets_go_of_its_pins(dut):
         await ClockCycles(dut.clk, 10)
         assert int(dut.uio_oe.value) & 3 == 3 and int(dut.uio_out.value) & 1 == 1
         assert int(dut.uo_out.value) >> 1 & 1 == 1, "OUT0 driven high"
-        assert (await host.read(STATUS))[0] & 0x3D == 0, "running, no fault"
+        assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0, "running, no fault"
 
     await start_both()
     flop = underflow_flop(dut)
@@ -180,7 +180,7 @@ async def test_a_faulted_engine_lets_go_of_its_pins(dut):
     await host.write(TX, [0])
     status = (await host.read(STATUS))[0]
     watcher.cancel()
-    assert status & 0x3D == 0x05, f"halted with the underflow, STATUS {status:#06x}"
+    assert status & (FAULTS | 1) == 0x05, f"halted with the underflow, STATUS {status:#06x}"
     released = next(n for n, (oe, _, _) in enumerate(samples) if not oe & 1)
     if flop is not None:
         shows = next(n for n, (_, _, fault) in enumerate(samples) if fault)
@@ -193,7 +193,7 @@ async def test_a_faulted_engine_lets_go_of_its_pins(dut):
     pc = (await host.read(PC))[0]
     await host.write(CONTROL, [1])
     await ClockCycles(dut.clk, 20)
-    assert (await host.read(STATUS))[0] & 0x3D == 0x05, "a start leaves it halted"
+    assert (await host.read(STATUS))[0] & (FAULTS | 1) == 0x05, "a start leaves it halted"
     assert (await host.read(PC))[0] == pc
     assert int(dut.uio_oe.value) & 1 == 0
 
