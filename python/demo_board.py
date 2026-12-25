@@ -11,7 +11,7 @@ from machine import Pin
 from ttboard.demoboard import DemoBoard
 from ttboard.mode import RPMode
 
-from protocol_emulator import Host, Refused
+from protocol_emulator import Host
 
 PROJECT = "tt_um_marcosash_protocol_emulator"
 # first SM of PIO 1, since the SDK's slow clock uses PIO 0
@@ -200,11 +200,10 @@ class DemoBoardHost(Host):
         Host.load_line_table(self, words)
 
     def check(self, base=0, loaded=None, single_edge=False, floor=False, polls=2000):
-        try:
-            Host.check(self, base, loaded, single_edge, floor, polls)
-        except Refused:
+        # a check the chip starts drops the last one, even if it then fails or times out
+        if self.status()["halted"]:
             self._engine()["check"] = None
-            raise
+        Host.check(self, base, loaded, single_edge, floor, polls)
         self._engine()["check"] = (len(self.data), (base, loaded, single_edge, floor, polls))
 
     def reload(self):

@@ -458,6 +458,17 @@ def test_reload_replays_each_check_on_its_own_data():
     m.tt.shuttle.get("tt_um_other").enable()
     del checked[:]
     assert host.ensure() and checked == [(1, 0xC1)], checked
+    # nor does one the host gave up on
+    host.select(1)
+    chip.read = lambda reg: 1 if reg == pe.CHECK_STATUS else read(reg)
+    try:
+        host.check(polls=1)
+        raise AssertionError("a busy check passed")
+    except OSError:
+        pass
+    m.tt.shuttle.get("tt_um_other").enable()
+    del checked[:]
+    assert host.ensure() and checked == [], checked
     b.uninstall()
 
 
