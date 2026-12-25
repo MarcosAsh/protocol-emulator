@@ -17,6 +17,8 @@ PICO_FILES = [
     "protocol_emulator.py", "pico_board.py", "demo_self_timing.py", "demo_sweep.py",
     "sweep_firmware.py", "demo_kernel_vs_board.py",
 ]
+# REASONS in python/protocol_emulator.py
+ABORTED = 29
 
 
 def mpremote(*args, log):
@@ -90,6 +92,8 @@ def chip_outcome(variant, result):
     if result["board"] == "refused":
         if not result["stays_halted"]:
             return "BUG a refused program started"
+        if result["chip_reason"] == ABORTED:
+            return "inconclusive the chip's check was aborted"
         if model == "accepted":
             return "MISMATCH the chip refused what its model accepts"
         pc = re.match(r"refused: pc (\d+)", model)
@@ -229,11 +233,12 @@ def main():
         if any(r["outcome"].startswith("UNSOUND") for r in got):
             print("STOP: the kernel accepted a variant the board ran late")
             break
-        pending = pending[len(got):]
-        if "DONE" not in out or not got or len(got) < len(batch):
-            empty = 0 if got else empty + 1
-            if empty == 3:
-                sys.exit("no result from the Pico three times: see %s/board.log" % args.out)
+        done = {(r["firmware"], r["k"]) for r in got}
+        pending = [v for v in pending if (v["firmware"], v["k"]) not in done]
+        empty = 0 if got else empty + 1
+        if empty == 3:
+            sys.exit("no result from the Pico three times: see %s/board.log" % args.out)
+        if "DONE" not in out or len(done) < len(batch) or not got:
             load_bitstream(args.bitstream, log)
     # every run is in this directory; use the last one of each variant
     with open(os.path.join(args.out, "results.jsonl")) as f:

@@ -71,6 +71,8 @@ def test_chip_outcomes():
     elsewhere = "refused: pc 10: spacing"
     assert verdict(False, refused, chip=True, model=elsewhere) == "MISMATCH"
     assert verdict(True, refused, chip=True, model=elsewhere) == "MISMATCH"
+    aborted = "RESULT uart_tx 6 refused 9 29 1"
+    assert verdict(False, aborted, chip=True, model=no) == "inconclusive"
 
 
 def test_summary():
@@ -91,9 +93,9 @@ def test_batch_script():
     assert "[[\"jtag\", 1, [1, 2], [3]]]" in kvb.batch_script([variant], chip=True)
 
 
-def command(said, *args, model="accepted", earlier=None):
-    """Runs the command on one variant, the Pico answering each run with `said`. Returns the
-    exit status and the last outcome."""
+def command(said, *args, model="accepted", earlier=None, ks=(3,)):
+    """Runs the command on a variant for each k, the Pico answering each run with `said`, or
+    with its next entry if it is a list. Returns the exit status and the last outcome."""
     kept = kvb.mpremote, kvb.load_bitstream, sys.argv
     runs = []
 
@@ -101,16 +103,17 @@ def command(said, *args, model="accepted", earlier=None):
         if command[0] == "run":
             runs.append(command)
             assert len(runs) < 10, "the command never gives up"
-            return said
+            return said if isinstance(said, str) else said[len(runs) - 1]
         return ""
 
     kvb.mpremote, kvb.load_bitstream = mpremote, lambda bitstream, log: None
     try:
         with tempfile.TemporaryDirectory() as where:
             where = pathlib.Path(where)
-            variant = {"firmware": "uart_tx", "k": 3, "words": [1], "certificate": [2],
-                       "wait_pc": 5, "slack": 2, "accepted": True, "chip_model": model}
-            (where / "variants").write_text(json.dumps(variant))
+            variants = [{"firmware": "uart_tx", "k": k, "words": [1], "certificate": [2],
+                         "wait_pc": 5, "slack": 2, "accepted": True, "chip_model": model}
+                        for k in ks]
+            (where / "variants").write_text("\n".join(map(json.dumps, variants)))
             (where / "bit").write_bytes(b"")
             results = where / "results.jsonl"
             if earlier:
@@ -148,6 +151,21 @@ def test_an_empty_batch_gives_up():
     assert "three times" in status
 
 
+def test_a_missing_variant_runs_again():
+    line = "RESULT uart_tx %d ran 28 0 0 0 0\n"
+    status, _ = command([line % 1 + "DONE\n", line % 0 + "DONE\n"], ks=(0, 1))
+    assert status == 0, status
+    status, _ = command([line % 1 + "DONE\n"] + ["DONE\n"] * 3, ks=(0, 1))
+    assert "three times" in status
+
+
+def test_empty_batches_apart_do_not_add_up():
+    said = [text for k in range(3)
+            for text in ("", "RESULT uart_tx %d ran 28 0 0 0 0\nDONE\n" % k)]
+    status, _ = command(said, "--batch", "1", ks=range(3))
+    assert status == 0, status
+
+
 test_outcomes()
 test_chip_outcomes()
 test_summary()
@@ -156,3 +174,5 @@ test_broken()
 test_command()
 test_no_variant_is_no_pass()
 test_an_empty_batch_gives_up()
+test_a_missing_variant_runs_again()
+test_empty_batches_apart_do_not_add_up()
