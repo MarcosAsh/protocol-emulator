@@ -657,7 +657,20 @@ let%expect_test "stamps pop on the last read and flush on a write" =
       ~f:(fun (reg, addr) ->
         Spi_master.write m ~watch addr [ 0 ];
         print_s [%message reg ~strobes:(strobed () : string list)]);
-    ());
+    (* a queue of pads 16 to 19, whose head moves on the clock edge after a pop shows *)
+    let entry = ref 1 in
+    let popped = ref false in
+    let queue n =
+      for _ = 1 to n do
+        i.stamps.head.pins := Bits.of_unsigned_int ~width:Isa.num_pins (!entry lsl 16);
+        watch 1;
+        if !popped then Int.incr entry;
+        popped := Bits.to_bool !(o.stamps.pop)
+      done
+    in
+    let pins = Spi_master.read m ~watch:queue Reg.stamp_pins_hi ~count:3 in
+    print_s
+      [%message "one frame" (pins : Int.Hex.t list) ~strobes:(strobed () : string list)]);
   [%expect
     {|
     (time_lo (read 0xffff) (strobes ()))
@@ -667,6 +680,7 @@ let%expect_test "stamps pop on the last read and flush on a write" =
     (mask (strobes (flush)))
     (control (strobes (flush)))
     (frame_base (strobes ()))
+    ("one frame" (pins (0x1 0x2 0x3)) (strobes (pop pop pop)))
     (events ())
     |}]
 ;;

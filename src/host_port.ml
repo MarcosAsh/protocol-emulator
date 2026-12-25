@@ -226,6 +226,7 @@ module Make (Config : Config) = struct
         ; verdict (fun v -> v.busy)
         ]
     in
+    let%hw stamp_pins_hi = reg16 i.stamps.head.pins.:[Isa.num_pins - 1, 16] in
     let%hw read_value =
       [ Reg.program_addr, reg16 program_addr.value
       ; Reg.data_addr, reg16 data_addr.value
@@ -274,7 +275,7 @@ module Make (Config : Config) = struct
             ; i.stamps.head.time.:[Isa.timer_bits - 1, 16]
             ] )
       ; Reg.stamp_pins_lo, i.stamps.head.pins.:[15, 0]
-      ; Reg.stamp_pins_hi, reg16 i.stamps.head.pins.:[Isa.num_pins - 1, 16]
+      ; Reg.stamp_pins_hi, stamp_pins_hi
       ]
       @ (Option.map select_value ~f:(fun select -> Reg.select, reg16 select)
          |> Option.to_list)
@@ -290,7 +291,10 @@ module Make (Config : Config) = struct
     let%hw rx_head =
       pick (List.map i.status ~f:(fun s -> s.rx_head)) ~zero:(zero Isa.data_bits)
     in
-    let%hw tx_word = mux2 (at Reg.rx) rx_head word.value in
+    (* live, since a word loaded early would repeat the entry just popped *)
+    let%hw tx_word =
+      mux2 (at Reg.rx) rx_head @@ mux2 (at Reg.stamp_pins_hi) stamp_pins_hi word.value
+    in
     let spi =
       Host_spi.hierarchical
         scope
