@@ -308,3 +308,17 @@
  (alias runtest)
  (action
   (diff period_and_floor.expected period_and_floor.gen)))
+
+; the data memory has turns for two engines
+
+(rule
+ (with-outputs-to
+  three_engines.gen
+  (with-accepted-exit-codes
+   1
+   (run %{exe:../../bin/generate.exe} engines -engines 3))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff three_engines.expected three_engines.gen)))

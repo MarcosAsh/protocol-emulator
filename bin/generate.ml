@@ -15,9 +15,9 @@ let memory =
     if sram then Engine.Memory.Ihp_sram else Flops]
 ;;
 
-let positive =
+let engine_count =
   Command.Arg_type.map Command.Param.int ~f:(fun n ->
-    if n <= 0 then raise_s [%message "not positive" (n : int)];
+    if n < 1 || n > 2 then raise_s [%message "not one or two engines" (n : int)];
     n)
 ;;
 
@@ -25,7 +25,7 @@ let engines =
   Command.Param.(
     flag
       "-engines"
-      (optional_with_default 1 positive)
+      (optional_with_default 1 engine_count)
       ~doc:"N cores, each with its own program memory")
 ;;
 
