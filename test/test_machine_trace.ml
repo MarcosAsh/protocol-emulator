@@ -170,3 +170,33 @@ let%expect_test "inputs and tx words from the command line" =
     (65536 (Error ("not a 16-bit word" (text 65536))))
     |}]
 ;;
+
+let%expect_test "a pin held high from before the start makes no rising edge" =
+  let program = Asm.assemble "wait rise pin 0\nin x, 16\npush\nhalt" |> ok_exn in
+  let machine =
+    Machine.create
+      ~config:(Asm.Program.configure program Program_config.default)
+      ~program:(Asm.Program.words program |> ok_exn)
+    |> ok_exn
+  in
+  List.iter [ "IN0=1"; "IN0=1@5" ] ~f:(fun input ->
+    print_endline input;
+    Machine_trace.run
+      machine
+      ~cycles:12
+      ~tx:[]
+      ~inputs:[ Machine_trace.Input.of_string input ]
+    |> Machine_trace.to_string
+    |> String.split_lines
+    |> List.filter ~f:(fun line ->
+      String.is_prefix line ~prefix:"rx" || String.is_prefix line ~prefix:"halted")
+    |> List.iter ~f:print_endline);
+  [%expect
+    {|
+    IN0=1
+    rx: empty
+    IN0=1@5
+    rx: 0000 at 7
+    halted at cycle 8, pc 3
+    |}]
+;;

@@ -38,8 +38,8 @@ end
 
 type t
 
-(** The host writes the tx words in the order given and reads the rx fifo every cycle.
-    [cycles] must be positive. *)
+(** The host writes the tx words in the order given and reads the rx fifo every cycle. An
+    input set at cycle 0 was at that level before it. [cycles] must be positive. *)
 val run : Machine.t -> cycles:int -> tx:Tx.t list -> inputs:Input.t list -> t
 
 val faulted : t -> bool
