@@ -44,6 +44,10 @@ for attempt in $(seq "${TRIES:-8}"); do
     elif [ "$status" -ne 0 ]; then
         echo "sigrok-cli failed" >&2
         exit "$status"
+    elif [ ! -s "$raw" ]; then
+        # sigrok-cli doesn't warn of a capture with no samples at all
+        echo "attempt $attempt captured nothing, again" >&2
+        sleep "${PAUSE:-5}"
     else
         pack
         exit 0

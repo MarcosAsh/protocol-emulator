@@ -125,6 +125,16 @@ class BenchRun(unittest.TestCase):
             self.assertNotEqual(run.returncode, 0, run.stderr)
             self.assertFalse(out.exists(), short)
 
+    def test_an_empty_capture_is_tried_again(self):
+        """sigrok-cli only warns of a short capture when it has some samples."""
+        (self.tmp / "bin/sigrok-cli").write_text(
+            '#!/bin/sh\necho >> "$TMP/tries"\n: > "${10}"\n')
+        run = subprocess.run(["sh", str(ROOT / "demo/capture.sh"), str(self.tmp / "cut.sr"), "10"],
+                             env=self.env | {"PAUSE": "0", "TRIES": "3"},
+                             capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(run.returncode, 0, run.stderr)
+        self.assertEqual((self.tmp / "tries").read_text(), "\n" * 3)
+
     def test_measured_is_what_the_limits_said(self):
         """The row reports measure.exe's own outcome, whatever else decided the verdict."""
         self.run_bench("--from-flash", "--measure", "sk6812", "--probe", "IO0=D4",
