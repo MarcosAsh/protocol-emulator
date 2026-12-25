@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Checks how demo/glitch_map.py reads the Pico's lines. A frame agrees with the rows only
 # when its bytes and its framing error both do, and a fault is never an agreement.
+import json
+import pathlib
 import sys
+import tempfile
 
 sys.path.insert(0, sys.argv[1])
 import glitch_map as gm
@@ -54,7 +57,38 @@ def test_batch_script():
         "[[17, [3], {'set_base': 20}, {'certificate': [5]}]], frames=2)" in script
 
 
+def test_no_frames_gives_up():
+    """A run with no frames says DONE but has no results, and must stop."""
+    kept = gm.mpremote, gm.load_bitstream, sys.argv
+    runs = []
+
+    def mpremote(*command, log):
+        if command[0] == "run":
+            runs.append(command)
+            assert len(runs) < 10, "the command never gives up"
+        return "DONE\n"
+
+    gm.mpremote, gm.load_bitstream = mpremote, lambda bitstream, log: None
+    try:
+        with tempfile.TemporaryDirectory() as where:
+            where = pathlib.Path(where)
+            head = {"receiver": [1], "config": {}, "check": {}}
+            image = {"k": 17, "words": [3], "config": {}, "check": {}, "predict": [0xFF],
+                     "framing_error": False}
+            (where / "images").write_text(json.dumps(head) + "\n" + json.dumps(image))
+            (where / "bit").write_bytes(b"")
+            sys.argv = ["glitch_map.py", str(where / "images"), "--bitstream",
+                        str(where / "bit"), "--out", str(where), "--frames", "0"]
+            try:
+                gm.main()
+            except SystemExit as stop:
+                assert "three times" in stop.code
+    finally:
+        gm.mpremote, gm.load_bitstream, sys.argv = kept
+
+
 test_verdicts()
 test_summary()
 test_batch_script()
 test_status()
+test_no_frames_gives_up()

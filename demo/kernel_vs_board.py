@@ -185,6 +185,8 @@ def main():
             if v.get("certificate") is None:
                 print("%s k=%d has no certificate: %s" % (v["firmware"], v["k"], v["chip_model"]))
         variants = [v for v in variants if v.get("certificate") is not None]
+    if not variants:
+        sys.exit("no variant to run")
     os.makedirs(args.out, exist_ok=True)
     log = open(os.path.join(args.out, "board.log"), "a")
     with open(args.bitstream, "rb") as f:
@@ -228,7 +230,7 @@ def main():
             print("STOP: the kernel accepted a variant the board ran late")
             break
         pending = pending[len(got):]
-        if "DONE" not in out or len(got) < len(batch):
+        if "DONE" not in out or not got or len(got) < len(batch):
             empty = 0 if got else empty + 1
             if empty == 3:
                 sys.exit("no result from the Pico three times: see %s/board.log" % args.out)

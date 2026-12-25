@@ -91,7 +91,7 @@ def test_batch_script():
     assert "[[\"jtag\", 1, [1, 2], [3]]]" in kvb.batch_script([variant], chip=True)
 
 
-def command(said, *args, model="accepted"):
+def command(said, *args, model="accepted", earlier=None):
     """Runs the command on one variant, the Pico answering each run with `said`. Returns the
     exit status and the last outcome."""
     kept = kvb.mpremote, kvb.load_bitstream, sys.argv
@@ -113,6 +113,8 @@ def command(said, *args, model="accepted"):
             (where / "variants").write_text(json.dumps(variant))
             (where / "bit").write_bytes(b"")
             results = where / "results.jsonl"
+            if earlier:
+                results.write_text(json.dumps(earlier) + "\n")
             sys.argv = ["kernel_vs_board.py", str(where / "variants"), "--bitstream",
                         str(where / "bit"), "--out", str(where), *args]
             try:
@@ -135,9 +137,22 @@ def test_command():
     assert status and outcome.startswith("MISMATCH"), (status, outcome)
 
 
+def test_no_variant_is_no_pass():
+    earlier = dict(kvb.parse("RESULT uart_tx 3 ran 28 0 0 0 0"), outcome="ok accepted, on time")
+    status, _ = command("DONE\n", "--only", "nonexistent", earlier=earlier)
+    assert status
+
+
+def test_an_empty_batch_gives_up():
+    status, _ = command("DONE\n", "--batch", "0")
+    assert "three times" in status
+
+
 test_outcomes()
 test_chip_outcomes()
 test_summary()
 test_batch_script()
 test_broken()
 test_command()
+test_no_variant_is_no_pass()
+test_an_empty_batch_gives_up()
