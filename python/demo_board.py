@@ -162,26 +162,29 @@ class DemoBoardSpi:
 
 
 class DemoBoardHost(Host):
-    """Host that remembers configs and loads so reload() can restore them after a
-    reselect. Engines come back halted with empty fifos; restarting them is up to you."""
+    """Host that remembers configs, loads, line tables and checks so reload() can restore
+    them after a reselect. Engines come back halted with empty fifos; restarting them
+    is up to you."""
 
     def __init__(self, spi):
         super().__init__(spi.transfer)
         self.spi, self.engine, self.engines, self.data = spi, 0, {}, []
 
     def _engine(self):
-        return self.engines.setdefault(self.engine, {"config": None, "loads": []})
+        return self.engines.setdefault(
+            self.engine, {"config": None, "loads": [], "lines": None, "check": None})
 
     def select(self, engine):
         self.engine = engine
         Host.select(self, engine)
 
     def configure(self, config):
-        self._engine()["config"] = dict(config)
+        self._engine().update(config=dict(config), check=None)
         Host.configure(self, config)
 
     def load(self, words, address=0):
         """A load at 0 zero-fills the rest, so it replaces every earlier load."""
+        self._engine()["check"] = None
         loads = self._engine()["loads"]
         if address == 0:
             loads.clear()
@@ -192,6 +195,14 @@ class DemoBoardHost(Host):
         self.data.append((address, list(words)))
         Host.load_data(self, words, address)
 
+    def load_line_table(self, words):
+        self._engine().update(lines=list(words), check=None)
+        Host.load_line_table(self, words)
+
+    def check(self, base=0, loaded=None, single_edge=False, floor=False, polls=2000):
+        Host.check(self, base, loaded, single_edge, floor, polls)
+        self._engine()["check"] = (base, loaded, single_edge, floor, polls)
+
     def reload(self):
         for engine in sorted(self.engines):
             Host.select(self, engine)
@@ -200,8 +211,15 @@ class DemoBoardHost(Host):
                 Host.configure(self, kept["config"])
             for address, words in kept["loads"]:
                 Host.load(self, words, address)
+            if kept["lines"] is not None:
+                Host.load_line_table(self, kept["lines"])
         for address, words in self.data:
             Host.load_data(self, words, address)
+        # after the data memory, which holds the certificates
+        for engine in sorted(self.engines):
+            if self.engines[engine]["check"] is not None:
+                Host.select(self, engine)
+                Host.check(self, *self.engines[engine]["check"])
         Host.select(self, self.engine)
 
     def reselect(self):

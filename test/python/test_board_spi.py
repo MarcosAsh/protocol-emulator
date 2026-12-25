@@ -32,7 +32,7 @@ class Chip:
         self.state, self.cmd, self.high, self.value = "cmd", 0, 0, 0
         self.program_addr, self.data_addr, self.select, self.accepted = 0, 0, 0, 0
         self.engines = [dict(halted=1, tx=[], rx=[], program=program, config={}, period=None,
-                             free_at=0, frames=[], certified=0, refused=0)
+                             free_at=0, frames=[], certified=0, refused=0, lines=[])
                         for program in self.programs]
 
     def power_down(self):
@@ -138,6 +138,9 @@ class Chip:
                 e.update(halted=1, period=None, frames=[])
             if w & 8 and e["halted"]:
                 e.update(tx=[], rx=[])
+        elif reg == pe.LINE and e["halted"]:
+            e["lines"].append(w)
+            e["certified"] = 0
         elif reg == pe.PROGRAM_ADDR:
             self.program_addr = w & 511
         elif reg == pe.PROGRAM:
@@ -379,6 +382,27 @@ def test_reselect():
     b.uninstall()
 
 
+def test_reload_keeps_the_check():
+    """A start after reload runs: the line table is back and the certificates checked."""
+    chip = Chip()
+    b, m = board(chip)
+    host = m.demo_board.host(sck_hz=6_000_000)
+    for e in (0, 1):
+        host.select(e)
+        host.configure(pe.DEFAULT_CONFIG)
+        host.load([0xFFFF] * 8)
+        host.load_line_table([e + 1, e + 2])
+        host.certify([0xABCD], base=20 + e)
+    m.tt.shuttle.get("tt_um_other").enable()
+    assert host.ensure() and host.read(pe.SELECT) == [1]
+    assert [e["lines"] for e in chip.engines] == [[1, 2], [2, 3]]
+    for e in (0, 1):
+        host.select(e)
+        host.start()
+        assert not host.status()["halted"], e
+    b.uninstall()
+
+
 def test_standin():
     """The run from demo/etr_standin.sh on Pico A, using python/etr_standin.py as the SDK."""
     b = ttboard_fake.Board(Chip(), kind="pico_a")
@@ -396,4 +420,5 @@ test_setup()
 test_refusals()
 test_check()
 test_reselect()
+test_reload_keeps_the_check()
 test_standin()
