@@ -685,7 +685,8 @@ let%expect_test "no word from before the port comes back lands" =
            && Bool.equal r.dropped (List.length after < List.length writes)))
   in
   print_s [%message (all : Result.t) (wrong : int list)];
-  [%expect {|
+  [%expect
+    {|
     ((all
       ((writes ((0 513) (1 1027) (2 64461) (3 46652))) (words 4) (finished true)
        (fcs_ok true) (half false) (dropped false)))
