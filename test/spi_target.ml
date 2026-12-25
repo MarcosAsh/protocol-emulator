@@ -31,10 +31,9 @@ let config (pins : Pins.t) =
   }
 ;;
 
-let shortest_half = 16
-let shortest_hold = 3
-let shortest_deselect = 13
-let shortest_deselect_after_cut = 20
+let shortest_half = 17
+let shortest_cs_gap = 9
+let shortest_deselect = 24
 
 (* the next reply into y, or 0xff with none queued; [preset] where y is 0xff already *)
 let fetch ?(preset = false) label =

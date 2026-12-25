@@ -483,10 +483,10 @@ let%expect_test "the fastest rate each protocol is certified at" =
     usb             usb_tx             1.5 Mbit/s       32    16    -  as shipped,
     ws2812          ws2812             2.667 Mbit/s     18     0   10  as shipped, no wrap
     ws2812          ws2812_standard    800 kbit/s       60     9   10  as shipped, no wrap
-    spi target      spi_target_mode0   1.5 MHz          32     -    -  simulated against Spi_cs.master, not a kernel bound
-    spi target      spi_target_mode1   1.5 MHz          32     -    -  simulated against Spi_cs.master, not a kernel bound
-    spi target      spi_target_mode2   1.5 MHz          32     -    -  simulated against Spi_cs.master, not a kernel bound
-    spi target      spi_target_mode3   1.5 MHz          32     -    -  simulated against Spi_cs.master, not a kernel bound
+    spi target      spi_target_mode0   1.412 MHz        34     -    -  simulated against Spi_cs.master, not a kernel bound
+    spi target      spi_target_mode1   1.412 MHz        34     -    -  simulated against Spi_cs.master, not a kernel bound
+    spi target      spi_target_mode2   1.412 MHz        34     -    -  simulated against Spi_cs.master, not a kernel bound
+    spi target      spi_target_mode3   1.412 MHz        34     -    -  simulated against Spi_cs.master, not a kernel bound
     |}]
 ;;
 
