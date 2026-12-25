@@ -3,12 +3,16 @@
 # clock-by-clock model of the host port (host_spi.ml's synchronisers and shifters over a
 # register file). The waveforms must keep SCK <= clock / 8. test/test_demo_board.py runs
 # the same scripts on the RTL.
+import contextlib
+import io
 import sys
+import types
 
 sys.path[:0] = sys.argv[1:3]
 import bench  # noqa: E402
 import bench_firmware  # noqa: E402
 import demo_plinkoo  # noqa: E402
+import ethernet  # noqa: E402
 import protocol_emulator as pe  # noqa: E402
 import ttboard_fake  # noqa: E402
 
@@ -435,6 +439,68 @@ def test_plinkoo_wants_both_acks():
         del bench_firmware.PLINKOO
 
 
+class EthernetHost(pe.Host):
+    """The chip's side of demo_ethernet.py: the receiver takes each frame back with `tail`
+    after its FCS, and engine 1 hands over its words, with `fault` in its status."""
+
+    def __init__(self, transfer=None, tail=(), fault=0):
+        self.tail, self.fault = list(tail), fault
+        self.engine, self.frame, self.rx, self.reads = 0, [], [], 0
+
+    def write(self, reg, words):
+        if reg == pe.SELECT:
+            self.engine = words[0]
+        elif reg == pe.DATA:
+            body = [b for w in words for b in (w & 0xFF, w >> 8)][len(ethernet.PREAMBLE):]
+            self.frame = ethernet.wire(body)[len(ethernet.PREAMBLE):] + self.tail
+            self.rx = ethernet.words(self.frame)
+
+    def read(self, reg, count=1):
+        self.reads += 1
+        assert self.reads < 100_000, "the host never gives up"
+        if reg == pe.FRAME_STATUS:
+            return [len(self.frame) // 2 | 1 << 10 | 1 << 11]
+        if reg == pe.RX:
+            taken, self.rx = self.rx[:count], self.rx[count:]
+            return taken
+        return [min(len(self.rx), 8) << 10 | self.fault if self.engine else 0]
+
+    def certify(self, *args, **kwargs):
+        pass
+
+
+def test_ethernet_passes_only_the_frame_sent():
+    """demo_ethernet.py and demo_pi_ethernet.py."""
+    chip = {}
+    sys.modules["demo_board"] = types.SimpleNamespace(
+        DemoBoardSpi=lambda clock_hz: types.SimpleNamespace(transfer=None),
+        Host=lambda transfer: EthernetHost(**chip))
+    import demo_ethernet
+    import demo_pi_ethernet
+
+    def passes(count=2, **kwargs):
+        chip.clear()
+        chip.update(kwargs)
+        with contextlib.redirect_stdout(io.StringIO()):
+            tt = demo_ethernet.run(count)
+        pi = demo_pi_ethernet.run(None, lambda ms: None, count, lambda line: None)
+        assert tt == pi, (tt, pi)
+        return tt
+
+    kept = ethernet.load_receiver, demo_ethernet.time, pe.Host, bench.load
+    pe.Host, bench.load = (lambda transfer: EthernetHost(**chip)), lambda host, firmware: None
+    ethernet.load_receiver = lambda host, engine: None
+    demo_ethernet.time = types.SimpleNamespace(sleep=lambda s: None)
+    try:
+        assert passes()
+        assert not passes(fault=1 << 5), "engine 1 faulted"
+        assert not passes(tail=[1, 2, 3, 4]), "a longer frame"
+        assert not passes(count=0), "no frame"
+    finally:
+        ethernet.load_receiver, demo_ethernet.time, pe.Host, bench.load = kept
+        del sys.modules["demo_board"], sys.modules["demo_ethernet"]
+
+
 def test_standin():
     """The run from demo/etr_standin.sh on Pico A, using python/etr_standin.py as the SDK."""
     b = ttboard_fake.Board(Chip(), kind="pico_a")
@@ -454,4 +520,5 @@ test_check()
 test_reselect()
 test_reload_keeps_the_check()
 test_plinkoo_wants_both_acks()
+test_ethernet_passes_only_the_frame_sent()
 test_standin()

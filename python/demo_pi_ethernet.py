@@ -20,11 +20,13 @@ def run(transfer, pause_ms, count=30, log=print):
     bench.load(host, bench_firmware.ETHERNET)
     ethernet.load_receiver(host, 1)
     host.select(0)
-    passed = True
+    passed = count > 0
     for n in range(count):
         text = "hello from the chip %d" % n
         status, data, got = ethernet.heard(host, ethernet.udp(text.encode()), TD_PLUS, BASE)
-        ok = status["finished"] and status["fcs_ok"] and not status["dropped"] and got == data
+        # heard returns only the bytes it expects
+        ok = (status["finished"] and status["fcs_ok"] and not status["dropped"]
+              and 2 * status["words"] == len(data) and got == data)
         passed = passed and ok
         log("sent %s, heard %d words, fcs_ok %d: %s" % (
             text, status["words"], status["fcs_ok"], "PASS" if ok else "FAIL"))

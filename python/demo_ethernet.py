@@ -25,11 +25,13 @@ def run(count=10, clock_hz=40_000_000):
     host.load(ethernet_firmware.WORDS)
     host.certify(ethernet_firmware.CERTIFICATE, loaded=ethernet_firmware.LOADED)
     ethernet.load_receiver(host, 1)
-    passed = True
+    passed = count > 0
     for n in range(count):
         status, data, got = ethernet.heard(
             host, ethernet.udp(("hello from the chip %d" % n).encode()), TD_PLUS, BASE)
-        ok = status["finished"] and status["fcs_ok"] and not status["dropped"] and got == data
+        # heard returns only the bytes it expects
+        ok = (status["finished"] and status["fcs_ok"] and not status["dropped"]
+              and 2 * status["words"] == len(data) and got == data)
         passed = passed and ok
         print("frame %d heard, fcs_ok %d: %s" % (n, status["fcs_ok"], "PASS" if ok else "FAIL"))
         time.sleep(1)
