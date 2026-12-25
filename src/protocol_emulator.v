@@ -12793,8 +12793,12 @@ module manchester_rx (
     output [15:0] word$value;
 
     wire [15:0] signal_const;
+    wire [3:0] signal_const_1;
+    wire signal_eq;
+    wire signal_and;
+    wire [7:0] signal_const_2;
     wire [7:0] signal_select;
-    wire [7:0] signal_const_1;
+    reg [7:0] first_byte;
     wire [15:0] signal_cat;
     reg [15:0] signal_reg;
     wire [15:0] word;
@@ -12802,15 +12806,14 @@ module manchester_rx (
     wire [15:0] word_next;
     wire [15:0] signal_mux;
     reg [15:0] signal_reg_1;
-    wire signal_const_3;
-    wire [3:0] signal_const_4;
-    wire signal_eq;
+    wire signal_const_5;
+    wire signal_select_2;
     wire signal_eq_1;
-    wire signal_and;
+    wire signal_and_1;
     wire half_word;
-    wire [3:0] signal_const_5;
     wire [3:0] signal_const_6;
-    wire [3:0] signal_const_8;
+    wire [3:0] signal_const_7;
+    wire [3:0] signal_const_9;
     wire [3:0] signal_add;
     wire [3:0] signal_mux_1;
     wire [3:0] signal_mux_2;
@@ -12819,57 +12822,57 @@ module manchester_rx (
     wire signal_eq_2;
     wire signal_eq_3;
     wire in_frame;
-    wire signal_and_1;
+    wire signal_and_2;
     wire word_valid;
     reg signal_reg_3;
     wire signal_eq_4;
-    wire signal_and_2;
+    wire signal_and_3;
     reg signal_reg_4;
     reg signal_reg_5;
     wire signal_eq_5;
     reg signal_reg_6;
-    wire [9:0] signal_select_2;
-    wire signal_select_3;
+    wire [9:0] signal_select_3;
+    wire signal_select_4;
     wire signal_not;
     wire [10:0] signal_cat_1;
-    wire [9:0] signal_select_4;
-    wire [10:0] signal_const_13;
+    wire [9:0] signal_select_5;
+    wire [10:0] signal_const_14;
     wire [10:0] signal_add_1;
-    wire signal_select_5;
+    wire signal_select_6;
     wire signal_not_1;
     wire [10:0] signal_cat_2;
     wire signal_lt;
     wire signal_not_2;
-    wire signal_select_6;
+    wire signal_select_7;
     reg last_sample;
     wire edges$0;
-    wire signal_and_3;
-    wire [1:0] signal_const_15;
-    wire [1:0] signal_mux_3;
+    wire signal_and_4;
     wire [1:0] signal_const_16;
-    wire [7:0] signal_const_17;
-    wire [6:0] signal_const_18;
+    wire [1:0] signal_mux_3;
+    wire [1:0] signal_const_17;
+    wire [7:0] signal_const_18;
+    wire [6:0] signal_const_19;
     reg [7:0] signal_reg_7;
     wire [7:0] shift;
-    wire [6:0] signal_select_7;
+    wire [6:0] signal_select_8;
     wire signal_eq_6;
     wire [6:0] signal_mux_4;
-    wire signal_and_4;
     wire signal_and_5;
+    wire signal_and_6;
     wire centre_level;
     wire [7:0] shifted;
     wire signal_eq_7;
     wire signal_eq_8;
-    wire signal_and_6;
+    wire signal_and_7;
     wire found;
     wire [1:0] signal_mux_5;
-    wire [9:0] signal_select_8;
-    wire [10:0] signal_const_20;
+    wire [9:0] signal_select_9;
     wire [10:0] signal_const_21;
+    wire [10:0] signal_const_22;
     wire signal_wire;
     wire signal_wire_1;
-    wire [7:0] signal_select_9;
-    wire signal_select_10;
+    wire [7:0] signal_select_10;
+    wire signal_select_11;
     wire [1:0] signal_cat_3;
     wire [2:0] signal_cat_4;
     wire [10:0] signal_cat_5;
@@ -12879,25 +12882,25 @@ module manchester_rx (
     wire signal_eq_9;
     wire [10:0] signal_mux_6;
     wire signal_not_3;
-    wire [9:0] signal_select_11;
-    wire [10:0] signal_const_24;
+    wire [9:0] signal_select_12;
     wire [10:0] signal_const_25;
+    wire [10:0] signal_const_26;
     wire [10:0] blank;
-    wire signal_select_12;
+    wire signal_select_13;
     wire signal_not_4;
     wire [10:0] signal_cat_6;
-    wire [9:0] signal_select_13;
+    wire [9:0] signal_select_14;
     wire [10:0] signal_add_3;
-    wire signal_select_14;
+    wire signal_select_15;
     wire signal_not_5;
     wire [10:0] signal_cat_7;
     wire signal_lt_1;
     wire signal_not_6;
-    wire signal_select_15;
-    wire [1:0] signal_wire_2;
     wire signal_select_16;
+    wire [1:0] signal_wire_2;
+    wire signal_select_17;
     wire edges$1;
-    wire signal_and_7;
+    wire signal_and_8;
     wire signal_eq_10;
     wire centres$1;
     wire taken$1;
@@ -12906,14 +12909,14 @@ module manchester_rx (
     wire [7:0] signal_cat_10;
     wire [9:0] signal_cat_11;
     wire [10:0] signal_cat_12;
-    wire [10:0] signal_and_8;
-    wire [7:0] signal_select_17;
-    wire signal_select_18;
+    wire [10:0] signal_and_9;
+    wire [7:0] signal_select_18;
+    wire signal_select_19;
     wire [1:0] signal_cat_13;
     wire [2:0] signal_cat_14;
     wire [10:0] signal_cat_15;
-    wire [10:0] signal_const_29;
     wire [10:0] signal_const_30;
+    wire [10:0] signal_const_31;
     wire [10:0] bit_length;
     wire [10:0] signal_add_4;
     wire [10:0] signal_sub_2;
@@ -12926,7 +12929,7 @@ module manchester_rx (
     wire [7:0] signal_cat_18;
     wire [9:0] signal_cat_19;
     wire [10:0] signal_cat_20;
-    wire [10:0] signal_and_9;
+    wire [10:0] signal_and_10;
     wire [10:0] centred;
     wire signal_eq_12;
     wire [10:0] signal_mux_8;
@@ -12934,25 +12937,25 @@ module manchester_rx (
     reg [10:0] signal_reg_8;
     wire [10:0] count;
     wire [10:0] drifted;
-    wire signal_select_19;
+    wire signal_select_20;
     wire signal_not_7;
     wire [10:0] signal_cat_21;
-    wire [9:0] signal_select_20;
-    wire [10:0] signal_const_32;
+    wire [9:0] signal_select_21;
     wire [10:0] signal_const_33;
+    wire [10:0] signal_const_34;
     wire signal_wire_3;
     wire [10:0] timeout;
-    wire signal_select_21;
+    wire signal_select_22;
     wire signal_not_8;
     wire [10:0] signal_cat_22;
     wire signal_lt_2;
     wire signal_not_9;
     wire signal_eq_13;
     wire signal_not_10;
-    wire signal_and_10;
+    wire signal_and_11;
     wire lost;
     wire [1:0] signal_mux_10;
-    wire [1:0] signal_const_34;
+    wire [1:0] signal_const_35;
     wire [1:0] signal_mux_11;
     reg [1:0] signal_cases;
     wire [1:0] signal_wire_4;
@@ -12964,10 +12967,20 @@ module manchester_rx (
     wire any;
     reg signal_reg_9;
     assign signal_const = 16'b0000000000000000;
-    assign signal_select = word[15:8];
-    assign signal_const_1 = 8'b00000000;
-    assign signal_cat = { signal_const_1,
-                          signal_select };
+    assign signal_const_1 = 4'b0111;
+    assign signal_eq = word_bits == signal_const_1;
+    assign signal_and = in_frame & signal_eq;
+    assign signal_const_2 = 8'b00000000;
+    assign signal_select = word_next[15:8];
+    always @(posedge signal_wire_1) begin
+        if (signal_wire)
+            first_byte <= signal_const_2;
+        else
+            if (signal_and)
+                first_byte <= signal_select;
+    end
+    assign signal_cat = { signal_const_2,
+                          first_byte };
     always @(posedge signal_wire_1) begin
         if (signal_wire)
             signal_reg <= signal_const;
@@ -12987,149 +13000,148 @@ module manchester_rx (
             if (word_valid)
                 signal_reg_1 <= signal_mux;
     end
-    assign signal_const_3 = 1'b0;
-    assign signal_const_4 = 4'b1000;
-    assign signal_eq = word_bits == signal_const_4;
-    assign signal_eq_1 = signal_const_16 == sm;
-    assign signal_and = signal_eq_1 & lost;
-    assign half_word = signal_and & signal_eq;
-    assign signal_const_5 = 4'b1111;
-    assign signal_const_6 = 4'b0000;
-    assign signal_const_8 = 4'b0001;
-    assign signal_add = word_bits + signal_const_8;
+    assign signal_const_5 = 1'b0;
+    assign signal_select_2 = word_bits[3:3];
+    assign signal_eq_1 = signal_const_17 == sm;
+    assign signal_and_1 = signal_eq_1 & lost;
+    assign half_word = signal_and_1 & signal_select_2;
+    assign signal_const_6 = 4'b1111;
+    assign signal_const_7 = 4'b0000;
+    assign signal_const_9 = 4'b0001;
+    assign signal_add = word_bits + signal_const_9;
     assign signal_mux_1 = in_frame ? signal_add : word_bits;
-    assign signal_mux_2 = found ? signal_const_6 : signal_mux_1;
+    assign signal_mux_2 = found ? signal_const_7 : signal_mux_1;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_2 <= signal_const_6;
+            signal_reg_2 <= signal_const_7;
         else
             signal_reg_2 <= signal_mux_2;
     end
     assign word_bits = signal_reg_2;
-    assign signal_eq_2 = word_bits == signal_const_5;
-    assign signal_eq_3 = signal_const_16 == sm;
+    assign signal_eq_2 = word_bits == signal_const_6;
+    assign signal_eq_3 = signal_const_17 == sm;
     assign in_frame = signal_eq_3 & any;
-    assign signal_and_1 = in_frame & signal_eq_2;
-    assign word_valid = signal_and_1 | half_word;
+    assign signal_and_2 = in_frame & signal_eq_2;
+    assign word_valid = signal_and_2 | half_word;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_3 <= signal_const_3;
+            signal_reg_3 <= signal_const_5;
         else
             signal_reg_3 <= word_valid;
     end
-    assign signal_eq_4 = signal_const_16 == sm;
-    assign signal_and_2 = signal_eq_4 & lost;
+    assign signal_eq_4 = signal_const_17 == sm;
+    assign signal_and_3 = signal_eq_4 & lost;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_4 <= signal_const_3;
+            signal_reg_4 <= signal_const_5;
         else
-            signal_reg_4 <= signal_and_2;
+            signal_reg_4 <= signal_and_3;
     end
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_5 <= signal_const_3;
+            signal_reg_5 <= signal_const_5;
         else
             signal_reg_5 <= found;
     end
-    assign signal_eq_5 = signal_const_16 == sm;
+    assign signal_eq_5 = signal_const_17 == sm;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_6 <= signal_const_3;
+            signal_reg_6 <= signal_const_5;
         else
             if (any)
                 signal_reg_6 <= centre_level;
     end
-    assign signal_select_2 = blank[9:0];
-    assign signal_select_3 = blank[10:10];
-    assign signal_not = ~ signal_select_3;
+    assign signal_select_3 = blank[9:0];
+    assign signal_select_4 = blank[10:10];
+    assign signal_not = ~ signal_select_4;
     assign signal_cat_1 = { signal_not,
-                            signal_select_2 };
-    assign signal_select_4 = signal_add_1[9:0];
-    assign signal_const_13 = 11'b00000100000;
-    assign signal_add_1 = count + signal_const_13;
-    assign signal_select_5 = signal_add_1[10:10];
-    assign signal_not_1 = ~ signal_select_5;
+                            signal_select_3 };
+    assign signal_select_5 = signal_add_1[9:0];
+    assign signal_const_14 = 11'b00000100000;
+    assign signal_add_1 = count + signal_const_14;
+    assign signal_select_6 = signal_add_1[10:10];
+    assign signal_not_1 = ~ signal_select_6;
     assign signal_cat_2 = { signal_not_1,
-                            signal_select_4 };
+                            signal_select_5 };
     assign signal_lt = signal_cat_2 < signal_cat_1;
     assign signal_not_2 = ~ signal_lt;
-    assign signal_select_6 = signal_wire_2[1:1];
+    assign signal_select_7 = signal_wire_2[1:1];
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            last_sample <= signal_const_3;
+            last_sample <= signal_const_5;
         else
-            last_sample <= signal_select_6;
+            last_sample <= signal_select_7;
     end
-    assign edges$0 = signal_select_15 ^ last_sample;
-    assign signal_and_3 = edges$0 & signal_not_2;
-    assign signal_const_15 = 2'b00;
-    assign signal_mux_3 = lost ? signal_const_15 : sm;
-    assign signal_const_16 = 2'b10;
-    assign signal_const_17 = 8'b11010101;
-    assign signal_const_18 = 7'b0000000;
+    assign edges$0 = signal_select_16 ^ last_sample;
+    assign signal_and_4 = edges$0 & signal_not_2;
+    assign signal_const_16 = 2'b00;
+    assign signal_mux_3 = lost ? signal_const_16 : sm;
+    assign signal_const_17 = 2'b10;
+    assign signal_const_18 = 8'b11010101;
+    assign signal_const_19 = 7'b0000000;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_7 <= signal_const_1;
+            signal_reg_7 <= signal_const_2;
         else
             if (any)
                 signal_reg_7 <= shifted;
     end
     assign shift = signal_reg_7;
-    assign signal_select_7 = shift[7:1];
-    assign signal_eq_6 = signal_const_15 == sm;
-    assign signal_mux_4 = signal_eq_6 ? signal_const_18 : signal_select_7;
-    assign signal_and_4 = taken$1 & signal_select_16;
-    assign signal_and_5 = taken$0 & signal_select_15;
-    assign centre_level = signal_and_5 | signal_and_4;
+    assign signal_select_8 = shift[7:1];
+    assign signal_eq_6 = signal_const_16 == sm;
+    assign signal_mux_4 = signal_eq_6 ? signal_const_19 : signal_select_8;
+    assign signal_and_5 = taken$1 & signal_select_17;
+    assign signal_and_6 = taken$0 & signal_select_16;
+    assign centre_level = signal_and_6 | signal_and_5;
     assign shifted = { centre_level,
                        signal_mux_4 };
-    assign signal_eq_7 = shifted == signal_const_17;
-    assign signal_eq_8 = signal_const_34 == sm;
-    assign signal_and_6 = signal_eq_8 & any;
-    assign found = signal_and_6 & signal_eq_7;
-    assign signal_mux_5 = found ? signal_const_16 : sm;
-    assign signal_select_8 = drifted[9:0];
-    assign signal_const_20 = 11'b00001000000;
-    assign signal_const_21 = 11'b00000000000;
+    assign signal_eq_7 = shifted == signal_const_18;
+    assign signal_eq_8 = signal_const_35 == sm;
+    assign signal_and_7 = signal_eq_8 & any;
+    assign found = signal_and_7 & signal_eq_7;
+    assign signal_mux_5 = found ? signal_const_17 : sm;
+    assign signal_select_9 = drifted[9:0];
+    assign signal_const_21 = 11'b00001000000;
+    assign signal_const_22 = 11'b00000000000;
     assign signal_wire = clear;
     assign signal_wire_1 = clock;
-    assign signal_select_9 = signal_sub[10:3];
-    assign signal_select_10 = signal_sub[10:10];
-    assign signal_cat_3 = { signal_select_10,
-                            signal_select_10 };
+    assign signal_select_10 = signal_sub[10:3];
+    assign signal_select_11 = signal_sub[10:10];
+    assign signal_cat_3 = { signal_select_11,
+                            signal_select_11 };
     assign signal_cat_4 = { signal_cat_3,
-                            signal_select_10 };
+                            signal_select_11 };
     assign signal_cat_5 = { signal_cat_4,
-                            signal_select_9 };
-    assign signal_add_2 = count + signal_const_20;
+                            signal_select_10 };
+    assign signal_add_2 = count + signal_const_21;
     assign signal_sub = signal_add_2 - bit_length;
     assign signal_sub_1 = signal_sub - signal_cat_5;
-    assign signal_eq_9 = signal_const_15 == sm;
-    assign signal_mux_6 = signal_eq_9 ? signal_const_21 : signal_sub_1;
+    assign signal_eq_9 = signal_const_16 == sm;
+    assign signal_mux_6 = signal_eq_9 ? signal_const_22 : signal_sub_1;
     assign signal_not_3 = ~ taken$0;
-    assign signal_select_11 = blank[9:0];
-    assign signal_const_24 = 11'b00011110000;
-    assign signal_const_25 = 11'b00011000000;
-    assign blank = signal_wire_3 ? signal_const_24 : signal_const_25;
-    assign signal_select_12 = blank[10:10];
-    assign signal_not_4 = ~ signal_select_12;
+    assign signal_select_12 = blank[9:0];
+    assign signal_const_25 = 11'b00011110000;
+    assign signal_const_26 = 11'b00011000000;
+    assign blank = signal_wire_3 ? signal_const_25 : signal_const_26;
+    assign signal_select_13 = blank[10:10];
+    assign signal_not_4 = ~ signal_select_13;
     assign signal_cat_6 = { signal_not_4,
-                            signal_select_11 };
-    assign signal_select_13 = signal_add_3[9:0];
-    assign signal_add_3 = count + signal_const_20;
-    assign signal_select_14 = signal_add_3[10:10];
-    assign signal_not_5 = ~ signal_select_14;
+                            signal_select_12 };
+    assign signal_select_14 = signal_add_3[9:0];
+    assign signal_add_3 = count + signal_const_21;
+    assign signal_select_15 = signal_add_3[10:10];
+    assign signal_not_5 = ~ signal_select_15;
     assign signal_cat_7 = { signal_not_5,
-                            signal_select_13 };
+                            signal_select_14 };
     assign signal_lt_1 = signal_cat_7 < signal_cat_6;
     assign signal_not_6 = ~ signal_lt_1;
-    assign signal_select_15 = signal_wire_2[0:0];
+    assign signal_select_16 = signal_wire_2[0:0];
     assign signal_wire_2 = rd;
-    assign signal_select_16 = signal_wire_2[1:1];
-    assign edges$1 = signal_select_16 ^ signal_select_15;
-    assign signal_and_7 = edges$1 & signal_not_6;
-    assign signal_eq_10 = signal_const_15 == sm;
-    assign centres$1 = signal_eq_10 ? edges$1 : signal_and_7;
+    assign signal_select_17 = signal_wire_2[1:1];
+    assign edges$1 = signal_select_17 ^ signal_select_16;
+    assign signal_and_8 = edges$1 & signal_not_6;
+    assign signal_eq_10 = signal_const_16 == sm;
+    assign centres$1 = signal_eq_10 ? edges$1 : signal_and_8;
     assign taken$1 = centres$1 & signal_not_3;
     assign signal_cat_8 = { taken$1,
                             taken$1 };
@@ -13141,24 +13153,24 @@ module manchester_rx (
                              signal_cat_8 };
     assign signal_cat_12 = { signal_cat_11,
                              taken$1 };
-    assign signal_and_8 = signal_cat_12 & signal_mux_6;
-    assign signal_select_17 = signal_sub_2[10:3];
-    assign signal_select_18 = signal_sub_2[10:10];
-    assign signal_cat_13 = { signal_select_18,
-                             signal_select_18 };
+    assign signal_and_9 = signal_cat_12 & signal_mux_6;
+    assign signal_select_18 = signal_sub_2[10:3];
+    assign signal_select_19 = signal_sub_2[10:10];
+    assign signal_cat_13 = { signal_select_19,
+                             signal_select_19 };
     assign signal_cat_14 = { signal_cat_13,
-                             signal_select_18 };
+                             signal_select_19 };
     assign signal_cat_15 = { signal_cat_14,
-                             signal_select_17 };
-    assign signal_const_29 = 11'b00101000000;
-    assign signal_const_30 = 11'b00100000000;
-    assign bit_length = signal_wire_3 ? signal_const_29 : signal_const_30;
-    assign signal_add_4 = count + signal_const_13;
+                             signal_select_18 };
+    assign signal_const_30 = 11'b00101000000;
+    assign signal_const_31 = 11'b00100000000;
+    assign bit_length = signal_wire_3 ? signal_const_30 : signal_const_31;
+    assign signal_add_4 = count + signal_const_14;
     assign signal_sub_2 = signal_add_4 - bit_length;
     assign signal_sub_3 = signal_sub_2 - signal_cat_15;
-    assign signal_add_5 = signal_sub_3 + signal_const_13;
-    assign signal_eq_11 = signal_const_15 == sm;
-    assign signal_mux_7 = signal_eq_11 ? signal_const_13 : signal_add_5;
+    assign signal_add_5 = signal_sub_3 + signal_const_14;
+    assign signal_eq_11 = signal_const_16 == sm;
+    assign signal_mux_7 = signal_eq_11 ? signal_const_14 : signal_add_5;
     assign signal_cat_16 = { taken$0,
                              taken$0 };
     assign signal_cat_17 = { signal_cat_16,
@@ -13169,41 +13181,41 @@ module manchester_rx (
                              signal_cat_16 };
     assign signal_cat_20 = { signal_cat_19,
                              taken$0 };
-    assign signal_and_9 = signal_cat_20 & signal_mux_7;
-    assign centred = signal_and_9 | signal_and_8;
-    assign signal_eq_12 = signal_const_15 == sm;
+    assign signal_and_10 = signal_cat_20 & signal_mux_7;
+    assign centred = signal_and_10 | signal_and_9;
+    assign signal_eq_12 = signal_const_16 == sm;
     assign signal_mux_8 = signal_eq_12 ? count : drifted;
     assign signal_mux_9 = any ? centred : signal_mux_8;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_8 <= signal_const_21;
+            signal_reg_8 <= signal_const_22;
         else
             signal_reg_8 <= signal_mux_9;
     end
     assign count = signal_reg_8;
-    assign drifted = count + signal_const_20;
-    assign signal_select_19 = drifted[10:10];
-    assign signal_not_7 = ~ signal_select_19;
+    assign drifted = count + signal_const_21;
+    assign signal_select_20 = drifted[10:10];
+    assign signal_not_7 = ~ signal_select_20;
     assign signal_cat_21 = { signal_not_7,
-                             signal_select_8 };
-    assign signal_select_20 = timeout[9:0];
-    assign signal_const_32 = 11'b00111100000;
-    assign signal_const_33 = 11'b00110000000;
+                             signal_select_9 };
+    assign signal_select_21 = timeout[9:0];
+    assign signal_const_33 = 11'b00111100000;
+    assign signal_const_34 = 11'b00110000000;
     assign signal_wire_3 = rate;
-    assign timeout = signal_wire_3 ? signal_const_32 : signal_const_33;
-    assign signal_select_21 = timeout[10:10];
-    assign signal_not_8 = ~ signal_select_21;
+    assign timeout = signal_wire_3 ? signal_const_33 : signal_const_34;
+    assign signal_select_22 = timeout[10:10];
+    assign signal_not_8 = ~ signal_select_22;
     assign signal_cat_22 = { signal_not_8,
-                             signal_select_20 };
+                             signal_select_21 };
     assign signal_lt_2 = signal_cat_22 < signal_cat_21;
     assign signal_not_9 = ~ any;
-    assign signal_eq_13 = signal_const_15 == sm;
+    assign signal_eq_13 = signal_const_16 == sm;
     assign signal_not_10 = ~ signal_eq_13;
-    assign signal_and_10 = signal_not_10 & signal_not_9;
-    assign lost = signal_and_10 & signal_lt_2;
-    assign signal_mux_10 = lost ? signal_const_15 : signal_mux_5;
-    assign signal_const_34 = 2'b01;
-    assign signal_mux_11 = any ? signal_const_34 : sm;
+    assign signal_and_11 = signal_not_10 & signal_not_9;
+    assign lost = signal_and_11 & signal_lt_2;
+    assign signal_mux_10 = lost ? signal_const_16 : signal_mux_5;
+    assign signal_const_35 = 2'b01;
+    assign signal_mux_11 = any ? signal_const_35 : sm;
     always @* begin
         case (sm)
         2'b00:
@@ -13219,16 +13231,16 @@ module manchester_rx (
     assign signal_wire_4 = signal_cases;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            sm <= signal_const_15;
+            sm <= signal_const_16;
         else
             sm <= signal_wire_4;
     end
-    assign signal_eq_14 = signal_const_15 == sm;
-    assign taken$0 = signal_eq_14 ? edges$0 : signal_and_3;
+    assign signal_eq_14 = signal_const_16 == sm;
+    assign taken$0 = signal_eq_14 ? edges$0 : signal_and_4;
     assign any = taken$0 | taken$1;
     always @(posedge signal_wire_1) begin
         if (signal_wire)
-            signal_reg_9 <= signal_const_3;
+            signal_reg_9 <= signal_const_5;
         else
             signal_reg_9 <= any;
     end
@@ -13250,6 +13262,7 @@ module frame_rx (
     control$base,
     control$fifty,
     may_write,
+    other_selected,
     write$valid,
     write$addr,
     write$data,
@@ -13270,6 +13283,7 @@ module frame_rx (
     input [8:0] control$base;
     input control$fifty;
     input may_write;
+    input other_selected;
     output write$valid;
     output [8:0] write$addr;
     output [15:0] write$data;
@@ -13286,8 +13300,10 @@ module frame_rx (
     wire signal_not;
     wire signal_and;
     wire signal_and_1;
-    wire signal_not_1;
     wire signal_and_2;
+    wire signal_not_1;
+    wire signal_and_3;
+    wire lost;
     wire signal_or;
     wire signal_mux;
     wire signal_mux_1;
@@ -13324,7 +13340,7 @@ module frame_rx (
     wire signal_eq_1;
     wire signal_select_3;
     wire frame_bit;
-    wire signal_and_3;
+    wire signal_and_4;
     wire signal_mux_8;
     wire signal_mux_9;
     wire signal_wire_2;
@@ -13343,14 +13359,15 @@ module frame_rx (
     wire [15:0] signal_select_4;
     reg [15:0] signal_reg_2;
     wire [8:0] signal_select_5;
+    wire signal_not_3;
     wire [10:0] signal_const_15;
     wire [9:0] signal_const_16;
     wire [9:0] signal_const_19;
     wire [9:0] signal_add_1;
     wire [9:0] signal_const_20;
     wire full;
-    wire signal_not_3;
-    wire signal_and_4;
+    wire signal_not_4;
+    wire signal_and_5;
     wire [9:0] signal_mux_14;
     wire signal_or_1;
     wire [9:0] signal_mux_15;
@@ -13363,19 +13380,22 @@ module frame_rx (
     wire [10:0] signal_cat_2;
     wire [10:0] addr;
     wire fits;
+    wire signal_not_5;
     wire signal_wire_6;
+    wire signal_wire_7;
+    wire signal_or_2;
     wire leaves;
     wire signal_mux_16;
     wire signal_select_6;
     wire takes;
     wire signal_mux_17;
     wire signal_select_7;
-    wire signal_wire_7;
-    wire [1:0] signal_wire_8;
+    wire signal_wire_8;
+    wire [1:0] signal_wire_9;
     wire [21:0] signal_inst;
     wire signal_select_8;
-    wire signal_wire_9;
     wire signal_wire_10;
+    wire signal_wire_11;
     wire vdd;
     wire gnd;
     wire signal_mux_18;
@@ -13389,34 +13409,37 @@ module frame_rx (
     reg signal_reg_5;
     wire armed;
     wire starts;
-    wire signal_wire_11;
-    wire signal_or_2;
+    wire signal_wire_12;
+    wire signal_or_3;
     wire signal_mux_23;
     reg signal_reg_6;
     wire pending;
+    wire signal_and_6;
     wire ready_0;
     wire writes;
     assign signal_const = 1'b0;
     assign signal_not = ~ leaves;
     assign signal_and = takes & pending;
     assign signal_and_1 = signal_and & signal_not;
-    assign signal_not_1 = ~ fits;
-    assign signal_and_2 = leaves & signal_not_1;
-    assign signal_or = signal_and_2 | signal_and_1;
+    assign signal_and_2 = takes & signal_wire_6;
+    assign signal_not_1 = ~ ready_0;
+    assign signal_and_3 = leaves & signal_not_1;
+    assign lost = signal_and_3 | signal_and_2;
+    assign signal_or = lost | signal_and_1;
     assign signal_mux = signal_or ? vdd : dropped;
-    assign signal_mux_1 = signal_or_2 ? gnd : signal_mux;
+    assign signal_mux_1 = signal_or_3 ? gnd : signal_mux;
     assign signal_wire = signal_mux_1;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             dropped <= signal_const;
         else
             dropped <= signal_wire;
     end
     assign signal_mux_2 = ends ? signal_select_6 : half;
-    assign signal_mux_3 = signal_or_2 ? gnd : signal_mux_2;
+    assign signal_mux_3 = signal_or_3 ? gnd : signal_mux_2;
     assign signal_wire_1 = signal_mux_3;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             half <= signal_const;
         else
             half <= signal_wire_1;
@@ -13432,8 +13455,8 @@ module frame_rx (
     assign signal_const_8 = 32'b11111111111111111111111111111111;
     assign signal_mux_4 = frame_bit ? crc_next : crc;
     assign signal_mux_5 = starts ? signal_const_8 : signal_mux_4;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg <= signal_const_7;
         else
             signal_reg <= signal_mux_5;
@@ -13449,8 +13472,8 @@ module frame_rx (
     assign signal_add = byte_bit + signal_const_12;
     assign signal_mux_6 = frame_bit ? signal_add : byte_bit;
     assign signal_mux_7 = starts ? signal_const_10 : signal_mux_6;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg_1 <= signal_const_10;
         else
             signal_reg_1 <= signal_mux_7;
@@ -13459,31 +13482,31 @@ module frame_rx (
     assign signal_eq_1 = byte_bit == signal_const_9;
     assign signal_select_3 = signal_inst[0:0];
     assign frame_bit = receiving & signal_select_3;
-    assign signal_and_3 = frame_bit & signal_eq_1;
-    assign signal_mux_8 = signal_and_3 ? signal_eq : good_so_far;
+    assign signal_and_4 = frame_bit & signal_eq_1;
+    assign signal_mux_8 = signal_and_4 ? signal_eq : good_so_far;
     assign signal_mux_9 = starts ? gnd : signal_mux_8;
     assign signal_wire_2 = signal_mux_9;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             good_so_far <= signal_const;
         else
             good_so_far <= signal_wire_2;
     end
     assign signal_mux_10 = ends ? good_so_far : fcs_ok;
-    assign signal_mux_11 = signal_or_2 ? gnd : signal_mux_10;
+    assign signal_mux_11 = signal_or_3 ? gnd : signal_mux_10;
     assign signal_wire_3 = signal_mux_11;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             fcs_ok <= signal_const;
         else
             fcs_ok <= signal_wire_3;
     end
     assign signal_not_2 = ~ pending;
     assign signal_mux_12 = ends ? vdd : ended;
-    assign signal_mux_13 = signal_or_2 ? gnd : signal_mux_12;
+    assign signal_mux_13 = signal_or_3 ? gnd : signal_mux_12;
     assign signal_wire_4 = signal_mux_13;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             ended <= signal_const;
         else
             ended <= signal_wire_4;
@@ -13491,34 +13514,35 @@ module frame_rx (
     assign finished = ended & signal_not_2;
     assign signal_const_14 = 16'b0000000000000000;
     assign signal_select_4 = signal_inst[21:6];
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg_2 <= signal_const_14;
         else
             if (takes)
                 signal_reg_2 <= signal_select_4;
     end
     assign signal_select_5 = addr[8:0];
+    assign signal_not_3 = ~ signal_wire_6;
     assign signal_const_15 = 11'b01000000000;
     assign signal_const_16 = 10'b0000000000;
     assign signal_const_19 = 10'b0000000001;
     assign signal_add_1 = words + signal_const_19;
     assign signal_const_20 = 10'b1111111111;
     assign full = words == signal_const_20;
-    assign signal_not_3 = ~ full;
-    assign signal_and_4 = takes & signal_not_3;
-    assign signal_mux_14 = signal_and_4 ? signal_add_1 : words;
-    assign signal_or_1 = signal_wire_11 | starts;
+    assign signal_not_4 = ~ full;
+    assign signal_and_5 = takes & signal_not_4;
+    assign signal_mux_14 = signal_and_5 ? signal_add_1 : words;
+    assign signal_or_1 = signal_wire_12 | starts;
     assign signal_mux_15 = signal_or_1 ? signal_const_16 : signal_mux_14;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg_3 <= signal_const_16;
         else
             signal_reg_3 <= signal_mux_15;
     end
     assign words = signal_reg_3;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             index <= signal_const_16;
         else
             if (takes)
@@ -13532,21 +13556,24 @@ module frame_rx (
                             signal_wire_5 };
     assign addr = signal_cat_2 + signal_cat_1;
     assign fits = addr < signal_const_15;
-    assign signal_wire_6 = may_write;
-    assign leaves = pending & signal_wire_6;
+    assign signal_not_5 = ~ signal_wire_6;
+    assign signal_wire_6 = other_selected;
+    assign signal_wire_7 = may_write;
+    assign signal_or_2 = signal_wire_7 | signal_wire_6;
+    assign leaves = pending & signal_or_2;
     assign signal_mux_16 = leaves ? gnd : pending;
     assign signal_select_6 = signal_inst[5:5];
     assign takes = receiving & signal_select_6;
-    assign signal_mux_17 = takes ? vdd : signal_mux_16;
+    assign signal_mux_17 = takes ? signal_not_5 : signal_mux_16;
     assign signal_select_7 = signal_inst[3:3];
-    assign signal_wire_7 = control$fifty;
-    assign signal_wire_8 = rd;
+    assign signal_wire_8 = control$fifty;
+    assign signal_wire_9 = rd;
     manchester_rx
         manchester_rx
-        ( .clock(signal_wire_10),
-          .clear(signal_wire_9),
-          .rd(signal_wire_8),
-          .rate(signal_wire_7),
+        ( .clock(signal_wire_11),
+          .clear(signal_wire_10),
+          .rd(signal_wire_9),
+          .rate(signal_wire_8),
           .bit$valid(signal_inst[0:0]),
           .bit$value(signal_inst[1:1]),
           .frame_active(signal_inst[2:2]),
@@ -13555,15 +13582,15 @@ module frame_rx (
           .word$valid(signal_inst[5:5]),
           .word$value(signal_inst[21:6]) );
     assign signal_select_8 = signal_inst[4:4];
-    assign signal_wire_9 = clear;
-    assign signal_wire_10 = clock;
+    assign signal_wire_10 = clear;
+    assign signal_wire_11 = clock;
     assign vdd = 1'b1;
     assign gnd = 1'b0;
     assign signal_mux_18 = ends ? gnd : receiving;
     assign signal_mux_19 = starts ? vdd : signal_mux_18;
-    assign signal_mux_20 = signal_wire_11 ? gnd : signal_mux_19;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    assign signal_mux_20 = signal_wire_12 ? gnd : signal_mux_19;
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg_4 <= signal_const;
         else
             signal_reg_4 <= signal_mux_20;
@@ -13571,27 +13598,28 @@ module frame_rx (
     assign receiving = signal_reg_4;
     assign ends = receiving & signal_select_8;
     assign signal_mux_21 = ends ? gnd : armed;
-    assign signal_mux_22 = signal_wire_11 ? vdd : signal_mux_21;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    assign signal_mux_22 = signal_wire_12 ? vdd : signal_mux_21;
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg_5 <= signal_const;
         else
             signal_reg_5 <= signal_mux_22;
     end
     assign armed = signal_reg_5;
     assign starts = armed & signal_select_7;
-    assign signal_wire_11 = control$arm;
-    assign signal_or_2 = signal_wire_11 | starts;
-    assign signal_mux_23 = signal_or_2 ? gnd : signal_mux_17;
-    always @(posedge signal_wire_10) begin
-        if (signal_wire_9)
+    assign signal_wire_12 = control$arm;
+    assign signal_or_3 = signal_wire_12 | starts;
+    assign signal_mux_23 = signal_or_3 ? gnd : signal_mux_17;
+    always @(posedge signal_wire_11) begin
+        if (signal_wire_10)
             signal_reg_6 <= signal_const;
         else
             signal_reg_6 <= signal_mux_23;
     end
     assign pending = signal_reg_6;
-    assign ready_0 = pending & fits;
-    assign writes = ready_0 & signal_wire_6;
+    assign signal_and_6 = pending & fits;
+    assign ready_0 = signal_and_6 & signal_not_3;
+    assign writes = ready_0 & signal_wire_7;
     assign write$valid = writes;
     assign write$addr = signal_select_5;
     assign write$data = signal_reg_2;
@@ -14004,6 +14032,7 @@ module usb_rx (
     wire signal_eq_2;
     reg signal_reg_4;
     reg signal_reg_5;
+    wire finishes;
     reg signal_reg_6;
     reg signal_reg_7;
     wire signal_eq_3;
@@ -14012,73 +14041,86 @@ module usb_rx (
     wire signal_not_1;
     wire [1:0] signal_const_16;
     wire [2:0] signal_const_17;
-    wire [2:0] signal_const_19;
+    wire signal_eq_4;
+    wire signal_and_1;
+    wire signal_or;
+    wire over;
+    wire [1:0] signal_mux_3;
+    wire ends;
+    wire [1:0] signal_mux_4;
+    wire [2:0] signal_const_18;
+    wire [2:0] signal_const_20;
     wire [2:0] signal_add_1;
     wire signal_not_2;
-    wire signal_and_1;
-    wire [2:0] signal_mux_3;
-    wire [2:0] signal_mux_4;
+    wire signal_and_2;
     wire [2:0] signal_mux_5;
+    wire [2:0] signal_add_2;
+    wire signal_not_3;
+    wire resting;
+    wire [2:0] signal_mux_6;
+    wire [1:0] signal_const_25;
+    wire signal_eq_5;
+    wire broken;
+    wire [2:0] signal_mux_7;
+    wire [2:0] signal_mux_8;
+    wire [2:0] signal_mux_9;
     reg [2:0] signal_reg_9;
     wire [2:0] ones;
     wire full_run;
-    wire signal_not_3;
-    wire signal_and_2;
-    wire signal_and_3;
-    wire stuff_error_0;
-    wire ends;
-    wire finishes;
-    wire [1:0] signal_mux_6;
     wire signal_not_4;
+    wire signal_and_3;
     wire signal_and_4;
-    wire signal_and_5;
-    wire found;
-    wire [1:0] signal_mux_7;
-    wire [1:0] signal_const_22;
-    wire [1:0] signal_const_24;
-    wire [1:0] signal_add_2;
+    wire stuff_error_0;
+    wire [1:0] signal_mux_10;
     wire signal_not_5;
-    wire signal_not_6;
+    wire signal_and_5;
     wire signal_and_6;
+    wire found;
+    wire [1:0] signal_mux_11;
+    wire [1:0] signal_const_28;
+    wire [1:0] signal_add_3;
+    wire signal_not_6;
+    wire signal_not_7;
     wire signal_and_7;
-    wire [1:0] signal_mux_8;
-    wire [1:0] signal_mux_9;
+    wire signal_and_8;
+    wire [1:0] signal_mux_12;
+    wire [1:0] signal_mux_13;
     reg [1:0] signal_reg_10;
     wire [1:0] zeros;
     wire synced;
-    wire signal_not_7;
-    wire decoded;
-    wire signal_and_8;
     wire signal_not_8;
+    wire decoded;
+    wire signal_and_9;
     wire signal_not_9;
+    wire signal_not_10;
     wire se0;
-    wire signal_or;
-    wire signal_eq_4;
+    wire signal_or_1;
+    wire signal_eq_6;
     wire hunting;
     wire missed;
-    wire [1:0] signal_mux_10;
-    wire signal_not_10;
-    reg was_low;
+    wire [1:0] signal_mux_14;
     wire signal_not_11;
+    reg was_low;
+    wire signal_not_12;
     wire signal_select_3;
-    wire signal_and_9;
+    wire signal_and_10;
     wire [1:0] signal_wire;
     wire signal_select_4;
-    wire signal_and_10;
-    wire minus;
     wire signal_and_11;
+    wire minus;
     wire signal_and_12;
+    wire signal_and_13;
     wire plus;
-    wire signal_not_12;
-    wire [2:0] signal_const_28;
+    wire signal_not_13;
+    wire [2:0] signal_const_32;
     wire centres$1;
-    wire [2:0] signal_add_3;
+    wire [2:0] signal_add_4;
     wire signal_select_5;
     wire edges$1;
     wire [2:0] positions$1;
     reg [2:0] signal_reg_11;
     wire [2:0] phase;
-    wire [2:0] signal_add_4;
+    wire [2:0] signal_add_5;
     wire signal_wire_1;
     wire signal_wire_2;
     wire signal_select_6;
@@ -14089,20 +14131,20 @@ module usb_rx (
     wire [2:0] positions$0;
     wire centres$0;
     wire any;
-    wire signal_eq_5;
-    wire signal_and_13;
+    wire signal_eq_7;
     wire signal_and_14;
     wire signal_and_15;
+    wire signal_and_16;
     wire start;
-    wire [1:0] signal_mux_11;
+    wire [1:0] signal_mux_15;
     reg [1:0] signal_cases;
     wire [1:0] signal_wire_4;
     (* fsm_encoding="one_hot" *)
     reg [1:0] sm;
-    wire [1:0] signal_const_37;
-    wire signal_eq_6;
+    wire [1:0] signal_const_41;
+    wire signal_eq_8;
     wire receiving;
-    wire signal_and_16;
+    wire signal_and_17;
     wire taken;
     reg signal_reg_12;
     assign signal_const = 16'b0000000000000000;
@@ -14171,6 +14213,7 @@ module usb_rx (
         else
             signal_reg_5 <= stuff_error_0;
     end
+    assign finishes = ends | stuff_error_0;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             signal_reg_6 <= signal_const_3;
@@ -14183,7 +14226,7 @@ module usb_rx (
         else
             signal_reg_7 <= found;
     end
-    assign signal_eq_3 = signal_const_37 == sm;
+    assign signal_eq_3 = signal_const_41 == sm;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             signal_reg_8 <= signal_const_3;
@@ -14194,87 +14237,100 @@ module usb_rx (
     assign signal_not = ~ full_run;
     assign signal_not_1 = ~ se0;
     assign signal_const_16 = 2'b00;
-    assign signal_const_17 = 3'b110;
-    assign signal_const_19 = 3'b001;
-    assign signal_add_1 = ones + signal_const_19;
+    assign signal_const_17 = 3'b111;
+    assign signal_eq_4 = ones == signal_const_17;
+    assign signal_and_1 = resting & signal_eq_4;
+    assign signal_or = se0 | signal_and_1;
+    assign over = broken & signal_or;
+    assign signal_mux_3 = over ? signal_const_16 : sm;
+    assign ends = receiving & se0;
+    assign signal_mux_4 = ends ? signal_const_16 : sm;
+    assign signal_const_18 = 3'b110;
+    assign signal_const_20 = 3'b001;
+    assign signal_add_1 = ones + signal_const_20;
     assign signal_not_2 = ~ full_run;
-    assign signal_and_1 = decoded & signal_not_2;
-    assign signal_mux_3 = signal_and_1 ? signal_add_1 : signal_const_7;
-    assign signal_mux_4 = receiving ? signal_mux_3 : ones;
-    assign signal_mux_5 = found ? signal_const_19 : signal_mux_4;
+    assign signal_and_2 = decoded & signal_not_2;
+    assign signal_mux_5 = signal_and_2 ? signal_add_1 : signal_const_7;
+    assign signal_add_2 = ones + signal_const_20;
+    assign signal_not_3 = ~ minus;
+    assign resting = plus & signal_not_3;
+    assign signal_mux_6 = resting ? signal_add_2 : signal_const_7;
+    assign signal_const_25 = 2'b11;
+    assign signal_eq_5 = signal_const_25 == sm;
+    assign broken = signal_eq_5 & any;
+    assign signal_mux_7 = broken ? signal_mux_6 : ones;
+    assign signal_mux_8 = receiving ? signal_mux_5 : signal_mux_7;
+    assign signal_mux_9 = found ? signal_const_20 : signal_mux_8;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             signal_reg_9 <= signal_const_7;
         else
-            signal_reg_9 <= signal_mux_5;
+            signal_reg_9 <= signal_mux_9;
     end
     assign ones = signal_reg_9;
-    assign full_run = ones == signal_const_17;
-    assign signal_not_3 = ~ se0;
-    assign signal_and_2 = receiving & signal_not_3;
-    assign signal_and_3 = signal_and_2 & full_run;
-    assign stuff_error_0 = signal_and_3 & decoded;
-    assign ends = receiving & se0;
-    assign finishes = ends | stuff_error_0;
-    assign signal_mux_6 = finishes ? signal_const_16 : sm;
+    assign full_run = ones == signal_const_18;
     assign signal_not_4 = ~ se0;
-    assign signal_and_4 = hunting & signal_not_4;
-    assign signal_and_5 = signal_and_4 & decoded;
-    assign found = signal_and_5 & synced;
-    assign signal_mux_7 = found ? signal_const_37 : sm;
-    assign signal_const_22 = 2'b11;
-    assign signal_const_24 = 2'b01;
-    assign signal_add_2 = zeros + signal_const_24;
-    assign signal_not_5 = ~ synced;
-    assign signal_not_6 = ~ decoded;
-    assign signal_and_6 = hunting & signal_not_6;
-    assign signal_and_7 = signal_and_6 & signal_not_5;
-    assign signal_mux_8 = signal_and_7 ? signal_add_2 : zeros;
-    assign signal_mux_9 = start ? signal_const_24 : signal_mux_8;
+    assign signal_and_3 = receiving & signal_not_4;
+    assign signal_and_4 = signal_and_3 & full_run;
+    assign stuff_error_0 = signal_and_4 & decoded;
+    assign signal_mux_10 = stuff_error_0 ? signal_const_25 : signal_mux_4;
+    assign signal_not_5 = ~ se0;
+    assign signal_and_5 = hunting & signal_not_5;
+    assign signal_and_6 = signal_and_5 & decoded;
+    assign found = signal_and_6 & synced;
+    assign signal_mux_11 = found ? signal_const_41 : sm;
+    assign signal_const_28 = 2'b01;
+    assign signal_add_3 = zeros + signal_const_28;
+    assign signal_not_6 = ~ synced;
+    assign signal_not_7 = ~ decoded;
+    assign signal_and_7 = hunting & signal_not_7;
+    assign signal_and_8 = signal_and_7 & signal_not_6;
+    assign signal_mux_12 = signal_and_8 ? signal_add_3 : zeros;
+    assign signal_mux_13 = start ? signal_const_28 : signal_mux_12;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             signal_reg_10 <= signal_const_16;
         else
-            signal_reg_10 <= signal_mux_9;
+            signal_reg_10 <= signal_mux_13;
     end
     assign zeros = signal_reg_10;
-    assign synced = zeros == signal_const_22;
-    assign signal_not_7 = ~ synced;
+    assign synced = zeros == signal_const_25;
+    assign signal_not_8 = ~ synced;
     assign decoded = plus ^ was_low;
-    assign signal_and_8 = decoded & signal_not_7;
-    assign signal_not_8 = ~ minus;
-    assign signal_not_9 = ~ plus;
-    assign se0 = signal_not_9 & signal_not_8;
-    assign signal_or = se0 | signal_and_8;
-    assign signal_eq_4 = signal_const_24 == sm;
-    assign hunting = signal_eq_4 & any;
-    assign missed = hunting & signal_or;
-    assign signal_mux_10 = missed ? signal_const_16 : signal_mux_7;
+    assign signal_and_9 = decoded & signal_not_8;
+    assign signal_not_9 = ~ minus;
     assign signal_not_10 = ~ plus;
+    assign se0 = signal_not_10 & signal_not_9;
+    assign signal_or_1 = se0 | signal_and_9;
+    assign signal_eq_6 = signal_const_28 == sm;
+    assign hunting = signal_eq_6 & any;
+    assign missed = hunting & signal_or_1;
+    assign signal_mux_14 = missed ? signal_const_16 : signal_mux_11;
+    assign signal_not_11 = ~ plus;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             was_low <= signal_const_3;
         else
             if (any)
-                was_low <= signal_not_10;
+                was_low <= signal_not_11;
     end
-    assign signal_not_11 = ~ was_low;
+    assign signal_not_12 = ~ was_low;
     assign signal_select_3 = signal_wire[1:1];
-    assign signal_and_9 = centres$1 & signal_select_3;
+    assign signal_and_10 = centres$1 & signal_select_3;
     assign signal_wire = dm;
     assign signal_select_4 = signal_wire[0:0];
-    assign signal_and_10 = centres$0 & signal_select_4;
-    assign minus = signal_and_10 | signal_and_9;
-    assign signal_and_11 = centres$1 & signal_select_5;
-    assign signal_and_12 = centres$0 & signal_select_7;
-    assign plus = signal_and_12 | signal_and_11;
-    assign signal_not_12 = ~ plus;
-    assign signal_const_28 = 3'b100;
-    assign centres$1 = positions$1 == signal_const_28;
-    assign signal_add_3 = positions$0 + signal_const_19;
+    assign signal_and_11 = centres$0 & signal_select_4;
+    assign minus = signal_and_11 | signal_and_10;
+    assign signal_and_12 = centres$1 & signal_select_5;
+    assign signal_and_13 = centres$0 & signal_select_7;
+    assign plus = signal_and_13 | signal_and_12;
+    assign signal_not_13 = ~ plus;
+    assign signal_const_32 = 3'b100;
+    assign centres$1 = positions$1 == signal_const_32;
+    assign signal_add_4 = positions$0 + signal_const_20;
     assign signal_select_5 = signal_wire_3[1:1];
     assign edges$1 = signal_select_5 ^ signal_select_7;
-    assign positions$1 = edges$1 ? signal_const_7 : signal_add_3;
+    assign positions$1 = edges$1 ? signal_const_7 : signal_add_4;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             signal_reg_11 <= signal_const_7;
@@ -14282,7 +14338,7 @@ module usb_rx (
             signal_reg_11 <= positions$1;
     end
     assign phase = signal_reg_11;
-    assign signal_add_4 = phase + signal_const_19;
+    assign signal_add_5 = phase + signal_const_20;
     assign signal_wire_1 = clear;
     assign signal_wire_2 = clock;
     assign signal_select_6 = signal_wire_3[1:1];
@@ -14295,23 +14351,25 @@ module usb_rx (
     assign signal_wire_3 = dp;
     assign signal_select_7 = signal_wire_3[0:0];
     assign edges$0 = signal_select_7 ^ last_dp;
-    assign positions$0 = edges$0 ? signal_const_7 : signal_add_4;
-    assign centres$0 = positions$0 == signal_const_28;
+    assign positions$0 = edges$0 ? signal_const_7 : signal_add_5;
+    assign centres$0 = positions$0 == signal_const_32;
     assign any = centres$0 | centres$1;
-    assign signal_eq_5 = signal_const_16 == sm;
-    assign signal_and_13 = signal_eq_5 & any;
-    assign signal_and_14 = signal_and_13 & signal_not_12;
-    assign signal_and_15 = signal_and_14 & minus;
-    assign start = signal_and_15 & signal_not_11;
-    assign signal_mux_11 = start ? signal_const_24 : sm;
+    assign signal_eq_7 = signal_const_16 == sm;
+    assign signal_and_14 = signal_eq_7 & any;
+    assign signal_and_15 = signal_and_14 & signal_not_13;
+    assign signal_and_16 = signal_and_15 & minus;
+    assign start = signal_and_16 & signal_not_12;
+    assign signal_mux_15 = start ? signal_const_28 : sm;
     always @* begin
         case (sm)
         2'b00:
-            signal_cases <= signal_mux_11;
+            signal_cases <= signal_mux_15;
         2'b01:
-            signal_cases <= signal_mux_10;
+            signal_cases <= signal_mux_14;
         2'b10:
-            signal_cases <= signal_mux_6;
+            signal_cases <= signal_mux_10;
+        2'b11:
+            signal_cases <= signal_mux_3;
         default:
             signal_cases <= sm;
         endcase
@@ -14323,11 +14381,11 @@ module usb_rx (
         else
             sm <= signal_wire_4;
     end
-    assign signal_const_37 = 2'b10;
-    assign signal_eq_6 = signal_const_37 == sm;
-    assign receiving = signal_eq_6 & any;
-    assign signal_and_16 = receiving & signal_not_1;
-    assign taken = signal_and_16 & signal_not;
+    assign signal_const_41 = 2'b10;
+    assign signal_eq_8 = signal_const_41 == sm;
+    assign receiving = signal_eq_8 & any;
+    assign signal_and_17 = receiving & signal_not_1;
+    assign taken = signal_and_17 & signal_not;
     always @(posedge signal_wire_2) begin
         if (signal_wire_1)
             signal_reg_12 <= signal_const_3;
@@ -14354,6 +14412,7 @@ module usb_frame_rx (
     control$base,
     control$rearm,
     may_write,
+    other_selected,
     write$valid,
     write$addr,
     write$data,
@@ -14379,6 +14438,7 @@ module usb_frame_rx (
     input [8:0] control$base;
     input control$rearm;
     input may_write;
+    input other_selected;
     output write$valid;
     output [8:0] write$addr;
     output [15:0] write$data;
@@ -14399,432 +14459,466 @@ module usb_frame_rx (
     wire signal_not;
     wire signal_and;
     wire signal_and_1;
-    wire signal_not_1;
     wire signal_and_2;
+    wire signal_not_1;
+    wire signal_and_3;
+    wire lost;
     wire signal_or;
     wire signal_mux;
     wire signal_mux_1;
     wire signal_wire;
     reg dropped;
-    wire signal_select;
     wire signal_mux_2;
     wire signal_mux_3;
     wire signal_wire_1;
-    reg aligned;
-    wire signal_mux_4;
-    wire signal_mux_5;
-    wire signal_wire_2;
     reg half;
-    wire [3:0] signal_const_4;
-    wire [2:0] signal_select_1;
+    wire [3:0] signal_const_3;
+    wire [2:0] signal_select;
     wire [3:0] signal_cat;
-    wire [3:0] signal_wire_3;
+    wire [3:0] signal_wire_2;
     reg [3:0] pid_first;
-    wire signal_select_2;
+    wire signal_select_1;
     wire signal_eq;
     wire signal_not_2;
-    wire signal_and_3;
-    wire signal_select_3;
+    wire signal_and_4;
+    wire signal_select_2;
     wire signal_not_3;
     wire pid_bit;
-    wire signal_and_4;
+    wire signal_and_5;
+    wire signal_mux_4;
+    wire signal_mux_5;
+    wire signal_wire_3;
+    reg pid_ok;
+    wire signal_select_3;
     wire signal_mux_6;
     wire signal_mux_7;
     wire signal_wire_4;
-    reg pid_ok;
+    reg stuff_error;
+    wire signal_not_4;
     wire signal_select_4;
     wire signal_mux_8;
     wire signal_mux_9;
     wire signal_wire_5;
-    reg stuff_error;
-    wire signal_not_4;
-    wire signal_and_5;
-    wire [2:0] signal_const_7;
-    wire signal_lt;
-    wire signal_not_5;
+    reg aligned;
     wire signal_and_6;
+    wire [9:0] signal_const_7;
+    wire signal_eq_1;
     wire signal_and_7;
     wire signal_mux_10;
     wire signal_mux_11;
     wire signal_wire_6;
-    reg data_pid;
-    wire signal_mux_12;
+    reg three_bytes;
     wire signal_and_8;
+    wire signal_and_9;
+    wire [2:0] signal_const_9;
+    wire signal_lt;
+    wire signal_not_5;
+    wire signal_and_10;
+    wire signal_and_11;
+    wire signal_mux_12;
+    wire signal_mux_13;
+    wire signal_wire_7;
+    reg data_pid;
+    wire signal_mux_14;
+    wire signal_and_12;
     wire good;
-    wire [15:0] signal_const_9;
-    wire [15:0] signal_const_10;
     wire [15:0] signal_const_11;
     wire [15:0] signal_const_12;
+    wire [15:0] signal_const_13;
+    wire [15:0] signal_const_14;
     wire [15:0] signal_xor;
     wire [14:0] signal_select_5;
     wire [15:0] signal_cat_1;
     wire signal_select_6;
     wire signal_xor_1;
-    wire [15:0] signal_mux_13;
-    wire signal_and_9;
-    wire [15:0] signal_mux_14;
     wire [15:0] signal_mux_15;
+    wire signal_and_13;
+    wire [15:0] signal_mux_16;
+    wire [15:0] signal_mux_17;
     reg [15:0] signal_reg;
     wire [15:0] crc16;
-    wire signal_eq_1;
-    wire signal_mux_16;
-    wire signal_mux_17;
-    wire signal_wire_7;
+    wire signal_eq_2;
+    wire signal_mux_18;
+    wire signal_mux_19;
+    wire signal_wire_8;
     reg crc16_ok;
-    wire [4:0] signal_const_15;
-    wire [4:0] signal_const_16;
     wire [4:0] signal_const_17;
     wire [4:0] signal_const_18;
+    wire [4:0] signal_const_19;
+    wire [4:0] signal_const_20;
     wire [4:0] signal_xor_2;
     wire [3:0] signal_select_7;
     wire [4:0] signal_cat_2;
     wire signal_select_8;
     wire signal_select_9;
     wire signal_xor_3;
-    wire [4:0] signal_mux_18;
-    wire [2:0] signal_const_21;
-    wire [2:0] signal_const_22;
+    wire [4:0] signal_mux_20;
+    wire [2:0] signal_const_23;
     wire [2:0] signal_const_24;
+    wire [2:0] signal_const_26;
     wire [2:0] signal_add;
-    wire [2:0] signal_mux_19;
-    wire [2:0] signal_mux_20;
+    wire [2:0] signal_mux_21;
+    wire [2:0] signal_mux_22;
     reg [2:0] signal_reg_1;
     wire [2:0] pid_bits;
-    wire signal_eq_2;
-    wire signal_and_10;
-    wire signal_mux_21;
-    wire signal_mux_22;
+    wire signal_eq_3;
+    wire signal_and_14;
+    wire signal_mux_23;
+    wire signal_mux_24;
     reg signal_reg_2;
     wire past_pid;
     wire signal_select_10;
     wire packet_bit;
-    wire signal_and_11;
-    wire [4:0] signal_mux_23;
-    wire [4:0] signal_mux_24;
+    wire signal_and_15;
+    wire [4:0] signal_mux_25;
+    wire [4:0] signal_mux_26;
     reg [4:0] signal_reg_3;
     wire [4:0] crc5;
-    wire signal_eq_3;
-    wire signal_mux_25;
-    wire signal_mux_26;
-    wire signal_wire_8;
-    reg crc5_ok;
-    wire signal_not_6;
+    wire signal_eq_4;
     wire signal_mux_27;
     wire signal_mux_28;
     wire signal_wire_9;
+    reg crc5_ok;
+    wire signal_not_6;
+    wire signal_mux_29;
+    wire signal_mux_30;
+    wire signal_wire_10;
     reg ended;
     wire finished;
     wire [15:0] signal_select_11;
     reg [15:0] signal_reg_4;
     wire [8:0] signal_select_12;
-    wire [10:0] signal_const_27;
-    wire [9:0] signal_const_28;
-    wire [9:0] signal_const_31;
-    wire [9:0] signal_add_1;
-    wire [9:0] signal_const_32;
-    wire full;
     wire signal_not_7;
-    wire signal_and_12;
-    wire [9:0] signal_mux_29;
+    wire [10:0] signal_const_29;
+    wire [9:0] signal_const_30;
+    wire [9:0] signal_add_1;
+    wire [9:0] signal_const_34;
+    wire full;
+    wire signal_not_8;
+    wire signal_and_16;
+    wire [9:0] signal_mux_31;
     wire signal_or_1;
-    wire [9:0] signal_mux_30;
+    wire [9:0] signal_mux_32;
     reg [9:0] signal_reg_5;
     wire [9:0] words;
     reg [9:0] index;
     wire [10:0] signal_cat_3;
-    wire [8:0] signal_wire_10;
-    wire [1:0] signal_const_33;
+    wire [8:0] signal_wire_11;
+    wire [1:0] signal_const_35;
     wire [10:0] signal_cat_4;
     wire [10:0] addr;
     wire fits;
-    wire signal_wire_11;
+    wire signal_not_9;
+    wire signal_wire_12;
+    wire signal_wire_13;
+    wire signal_or_2;
     wire leaves;
-    wire signal_mux_31;
+    wire signal_mux_33;
     wire signal_select_13;
     wire takes;
-    wire signal_mux_32;
+    wire signal_mux_34;
     wire signal_select_14;
-    wire signal_wire_12;
-    wire signal_not_8;
-    wire [1:0] signal_wire_13;
-    wire [1:0] signal_wire_14;
+    wire signal_wire_14;
+    wire signal_not_10;
+    wire [1:0] signal_wire_15;
+    wire [1:0] signal_wire_16;
     wire [23:0] signal_inst;
     wire signal_select_15;
-    wire signal_wire_15;
-    wire signal_wire_16;
+    wire signal_wire_17;
+    wire signal_wire_18;
     wire vdd;
     wire gnd;
-    wire signal_mux_33;
-    wire signal_mux_34;
     wire signal_mux_35;
+    wire signal_mux_36;
+    wire signal_mux_37;
     reg signal_reg_6;
     wire receiving;
     wire ends;
-    wire signal_and_13;
-    wire signal_mux_36;
-    wire signal_mux_37;
+    wire signal_and_17;
+    wire signal_mux_38;
+    wire signal_mux_39;
     reg signal_reg_7;
     wire armed;
     wire starts;
-    wire signal_wire_17;
-    wire signal_or_2;
-    wire signal_mux_38;
+    wire signal_wire_19;
+    wire signal_or_3;
+    wire signal_mux_40;
     reg signal_reg_8;
     wire pending;
+    wire signal_and_18;
     wire ready_0;
     wire writes;
     assign signal_const = 1'b0;
     assign signal_not = ~ leaves;
     assign signal_and = takes & pending;
     assign signal_and_1 = signal_and & signal_not;
-    assign signal_not_1 = ~ fits;
-    assign signal_and_2 = leaves & signal_not_1;
-    assign signal_or = signal_and_2 | signal_and_1;
+    assign signal_and_2 = takes & signal_wire_12;
+    assign signal_not_1 = ~ ready_0;
+    assign signal_and_3 = leaves & signal_not_1;
+    assign lost = signal_and_3 | signal_and_2;
+    assign signal_or = lost | signal_and_1;
     assign signal_mux = signal_or ? vdd : dropped;
-    assign signal_mux_1 = signal_or_2 ? gnd : signal_mux;
+    assign signal_mux_1 = signal_or_3 ? gnd : signal_mux;
     assign signal_wire = signal_mux_1;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             dropped <= signal_const;
         else
             dropped <= signal_wire;
     end
-    assign signal_select = signal_inst[6:6];
-    assign signal_mux_2 = ends ? signal_select : aligned;
-    assign signal_mux_3 = signal_or_2 ? gnd : signal_mux_2;
+    assign signal_mux_2 = ends ? signal_select_13 : half;
+    assign signal_mux_3 = signal_or_3 ? gnd : signal_mux_2;
     assign signal_wire_1 = signal_mux_3;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            aligned <= signal_const;
-        else
-            aligned <= signal_wire_1;
-    end
-    assign signal_mux_4 = ends ? signal_select_13 : half;
-    assign signal_mux_5 = signal_or_2 ? gnd : signal_mux_4;
-    assign signal_wire_2 = signal_mux_5;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             half <= signal_const;
         else
-            half <= signal_wire_2;
+            half <= signal_wire_1;
     end
-    assign signal_const_4 = 4'b0000;
-    assign signal_select_1 = pid_first[3:1];
+    assign signal_const_3 = 4'b0000;
+    assign signal_select = pid_first[3:1];
     assign signal_cat = { signal_select_8,
-                          signal_select_1 };
-    assign signal_wire_3 = signal_cat;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            pid_first <= signal_const_4;
+                          signal_select };
+    assign signal_wire_2 = signal_cat;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            pid_first <= signal_const_3;
         else
             if (pid_bit)
-                pid_first <= signal_wire_3;
+                pid_first <= signal_wire_2;
     end
-    assign signal_select_2 = pid_first[0:0];
-    assign signal_eq = signal_select_8 == signal_select_2;
+    assign signal_select_1 = pid_first[0:0];
+    assign signal_eq = signal_select_8 == signal_select_1;
     assign signal_not_2 = ~ signal_eq;
-    assign signal_and_3 = pid_ok & signal_not_2;
-    assign signal_select_3 = pid_bits[2:2];
+    assign signal_and_4 = pid_ok & signal_not_2;
+    assign signal_select_2 = pid_bits[2:2];
     assign signal_not_3 = ~ past_pid;
     assign pid_bit = packet_bit & signal_not_3;
-    assign signal_and_4 = pid_bit & signal_select_3;
-    assign signal_mux_6 = signal_and_4 ? signal_and_3 : pid_ok;
-    assign signal_mux_7 = starts ? vdd : signal_mux_6;
-    assign signal_wire_4 = signal_mux_7;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_and_5 = pid_bit & signal_select_2;
+    assign signal_mux_4 = signal_and_5 ? signal_and_4 : pid_ok;
+    assign signal_mux_5 = starts ? vdd : signal_mux_4;
+    assign signal_wire_3 = signal_mux_5;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             pid_ok <= signal_const;
         else
-            pid_ok <= signal_wire_4;
+            pid_ok <= signal_wire_3;
     end
-    assign signal_select_4 = signal_inst[5:5];
-    assign signal_mux_8 = ends ? signal_select_4 : stuff_error;
-    assign signal_mux_9 = signal_or_2 ? gnd : signal_mux_8;
-    assign signal_wire_5 = signal_mux_9;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_select_3 = signal_inst[5:5];
+    assign signal_mux_6 = ends ? signal_select_3 : stuff_error;
+    assign signal_mux_7 = signal_or_3 ? gnd : signal_mux_6;
+    assign signal_wire_4 = signal_mux_7;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             stuff_error <= signal_const;
         else
-            stuff_error <= signal_wire_5;
+            stuff_error <= signal_wire_4;
     end
     assign signal_not_4 = ~ stuff_error;
-    assign signal_and_5 = data_pid & signal_select_8;
-    assign signal_const_7 = 3'b010;
-    assign signal_lt = pid_bits < signal_const_7;
-    assign signal_not_5 = ~ past_pid;
-    assign signal_and_6 = packet_bit & signal_not_5;
-    assign signal_and_7 = signal_and_6 & signal_lt;
-    assign signal_mux_10 = signal_and_7 ? signal_and_5 : data_pid;
-    assign signal_mux_11 = starts ? vdd : signal_mux_10;
+    assign signal_select_4 = signal_inst[6:6];
+    assign signal_mux_8 = ends ? signal_select_4 : aligned;
+    assign signal_mux_9 = signal_or_3 ? gnd : signal_mux_8;
+    assign signal_wire_5 = signal_mux_9;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            aligned <= signal_const;
+        else
+            aligned <= signal_wire_5;
+    end
+    assign signal_and_6 = crc16_ok & aligned;
+    assign signal_const_7 = 10'b0000000001;
+    assign signal_eq_1 = words == signal_const_7;
+    assign signal_and_7 = signal_select_13 & signal_eq_1;
+    assign signal_mux_10 = ends ? signal_and_7 : three_bytes;
+    assign signal_mux_11 = signal_or_3 ? gnd : signal_mux_10;
     assign signal_wire_6 = signal_mux_11;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            three_bytes <= signal_const;
+        else
+            three_bytes <= signal_wire_6;
+    end
+    assign signal_and_8 = crc5_ok & three_bytes;
+    assign signal_and_9 = data_pid & signal_select_8;
+    assign signal_const_9 = 3'b010;
+    assign signal_lt = pid_bits < signal_const_9;
+    assign signal_not_5 = ~ past_pid;
+    assign signal_and_10 = packet_bit & signal_not_5;
+    assign signal_and_11 = signal_and_10 & signal_lt;
+    assign signal_mux_12 = signal_and_11 ? signal_and_9 : data_pid;
+    assign signal_mux_13 = starts ? vdd : signal_mux_12;
+    assign signal_wire_7 = signal_mux_13;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             data_pid <= signal_const;
         else
-            data_pid <= signal_wire_6;
+            data_pid <= signal_wire_7;
     end
-    assign signal_mux_12 = data_pid ? crc16_ok : crc5_ok;
-    assign signal_and_8 = signal_mux_12 & signal_not_4;
-    assign good = signal_and_8 & pid_ok;
-    assign signal_const_9 = 16'b1011000000000001;
-    assign signal_const_10 = 16'b0000000000000000;
-    assign signal_const_11 = 16'b1111111111111111;
-    assign signal_const_12 = 16'b1010000000000001;
-    assign signal_xor = signal_cat_1 ^ signal_const_12;
+    assign signal_mux_14 = data_pid ? signal_and_6 : signal_and_8;
+    assign signal_and_12 = signal_mux_14 & signal_not_4;
+    assign good = signal_and_12 & pid_ok;
+    assign signal_const_11 = 16'b1011000000000001;
+    assign signal_const_12 = 16'b0000000000000000;
+    assign signal_const_13 = 16'b1111111111111111;
+    assign signal_const_14 = 16'b1010000000000001;
+    assign signal_xor = signal_cat_1 ^ signal_const_14;
     assign signal_select_5 = crc16[15:1];
     assign signal_cat_1 = { signal_const,
                             signal_select_5 };
     assign signal_select_6 = crc16[0:0];
     assign signal_xor_1 = signal_select_6 ^ signal_select_8;
-    assign signal_mux_13 = signal_xor_1 ? signal_xor : signal_cat_1;
-    assign signal_and_9 = packet_bit & past_pid;
-    assign signal_mux_14 = signal_and_9 ? signal_mux_13 : crc16;
-    assign signal_mux_15 = starts ? signal_const_11 : signal_mux_14;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            signal_reg <= signal_const_10;
+    assign signal_mux_15 = signal_xor_1 ? signal_xor : signal_cat_1;
+    assign signal_and_13 = packet_bit & past_pid;
+    assign signal_mux_16 = signal_and_13 ? signal_mux_15 : crc16;
+    assign signal_mux_17 = starts ? signal_const_13 : signal_mux_16;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            signal_reg <= signal_const_12;
         else
-            signal_reg <= signal_mux_15;
+            signal_reg <= signal_mux_17;
     end
     assign crc16 = signal_reg;
-    assign signal_eq_1 = crc16 == signal_const_9;
-    assign signal_mux_16 = ends ? signal_eq_1 : crc16_ok;
-    assign signal_mux_17 = signal_or_2 ? gnd : signal_mux_16;
-    assign signal_wire_7 = signal_mux_17;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_eq_2 = crc16 == signal_const_11;
+    assign signal_mux_18 = ends ? signal_eq_2 : crc16_ok;
+    assign signal_mux_19 = signal_or_3 ? gnd : signal_mux_18;
+    assign signal_wire_8 = signal_mux_19;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             crc16_ok <= signal_const;
         else
-            crc16_ok <= signal_wire_7;
+            crc16_ok <= signal_wire_8;
     end
-    assign signal_const_15 = 5'b00110;
-    assign signal_const_16 = 5'b00000;
-    assign signal_const_17 = 5'b11111;
-    assign signal_const_18 = 5'b10100;
-    assign signal_xor_2 = signal_cat_2 ^ signal_const_18;
+    assign signal_const_17 = 5'b00110;
+    assign signal_const_18 = 5'b00000;
+    assign signal_const_19 = 5'b11111;
+    assign signal_const_20 = 5'b10100;
+    assign signal_xor_2 = signal_cat_2 ^ signal_const_20;
     assign signal_select_7 = crc5[4:1];
     assign signal_cat_2 = { signal_const,
                             signal_select_7 };
     assign signal_select_8 = signal_inst[1:1];
     assign signal_select_9 = crc5[0:0];
     assign signal_xor_3 = signal_select_9 ^ signal_select_8;
-    assign signal_mux_18 = signal_xor_3 ? signal_xor_2 : signal_cat_2;
-    assign signal_const_21 = 3'b111;
-    assign signal_const_22 = 3'b000;
-    assign signal_const_24 = 3'b001;
-    assign signal_add = pid_bits + signal_const_24;
-    assign signal_mux_19 = packet_bit ? signal_add : pid_bits;
-    assign signal_mux_20 = starts ? signal_const_22 : signal_mux_19;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            signal_reg_1 <= signal_const_22;
+    assign signal_mux_20 = signal_xor_3 ? signal_xor_2 : signal_cat_2;
+    assign signal_const_23 = 3'b111;
+    assign signal_const_24 = 3'b000;
+    assign signal_const_26 = 3'b001;
+    assign signal_add = pid_bits + signal_const_26;
+    assign signal_mux_21 = packet_bit ? signal_add : pid_bits;
+    assign signal_mux_22 = starts ? signal_const_24 : signal_mux_21;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            signal_reg_1 <= signal_const_24;
         else
-            signal_reg_1 <= signal_mux_20;
+            signal_reg_1 <= signal_mux_22;
     end
     assign pid_bits = signal_reg_1;
-    assign signal_eq_2 = pid_bits == signal_const_21;
-    assign signal_and_10 = packet_bit & signal_eq_2;
-    assign signal_mux_21 = signal_and_10 ? vdd : past_pid;
-    assign signal_mux_22 = starts ? gnd : signal_mux_21;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_eq_3 = pid_bits == signal_const_23;
+    assign signal_and_14 = packet_bit & signal_eq_3;
+    assign signal_mux_23 = signal_and_14 ? vdd : past_pid;
+    assign signal_mux_24 = starts ? gnd : signal_mux_23;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             signal_reg_2 <= signal_const;
         else
-            signal_reg_2 <= signal_mux_22;
+            signal_reg_2 <= signal_mux_24;
     end
     assign past_pid = signal_reg_2;
     assign signal_select_10 = signal_inst[0:0];
     assign packet_bit = receiving & signal_select_10;
-    assign signal_and_11 = packet_bit & past_pid;
-    assign signal_mux_23 = signal_and_11 ? signal_mux_18 : crc5;
-    assign signal_mux_24 = starts ? signal_const_17 : signal_mux_23;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            signal_reg_3 <= signal_const_16;
+    assign signal_and_15 = packet_bit & past_pid;
+    assign signal_mux_25 = signal_and_15 ? signal_mux_20 : crc5;
+    assign signal_mux_26 = starts ? signal_const_19 : signal_mux_25;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            signal_reg_3 <= signal_const_18;
         else
-            signal_reg_3 <= signal_mux_24;
+            signal_reg_3 <= signal_mux_26;
     end
     assign crc5 = signal_reg_3;
-    assign signal_eq_3 = crc5 == signal_const_15;
-    assign signal_mux_25 = ends ? signal_eq_3 : crc5_ok;
-    assign signal_mux_26 = signal_or_2 ? gnd : signal_mux_25;
-    assign signal_wire_8 = signal_mux_26;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_eq_4 = crc5 == signal_const_17;
+    assign signal_mux_27 = ends ? signal_eq_4 : crc5_ok;
+    assign signal_mux_28 = signal_or_3 ? gnd : signal_mux_27;
+    assign signal_wire_9 = signal_mux_28;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             crc5_ok <= signal_const;
         else
-            crc5_ok <= signal_wire_8;
+            crc5_ok <= signal_wire_9;
     end
     assign signal_not_6 = ~ pending;
-    assign signal_mux_27 = ends ? vdd : ended;
-    assign signal_mux_28 = signal_or_2 ? gnd : signal_mux_27;
-    assign signal_wire_9 = signal_mux_28;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_mux_29 = ends ? vdd : ended;
+    assign signal_mux_30 = signal_or_3 ? gnd : signal_mux_29;
+    assign signal_wire_10 = signal_mux_30;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             ended <= signal_const;
         else
-            ended <= signal_wire_9;
+            ended <= signal_wire_10;
     end
     assign finished = ended & signal_not_6;
     assign signal_select_11 = signal_inst[23:8];
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            signal_reg_4 <= signal_const_10;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            signal_reg_4 <= signal_const_12;
         else
             if (takes)
                 signal_reg_4 <= signal_select_11;
     end
     assign signal_select_12 = addr[8:0];
-    assign signal_const_27 = 11'b01000000000;
-    assign signal_const_28 = 10'b0000000000;
-    assign signal_const_31 = 10'b0000000001;
-    assign signal_add_1 = words + signal_const_31;
-    assign signal_const_32 = 10'b1111111111;
-    assign full = words == signal_const_32;
-    assign signal_not_7 = ~ full;
-    assign signal_and_12 = takes & signal_not_7;
-    assign signal_mux_29 = signal_and_12 ? signal_add_1 : words;
-    assign signal_or_1 = signal_wire_17 | starts;
-    assign signal_mux_30 = signal_or_1 ? signal_const_28 : signal_mux_29;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            signal_reg_5 <= signal_const_28;
+    assign signal_not_7 = ~ signal_wire_12;
+    assign signal_const_29 = 11'b01000000000;
+    assign signal_const_30 = 10'b0000000000;
+    assign signal_add_1 = words + signal_const_7;
+    assign signal_const_34 = 10'b1111111111;
+    assign full = words == signal_const_34;
+    assign signal_not_8 = ~ full;
+    assign signal_and_16 = takes & signal_not_8;
+    assign signal_mux_31 = signal_and_16 ? signal_add_1 : words;
+    assign signal_or_1 = signal_wire_19 | starts;
+    assign signal_mux_32 = signal_or_1 ? signal_const_30 : signal_mux_31;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            signal_reg_5 <= signal_const_30;
         else
-            signal_reg_5 <= signal_mux_30;
+            signal_reg_5 <= signal_mux_32;
     end
     assign words = signal_reg_5;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
-            index <= signal_const_28;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
+            index <= signal_const_30;
         else
             if (takes)
                 index <= words;
     end
     assign signal_cat_3 = { gnd,
                             index };
-    assign signal_wire_10 = control$base;
-    assign signal_const_33 = 2'b00;
-    assign signal_cat_4 = { signal_const_33,
-                            signal_wire_10 };
+    assign signal_wire_11 = control$base;
+    assign signal_const_35 = 2'b00;
+    assign signal_cat_4 = { signal_const_35,
+                            signal_wire_11 };
     assign addr = signal_cat_4 + signal_cat_3;
-    assign fits = addr < signal_const_27;
-    assign signal_wire_11 = may_write;
-    assign leaves = pending & signal_wire_11;
-    assign signal_mux_31 = leaves ? gnd : pending;
+    assign fits = addr < signal_const_29;
+    assign signal_not_9 = ~ signal_wire_12;
+    assign signal_wire_12 = other_selected;
+    assign signal_wire_13 = may_write;
+    assign signal_or_2 = signal_wire_13 | signal_wire_12;
+    assign leaves = pending & signal_or_2;
+    assign signal_mux_33 = leaves ? gnd : pending;
     assign signal_select_13 = signal_inst[7:7];
     assign takes = receiving & signal_select_13;
-    assign signal_mux_32 = takes ? vdd : signal_mux_31;
+    assign signal_mux_34 = takes ? signal_not_9 : signal_mux_33;
     assign signal_select_14 = signal_inst[3:3];
-    assign signal_wire_12 = control$rearm;
-    assign signal_not_8 = ~ signal_wire_12;
-    assign signal_wire_13 = dm;
-    assign signal_wire_14 = dp;
+    assign signal_wire_14 = control$rearm;
+    assign signal_not_10 = ~ signal_wire_14;
+    assign signal_wire_15 = dm;
+    assign signal_wire_16 = dp;
     usb_rx
         usb_rx
-        ( .clock(signal_wire_16),
-          .clear(signal_wire_15),
-          .dp(signal_wire_14),
-          .dm(signal_wire_13),
+        ( .clock(signal_wire_18),
+          .clear(signal_wire_17),
+          .dp(signal_wire_16),
+          .dm(signal_wire_15),
           .bit$valid(signal_inst[0:0]),
           .bit$value(signal_inst[1:1]),
           .packet_active(signal_inst[2:2]),
@@ -14835,44 +14929,45 @@ module usb_frame_rx (
           .word$valid(signal_inst[7:7]),
           .word$value(signal_inst[23:8]) );
     assign signal_select_15 = signal_inst[4:4];
-    assign signal_wire_15 = clear;
-    assign signal_wire_16 = clock;
+    assign signal_wire_17 = clear;
+    assign signal_wire_18 = clock;
     assign vdd = 1'b1;
     assign gnd = 1'b0;
-    assign signal_mux_33 = ends ? gnd : receiving;
-    assign signal_mux_34 = starts ? vdd : signal_mux_33;
-    assign signal_mux_35 = signal_wire_17 ? gnd : signal_mux_34;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_mux_35 = ends ? gnd : receiving;
+    assign signal_mux_36 = starts ? vdd : signal_mux_35;
+    assign signal_mux_37 = signal_wire_19 ? gnd : signal_mux_36;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             signal_reg_6 <= signal_const;
         else
-            signal_reg_6 <= signal_mux_35;
+            signal_reg_6 <= signal_mux_37;
     end
     assign receiving = signal_reg_6;
     assign ends = receiving & signal_select_15;
-    assign signal_and_13 = ends & signal_not_8;
-    assign signal_mux_36 = signal_and_13 ? gnd : armed;
-    assign signal_mux_37 = signal_wire_17 ? vdd : signal_mux_36;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_and_17 = ends & signal_not_10;
+    assign signal_mux_38 = signal_and_17 ? gnd : armed;
+    assign signal_mux_39 = signal_wire_19 ? vdd : signal_mux_38;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             signal_reg_7 <= signal_const;
         else
-            signal_reg_7 <= signal_mux_37;
+            signal_reg_7 <= signal_mux_39;
     end
     assign armed = signal_reg_7;
     assign starts = armed & signal_select_14;
-    assign signal_wire_17 = control$arm;
-    assign signal_or_2 = signal_wire_17 | starts;
-    assign signal_mux_38 = signal_or_2 ? gnd : signal_mux_32;
-    always @(posedge signal_wire_16) begin
-        if (signal_wire_15)
+    assign signal_wire_19 = control$arm;
+    assign signal_or_3 = signal_wire_19 | starts;
+    assign signal_mux_40 = signal_or_3 ? gnd : signal_mux_34;
+    always @(posedge signal_wire_18) begin
+        if (signal_wire_17)
             signal_reg_8 <= signal_const;
         else
-            signal_reg_8 <= signal_mux_38;
+            signal_reg_8 <= signal_mux_40;
     end
     assign pending = signal_reg_8;
-    assign ready_0 = pending & fits;
-    assign writes = ready_0 & signal_wire_11;
+    assign signal_and_18 = pending & fits;
+    assign ready_0 = signal_and_18 & signal_not_7;
+    assign writes = ready_0 & signal_wire_13;
     assign write$valid = writes;
     assign write$addr = signal_select_12;
     assign write$data = signal_reg_4;
@@ -16185,6 +16280,7 @@ module engines (
     wire [8:0] signal_select_134;
     wire [8:0] signal_select_135;
     wire [8:0] signal_mux_55;
+    wire signal_not_12;
     wire signal_and_24;
     wire [1:0] signal_wire_135;
     wire [46:0] signal_inst_1;
@@ -16226,12 +16322,12 @@ module engines (
     wire [45:0] signal_inst_2;
     wire signal_select_144;
     wire host_writes;
-    wire signal_not_12;
+    wire signal_not_13;
     wire frame_may_land;
     wire frame_may_write;
     wire signal_wire_148;
     wire [8:0] signal_wire_149;
-    wire signal_not_13;
+    wire signal_not_14;
     wire signal_wire_150;
     wire signal_and_31;
     wire [1:0] signal_wire_151;
@@ -16314,7 +16410,7 @@ module engines (
     wire signal_wire_193;
     wire signal_eq_20;
     wire signal_and_38;
-    wire signal_not_14;
+    wire signal_not_15;
     wire signal_and_39;
     reg signal_reg_9;
     wire waiting$1;
@@ -16325,7 +16421,7 @@ module engines (
     wire signal_wire_195;
     wire signal_eq_21;
     wire signal_and_40;
-    wire signal_not_15;
+    wire signal_not_16;
     wire signal_and_41;
     reg signal_reg_10;
     wire waiting$0;
@@ -16960,6 +17056,7 @@ module engines (
     assign signal_select_134 = signal_inst_1[9:1];
     assign signal_select_135 = signal_inst_3[9:1];
     assign signal_mux_55 = signal_wire_152 ? signal_select_134 : signal_select_135;
+    assign signal_not_12 = ~ signal_wire_152;
     assign signal_and_24 = signal_wire_150 & signal_wire_152;
     assign signal_wire_135 = dm;
     usb_frame_rx
@@ -16972,6 +17069,7 @@ module engines (
           .control$base(signal_wire_149),
           .control$rearm(signal_wire_148),
           .may_write(frame_may_write),
+          .other_selected(signal_not_12),
           .write$valid(signal_inst_1[0:0]),
           .write$addr(signal_inst_1[9:1]),
           .write$data(signal_inst_1[25:10]),
@@ -17051,14 +17149,14 @@ module engines (
           .written$value(signal_inst_2[45:37]) );
     assign signal_select_144 = signal_inst_2[35:35];
     assign host_writes = signal_select_144;
-    assign signal_not_12 = ~ host_writes;
-    assign frame_may_land = signal_not_12 & owners_turn;
+    assign signal_not_13 = ~ host_writes;
+    assign frame_may_land = signal_not_13 & owners_turn;
     assign frame_may_write = frame_may_land & signal_mux_53;
     assign signal_wire_148 = frame$fifty;
     assign signal_wire_149 = frame$base;
-    assign signal_not_13 = ~ signal_wire_152;
+    assign signal_not_14 = ~ signal_wire_152;
     assign signal_wire_150 = frame$arm;
-    assign signal_and_31 = signal_wire_150 & signal_not_13;
+    assign signal_and_31 = signal_wire_150 & signal_not_14;
     assign signal_wire_151 = rd;
     frame_rx
         frame_rx
@@ -17069,6 +17167,7 @@ module engines (
           .control$base(signal_wire_149),
           .control$fifty(signal_wire_148),
           .may_write(frame_may_write),
+          .other_selected(signal_wire_152),
           .write$valid(signal_inst_3[0:0]),
           .write$addr(signal_inst_3[9:1]),
           .write$data(signal_inst_3[25:10]),
@@ -17336,8 +17435,8 @@ module engines (
     assign signal_wire_193 = signal_select_148;
     assign signal_eq_20 = chosen == signal_const_1;
     assign signal_and_38 = go & signal_eq_20;
-    assign signal_not_14 = ~ signal_and_38;
-    assign signal_and_39 = asks$1 & signal_not_14;
+    assign signal_not_15 = ~ signal_and_38;
+    assign signal_and_39 = asks$1 & signal_not_15;
     always @(posedge signal_wire_239) begin
         if (signal_wire_238)
             signal_reg_9 <= signal_const;
@@ -17352,8 +17451,8 @@ module engines (
     assign signal_wire_195 = signal_select_149;
     assign signal_eq_21 = chosen == signal_const;
     assign signal_and_40 = go & signal_eq_21;
-    assign signal_not_15 = ~ signal_and_40;
-    assign signal_and_41 = asks$0 & signal_not_15;
+    assign signal_not_16 = ~ signal_and_40;
+    assign signal_and_41 = asks$0 & signal_not_16;
     always @(posedge signal_wire_239) begin
         if (signal_wire_238)
             signal_reg_10 <= signal_const;
@@ -19190,14 +19289,14 @@ module host_port (
     wire [15:0] signal_cat_8;
     wire [3:0] signal_select_82;
     wire [11:0] signal_const_311;
-    wire [15:0] signal_cat_9;
+    wire [15:0] stamp_pins_hi;
     wire [19:0] signal_wire_94;
     wire [15:0] signal_select_83;
     wire [7:0] signal_select_84;
     wire [2:0] signal_wire_95;
     wire [3:0] signal_const_314;
     wire signal_wire_96;
-    wire [15:0] signal_cat_10;
+    wire [15:0] signal_cat_9;
     wire [23:0] signal_wire_97;
     wire [15:0] signal_select_85;
     wire [3:0] signal_select_86;
@@ -19206,15 +19305,15 @@ module host_port (
     wire signal_mux_138;
     wire signal_wire_98;
     reg stamp_engine;
-    wire [4:0] signal_cat_11;
+    wire [4:0] signal_cat_10;
     wire [10:0] signal_const_318;
-    wire [15:0] signal_cat_12;
+    wire [15:0] signal_cat_11;
     wire [19:0] signal_const_320;
     wire [15:0] signal_select_88;
     wire [3:0] signal_select_89;
-    wire [19:0] signal_cat_13;
+    wire [19:0] signal_cat_12;
     wire [3:0] signal_select_90;
-    wire [19:0] signal_cat_14;
+    wire [19:0] signal_cat_13;
     wire signal_eq_217;
     wire [19:0] signal_mux_139;
     wire signal_eq_218;
@@ -19226,8 +19325,8 @@ module host_port (
     wire signal_wire_100;
     wire signal_wire_101;
     wire signal_wire_102;
-    wire [3:0] signal_cat_15;
-    wire [15:0] signal_cat_16;
+    wire [3:0] signal_cat_14;
+    wire [15:0] signal_cat_15;
     wire [9:0] signal_wire_103;
     wire [9:0] signal_wire_104;
     wire [9:0] signal_mux_142;
@@ -19249,7 +19348,7 @@ module host_port (
     wire signal_wire_115;
     wire signal_wire_116;
     wire signal_mux_148;
-    wire [15:0] signal_cat_17;
+    wire [15:0] signal_cat_16;
     wire [8:0] signal_select_92;
     wire [6:0] signal_const_328;
     wire signal_eq_219;
@@ -19257,7 +19356,7 @@ module host_port (
     wire [8:0] signal_mux_150;
     wire [8:0] signal_wire_117;
     reg [8:0] frame_base;
-    wire [15:0] signal_cat_18;
+    wire [15:0] signal_cat_17;
     wire signal_select_93;
     wire signal_mux_151;
     wire signal_mux_152;
@@ -19279,8 +19378,8 @@ module host_port (
     wire signal_mux_158;
     wire signal_wire_121;
     reg frame_owner_0;
-    wire [8:0] signal_cat_19;
-    wire [15:0] signal_cat_20;
+    wire [8:0] signal_cat_18;
+    wire [15:0] signal_cat_19;
     wire [4:0] signal_const_339;
     wire [4:0] signal_add;
     wire [4:0] signal_select_97;
@@ -19292,15 +19391,15 @@ module host_port (
     wire [4:0] signal_mux_161;
     wire [4:0] signal_wire_122;
     reg [4:0] line_addr;
-    wire [15:0] signal_cat_21;
+    wire [15:0] signal_cat_20;
     wire [4:0] signal_wire_123;
     wire [4:0] signal_wire_124;
     wire [4:0] signal_mux_162;
-    wire [15:0] signal_cat_22;
+    wire [15:0] signal_cat_21;
     wire [9:0] signal_wire_125;
     wire [9:0] signal_wire_126;
     wire [9:0] signal_mux_163;
-    wire [15:0] signal_cat_23;
+    wire [15:0] signal_cat_22;
     wire signal_wire_127;
     wire signal_wire_128;
     wire signal_mux_164;
@@ -19321,7 +19420,7 @@ module host_port (
     reg select;
     wire signal_mux_169;
     wire [3:0] check_status;
-    wire [15:0] signal_cat_24;
+    wire [15:0] signal_cat_23;
     wire [2:0] signal_select_99;
     wire [6:0] signal_const_353;
     wire signal_eq_224;
@@ -19330,7 +19429,7 @@ module host_port (
     wire [2:0] signal_wire_136;
     reg [2:0] check_flags;
     wire [12:0] signal_const_354;
-    wire [15:0] signal_cat_25;
+    wire [15:0] signal_cat_24;
     wire [6:0] signal_const_357;
     wire signal_eq_225;
     wire [15:0] signal_mux_172;
@@ -19344,7 +19443,7 @@ module host_port (
     wire [8:0] signal_mux_175;
     wire [8:0] signal_wire_138;
     reg [8:0] check_base;
-    wire [15:0] signal_cat_26;
+    wire [15:0] signal_cat_25;
     wire [8:0] signal_const_364;
     wire [8:0] signal_add_1;
     wire [8:0] signal_select_101;
@@ -19356,7 +19455,7 @@ module host_port (
     wire [8:0] signal_mux_178;
     wire [8:0] signal_wire_139;
     reg [8:0] data_addr;
-    wire [15:0] signal_cat_27;
+    wire [15:0] signal_cat_26;
     wire [8:0] signal_add_2;
     reg [7:0] signal_cases_2;
     wire [7:0] signal_mux_179;
@@ -19376,7 +19475,7 @@ module host_port (
     wire [8:0] signal_mux_184;
     wire [8:0] signal_wire_141;
     reg [8:0] program_addr;
-    wire [15:0] signal_cat_28;
+    wire [15:0] signal_cat_27;
     wire [7:0] spi_rx_byte;
     wire [6:0] signal_select_103;
     wire signal_eq_231;
@@ -19394,27 +19493,29 @@ module host_port (
     wire [15:0] signal_mux_188;
     wire [15:0] signal_wire_142;
     reg [15:0] word;
+    wire signal_eq_232;
+    wire [15:0] signal_mux_189;
     wire [7:0] signal_select_104;
     reg [7:0] signal_cases_6;
-    wire [7:0] signal_mux_189;
+    wire [7:0] signal_mux_190;
     wire [7:0] signal_wire_143;
     reg [7:0] cmd;
     wire [6:0] addr;
-    wire signal_eq_232;
+    wire signal_eq_233;
     wire [15:0] tx_word;
     wire [7:0] signal_select_105;
-    wire [1:0] signal_const_379;
+    wire [1:0] signal_const_380;
     reg [1:0] signal_cases_7;
     wire signal_select_106;
-    wire [1:0] signal_mux_190;
-    wire signal_select_107;
     wire [1:0] signal_mux_191;
+    wire signal_select_107;
+    wire [1:0] signal_mux_192;
     wire [1:0] signal_wire_144;
     (* fsm_encoding="one_hot" *)
     reg [1:0] sm;
-    wire [1:0] signal_const_381;
-    wire signal_eq_233;
-    wire [7:0] signal_mux_192;
+    wire [1:0] signal_const_382;
+    wire signal_eq_234;
+    wire [7:0] signal_mux_193;
     wire signal_wire_145;
     wire signal_wire_146;
     wire signal_wire_147;
@@ -20729,18 +20830,18 @@ module host_port (
                             select };
     assign signal_select_82 = signal_wire_94[19:16];
     assign signal_const_311 = 12'b000000000000;
-    assign signal_cat_9 = { signal_const_311,
-                            signal_select_82 };
+    assign stamp_pins_hi = { signal_const_311,
+                             signal_select_82 };
     assign signal_wire_94 = stamps$head$pins;
     assign signal_select_83 = signal_wire_94[15:0];
     assign signal_select_84 = signal_wire_97[23:16];
     assign signal_wire_95 = stamps$level;
     assign signal_const_314 = 4'b0000;
     assign signal_wire_96 = stamps$lost;
-    assign signal_cat_10 = { signal_wire_96,
-                             signal_const_314,
-                             signal_wire_95,
-                             signal_select_84 };
+    assign signal_cat_9 = { signal_wire_96,
+                            signal_const_314,
+                            signal_wire_95,
+                            signal_select_84 };
     assign signal_wire_97 = stamps$head$time;
     assign signal_select_85 = signal_wire_97[15:0];
     assign signal_select_86 = stamp_mask[19:16];
@@ -20754,23 +20855,23 @@ module host_port (
         else
             stamp_engine <= signal_wire_98;
     end
-    assign signal_cat_11 = { stamp_engine,
+    assign signal_cat_10 = { stamp_engine,
                              signal_select_86 };
     assign signal_const_318 = 11'b00000000000;
-    assign signal_cat_12 = { signal_const_318,
-                             signal_cat_11 };
+    assign signal_cat_11 = { signal_const_318,
+                             signal_cat_10 };
     assign signal_const_320 = 20'b00000000000000000000;
     assign signal_select_88 = stamp_mask[15:0];
     assign signal_select_89 = value[3:0];
-    assign signal_cat_13 = { signal_select_89,
+    assign signal_cat_12 = { signal_select_89,
                              signal_select_88 };
     assign signal_select_90 = stamp_mask[19:16];
-    assign signal_cat_14 = { signal_select_90,
+    assign signal_cat_13 = { signal_select_90,
                              value };
     assign signal_eq_217 = addr == signal_const_2;
-    assign signal_mux_139 = signal_eq_217 ? signal_cat_14 : stamp_mask;
+    assign signal_mux_139 = signal_eq_217 ? signal_cat_13 : stamp_mask;
     assign signal_eq_218 = addr == signal_const_1;
-    assign signal_mux_140 = signal_eq_218 ? signal_cat_13 : signal_mux_139;
+    assign signal_mux_140 = signal_eq_218 ? signal_cat_12 : signal_mux_139;
     assign signal_mux_141 = write ? signal_mux_140 : stamp_mask;
     assign signal_wire_99 = signal_mux_141;
     always @(posedge signal_wire_149) begin
@@ -20783,12 +20884,12 @@ module host_port (
     assign signal_wire_100 = usb$crc5_ok;
     assign signal_wire_101 = usb$stuff_error;
     assign signal_wire_102 = usb$aligned;
-    assign signal_cat_15 = { signal_wire_102,
+    assign signal_cat_14 = { signal_wire_102,
                              signal_wire_101,
                              signal_wire_107,
                              signal_wire_100 };
-    assign signal_cat_16 = { signal_const_311,
-                             signal_cat_15 };
+    assign signal_cat_15 = { signal_const_311,
+                             signal_cat_14 };
     assign signal_wire_103 = usb$words;
     assign signal_wire_104 = frame$words;
     assign signal_mux_142 = frame_usb_0 ? signal_wire_103 : signal_wire_104;
@@ -20810,7 +20911,7 @@ module host_port (
     assign signal_wire_115 = usb$armed;
     assign signal_wire_116 = frame$armed;
     assign signal_mux_148 = frame_usb_0 ? signal_wire_115 : signal_wire_116;
-    assign signal_cat_17 = { signal_mux_148,
+    assign signal_cat_16 = { signal_mux_148,
                              signal_mux_147,
                              signal_mux_146,
                              signal_mux_145,
@@ -20829,7 +20930,7 @@ module host_port (
         else
             frame_base <= signal_wire_117;
     end
-    assign signal_cat_18 = { signal_const_5,
+    assign signal_cat_17 = { signal_const_5,
                              frame_base };
     assign signal_select_93 = value[1:1];
     assign signal_mux_151 = signal_eq_220 ? signal_select_93 : frame_fifty;
@@ -20872,13 +20973,13 @@ module host_port (
         else
             frame_owner_0 <= signal_wire_121;
     end
-    assign signal_cat_19 = { frame_owner_0,
+    assign signal_cat_18 = { frame_owner_0,
                              frame_usb_0,
                              frame_pin_0,
                              frame_fifty,
                              gnd };
-    assign signal_cat_20 = { signal_const_5,
-                             signal_cat_19 };
+    assign signal_cat_19 = { signal_const_5,
+                             signal_cat_18 };
     assign signal_const_339 = 5'b00001;
     assign signal_add = line_addr + signal_const_339;
     assign signal_select_97 = value[4:0];
@@ -20895,17 +20996,17 @@ module host_port (
         else
             line_addr <= signal_wire_122;
     end
-    assign signal_cat_21 = { signal_const_318,
+    assign signal_cat_20 = { signal_const_318,
                              line_addr };
     assign signal_wire_123 = check$reason_1;
     assign signal_wire_124 = check$reason_0;
     assign signal_mux_162 = select ? signal_wire_123 : signal_wire_124;
-    assign signal_cat_22 = { signal_const_318,
+    assign signal_cat_21 = { signal_const_318,
                              signal_mux_162 };
     assign signal_wire_125 = check$reject_pc_1;
     assign signal_wire_126 = check$reject_pc_0;
     assign signal_mux_163 = select ? signal_wire_125 : signal_wire_126;
-    assign signal_cat_23 = { signal_const_72,
+    assign signal_cat_22 = { signal_const_72,
                              signal_mux_163 };
     assign signal_wire_127 = check$busy_1;
     assign signal_wire_128 = check$busy_0;
@@ -20935,7 +21036,7 @@ module host_port (
                             signal_mux_166,
                             signal_mux_165,
                             signal_mux_164 };
-    assign signal_cat_24 = { signal_const_311,
+    assign signal_cat_23 = { signal_const_311,
                              check_status };
     assign signal_select_99 = value[2:0];
     assign signal_const_353 = 7'b1000010;
@@ -20950,7 +21051,7 @@ module host_port (
             check_flags <= signal_wire_136;
     end
     assign signal_const_354 = 13'b0000000000000;
-    assign signal_cat_25 = { signal_const_354,
+    assign signal_cat_24 = { signal_const_354,
                              check_flags };
     assign signal_const_357 = 7'b1000001;
     assign signal_eq_225 = addr == signal_const_357;
@@ -20975,7 +21076,7 @@ module host_port (
         else
             check_base <= signal_wire_138;
     end
-    assign signal_cat_26 = { signal_const_5,
+    assign signal_cat_25 = { signal_const_5,
                              check_base };
     assign signal_const_364 = 9'b000000001;
     assign signal_add_1 = data_addr + signal_const_364;
@@ -20993,7 +21094,7 @@ module host_port (
         else
             data_addr <= signal_wire_139;
     end
-    assign signal_cat_27 = { signal_const_5,
+    assign signal_cat_26 = { signal_const_5,
                              data_addr };
     assign signal_add_2 = program_addr + signal_const_364;
     always @* begin
@@ -21039,7 +21140,7 @@ module host_port (
         else
             program_addr <= signal_wire_141;
     end
-    assign signal_cat_28 = { signal_const_5,
+    assign signal_cat_27 = { signal_const_5,
                              program_addr };
     assign spi_rx_byte = signal_select_104;
     assign signal_select_103 = spi_rx_byte[6:0];
@@ -21048,43 +21149,43 @@ module host_port (
     always @* begin
         case (read_addr)
         7'b0001001:
-            read_value <= signal_cat_28;
-        7'b0001100:
             read_value <= signal_cat_27;
-        7'b1000000:
+        7'b0001100:
             read_value <= signal_cat_26;
+        7'b1000000:
+            read_value <= signal_cat_25;
         7'b1000001:
             read_value <= check_loaded;
         7'b1000010:
-            read_value <= signal_cat_25;
-        7'b1000011:
             read_value <= signal_cat_24;
-        7'b1000100:
+        7'b1000011:
             read_value <= signal_cat_23;
-        7'b1000101:
+        7'b1000100:
             read_value <= signal_cat_22;
-        7'b1000110:
+        7'b1000101:
             read_value <= signal_cat_21;
-        7'b1001000:
+        7'b1000110:
             read_value <= signal_cat_20;
+        7'b1001000:
+            read_value <= signal_cat_19;
         7'b1001001:
-            read_value <= signal_cat_18;
-        7'b1001010:
             read_value <= signal_cat_17;
-        7'b1001011:
+        7'b1001010:
             read_value <= signal_cat_16;
+        7'b1001011:
+            read_value <= signal_cat_15;
         7'b1001100:
             read_value <= signal_select_91;
         7'b1001101:
-            read_value <= signal_cat_12;
+            read_value <= signal_cat_11;
         7'b1001110:
             read_value <= signal_select_85;
         7'b1001111:
-            read_value <= signal_cat_10;
+            read_value <= signal_cat_9;
         7'b1010000:
             read_value <= signal_select_83;
         7'b1010001:
-            read_value <= signal_cat_9;
+            read_value <= stamp_pins_hi;
         7'b0001011:
             read_value <= signal_cat_8;
         default:
@@ -21122,6 +21223,8 @@ module host_port (
         else
             word <= signal_wire_142;
     end
+    assign signal_eq_232 = addr == signal_const;
+    assign signal_mux_189 = signal_eq_232 ? stamp_pins_hi : word;
     assign signal_select_104 = signal_inst[8:1];
     always @* begin
         case (sm)
@@ -21131,8 +21234,8 @@ module host_port (
             signal_cases_6 <= cmd;
         endcase
     end
-    assign signal_mux_189 = signal_select_107 ? signal_cases_6 : cmd;
-    assign signal_wire_143 = signal_mux_189;
+    assign signal_mux_190 = signal_select_107 ? signal_cases_6 : cmd;
+    assign signal_wire_143 = signal_mux_190;
     always @(posedge signal_wire_149) begin
         if (signal_wire_148)
             cmd <= signal_const_289;
@@ -21140,36 +21243,36 @@ module host_port (
             cmd <= signal_wire_143;
     end
     assign addr = cmd[6:0];
-    assign signal_eq_232 = addr == signal_const_18;
-    assign tx_word = signal_eq_232 ? rx_head : word;
+    assign signal_eq_233 = addr == signal_const_18;
+    assign tx_word = signal_eq_233 ? rx_head : signal_mux_189;
     assign signal_select_105 = tx_word[15:8];
-    assign signal_const_379 = 2'b01;
+    assign signal_const_380 = 2'b01;
     always @* begin
         case (sm)
         2'b00:
-            signal_cases_7 <= signal_const_379;
+            signal_cases_7 <= signal_const_380;
         2'b01:
-            signal_cases_7 <= signal_const_381;
+            signal_cases_7 <= signal_const_382;
         2'b10:
-            signal_cases_7 <= signal_const_379;
+            signal_cases_7 <= signal_const_380;
         default:
-            signal_cases_7 <= signal_mux_190;
+            signal_cases_7 <= signal_mux_191;
         endcase
     end
     assign signal_select_106 = signal_inst[10:10];
-    assign signal_mux_190 = signal_select_106 ? signal_const_126 : sm;
+    assign signal_mux_191 = signal_select_106 ? signal_const_126 : sm;
     assign signal_select_107 = signal_inst[9:9];
-    assign signal_mux_191 = signal_select_107 ? signal_cases_7 : signal_mux_190;
-    assign signal_wire_144 = signal_mux_191;
+    assign signal_mux_192 = signal_select_107 ? signal_cases_7 : signal_mux_191;
+    assign signal_wire_144 = signal_mux_192;
     always @(posedge signal_wire_149) begin
         if (signal_wire_148)
             sm <= signal_const_126;
         else
             sm <= signal_wire_144;
     end
-    assign signal_const_381 = 2'b10;
-    assign signal_eq_233 = signal_const_381 == sm;
-    assign signal_mux_192 = signal_eq_233 ? signal_select_73 : signal_select_105;
+    assign signal_const_382 = 2'b10;
+    assign signal_eq_234 = signal_const_382 == sm;
+    assign signal_mux_193 = signal_eq_234 ? signal_select_73 : signal_select_105;
     assign signal_wire_145 = cs_n;
     assign signal_wire_146 = mosi;
     assign signal_wire_147 = sck;
@@ -21182,7 +21285,7 @@ module host_port (
           .sck(signal_wire_147),
           .mosi(signal_wire_146),
           .cs_n(signal_wire_145),
-          .tx_byte(signal_mux_192),
+          .tx_byte(signal_mux_193),
           .miso(signal_inst[0:0]),
           .rx_byte(signal_inst[8:1]),
           .rx_valid(signal_inst[9:9]),
