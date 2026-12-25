@@ -83,9 +83,11 @@ def reset_chip():
 def code(sweep, point, repeats):
     firmware = {"config": point["config"], "words": point["words"], "load": point["load"]}
     words = point["model_words"] if sweep["part"] == "24LC256" else None
-    return ("import os\ntry:\n    os.remove('margins.log')\nexcept OSError:\n    pass\n"
-            "import demo_margins\ndemo_margins.main(%r, %r, %d, %r, %r)\n"
+    return ("import demo_margins\ndemo_margins.main(%r, %r, %d, %r, %r)\n"
             % (sweep["part"], firmware, repeats, kind(sweep), words))
+
+
+CLEAR = "import os\ntry:\n    os.remove('margins.log')\nexcept OSError:\n    pass\n"
 
 
 def read_log(pico):
@@ -102,6 +104,8 @@ def run_point(args, sweep, point, where):
     sr = where / "capture.sr"
     env = dict(os.environ, ANALYSER="B", RATE="24M")
     for attempt in (1, 2):
+        # on its own, so a point that never starts can't leave the last one's log
+        cleared = mpremote(args.pico, "exec", CLEAR).returncode == 0
         started = time.monotonic()
         capture = subprocess.run(
             [str(ROOT / "demo/capture.sh"), str(sr), str(CAPTURE_MS),
@@ -112,7 +116,7 @@ def run_point(args, sweep, point, where):
         left = run_ms(sweep, args.repeats) / 1000 - (time.monotonic() - started)
         if left > 0:
             time.sleep(left)
-        out = read_log(args.pico)
+        out = read_log(args.pico) if cleared else None
         if out is not None and "error" not in out:
             out["attempts"] = attempt
             return out

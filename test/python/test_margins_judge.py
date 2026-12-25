@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Checks that demo/margins.py judges a DS18B20 sweep from the replies alone. With no part on
 # the wire every read is 0xff, before the sweep and during it, and no point may pass.
+import json
 import sys
+import tempfile
+import types
+from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
 import margins  # noqa: E402
@@ -26,4 +30,35 @@ def test_no_part_passes_no_point():
     assert judged(False, ABSENT) == [False, False]
 
 
+def test_a_point_that_never_starts_has_no_log():
+    """The Pico refuses the point's script but answers the rest, the last point's log still
+    on it."""
+    log = [json.dumps({"replies": []})]
+
+    def mpremote(pico, *args, timeout=60):
+        if args[1] == margins.CLEAR:
+            log.clear()
+        said = log[0] if log and "margins.log" in args[1] else ""
+        return types.SimpleNamespace(returncode=0 if said or args[1] == margins.CLEAR else 1,
+                                     stdout=said, stderr="")
+
+    def run(command, **kwargs):
+        return types.SimpleNamespace(returncode=1, stdout="", stderr="no raw repl")
+
+    stubbed = margins.mpremote, margins.subprocess, margins.time, margins.reset_chip
+    margins.mpremote, margins.subprocess = mpremote, types.SimpleNamespace(run=run)
+    margins.time = types.SimpleNamespace(monotonic=lambda: 0.0, sleep=lambda s: None)
+    margins.reset_chip = lambda: None
+    try:
+        with tempfile.TemporaryDirectory() as where:
+            sweep = {"part": "24LC256", "parameter": "tBUF"}
+            point = {"config": {}, "words": [], "load": 1, "model_words": []}
+            args = types.SimpleNamespace(pico="fake", repeats=2)
+            out = margins.run_point(args, sweep, point, Path(where))
+    finally:
+        margins.mpremote, margins.subprocess, margins.time, margins.reset_chip = stubbed
+    assert out == {"error": "no log"}, out
+
+
 test_no_part_passes_no_point()
+test_a_point_that_never_starts_has_no_log()
