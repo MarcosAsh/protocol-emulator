@@ -1,6 +1,6 @@
 (** The firmwares the replay runs at the pins: every protocol's in [Library], then the
-    wrapped loop and a program that polls both fifos while the host keeps the SPI port
-    busy. *)
+    wrapped loop, a program that polls both fifos while the host keeps the SPI port busy,
+    the bridge and the full speed USB device. *)
 
 open! Core
 
