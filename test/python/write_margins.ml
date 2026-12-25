@@ -67,28 +67,54 @@ let config (bench : Bench.t) =
   |> obj
 ;;
 
+(* the certificate and the assumptions the chip's checker takes along with it *)
+let premises (bench : Bench.t) =
+  let timed = Bench.timed bench in
+  let certificate =
+    Load_check.of_table
+      ~config:(Timed_program.config timed)
+      ~words:(Timed_program.words timed)
+      (Kernel.Table.of_analyser (Timed_program.rows timed))
+    |> ok_exn
+    |> Load_check.to_words
+  in
+  let loaded, floor, single_edge =
+    match bench.assumption with
+    | Nothing -> None, false, false
+    | Floor period -> Some period, true, false
+    | Period period -> Some period, false, false
+    | Receiver period -> Some period, false, true
+  in
+  [ "certificate", list int certificate
+  ; "loaded", option int loaded
+  ; "floor", bool floor
+  ; "single_edge", bool single_edge
+  ]
+;;
+
 let point (p : Margins.Point.t) =
   obj
-    [ "cycles", int p.cycles
-    ; "ns", float (Margins.Point.ns p)
-    ; "what", string p.bench.what
-    ; "label", string (Margins.Point.label p)
-    ; "in_spec", bool p.in_spec
-    ; "verdicts", list verdict p.verdicts
-    ; "sweep_limits", list row p.sweep_limits
-    ; "designed", option int p.designed
-    ; "sweep_ok", bool p.sweep_ok
-    ; ( "measured"
-      , obj
-          (List.map
-             (Margins.Measured.to_alist p.measured)
-             ~f:(fun (name, (least, most)) -> name, list int [ least; most ])) )
-    ; "config", config p.bench
-    ; "words", list int (Timed_program.words (Bench.timed p.bench))
-    ; "load", option int p.bench.load
-    ; "model_words", list int p.words
-    ; "source", string p.bench.source
-    ]
+    (premises p.bench
+     @ [ "cycles", int p.cycles
+       ; "ns", float (Margins.Point.ns p)
+       ; "what", string p.bench.what
+       ; "label", string (Margins.Point.label p)
+       ; "in_spec", bool p.in_spec
+       ; "verdicts", list verdict p.verdicts
+       ; "sweep_limits", list row p.sweep_limits
+       ; "designed", option int p.designed
+       ; "sweep_ok", bool p.sweep_ok
+       ; ( "measured"
+         , obj
+             (List.map
+                (Margins.Measured.to_alist p.measured)
+                ~f:(fun (name, (least, most)) -> name, list int [ least; most ])) )
+       ; "config", config p.bench
+       ; "words", list int (Timed_program.words (Bench.timed p.bench))
+       ; "load", option int p.bench.load
+       ; "model_words", list int p.words
+       ; "source", string p.bench.source
+       ])
 ;;
 
 let sweep (s : Margins.Sweep.t) =
