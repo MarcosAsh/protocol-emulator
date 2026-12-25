@@ -210,6 +210,8 @@ let simulate ?period ?period_floor ~single_capture_edge ~config ~tx ~inputs ~cyc
         then level lor (1 lsl input.pin)
         else level land lnot (1 lsl input.pin))
     in
+    (* as in [Machine_trace.run], a pin already high makes no edge *)
+    let machine = Machine.pins_before machine ~inputs:(input_at 0) in
     let is_deadline_wait pc =
       match List.nth program.instructions pc with
       | Some (Op { op = Wait (Deadline _); _ }) -> true
