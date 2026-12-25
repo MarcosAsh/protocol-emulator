@@ -69,7 +69,10 @@ val start_hold : sda:int -> scl:int -> string
 
 val start_hold_config : scl:int -> Program_config.t
 
-(** A host word for [master]: start[15] read[14] data[13:6] stop[5]. *)
+(** A host word for [master]: start[15] read[14] data[13:6] stop[5]. A read without stop
+    is ACKed, so the slave drives its next byte. If that begins with a 0, a START right
+    after puts none on the bus, and its address can still read back as ACKed. End a read
+    with stop before the next START. *)
 val word : ?start:bool -> ?read:bool -> ?stop:bool -> int -> int
 
 (** The quarters for Standard-mode (121, 99.2 kHz) and Fast-mode (32, 375 kHz): the
