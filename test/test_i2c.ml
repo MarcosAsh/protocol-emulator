@@ -280,10 +280,9 @@ let%expect_test "a start or stop inside a byte resets the slave" =
     [%equal: int list] acks [ 0; 0; 0; 0 ]
     && [%equal: int list] received (first @ [ 0xa0; 0x11; 0xa0; 0x22 ])
   in
-  List.iter [ 8; 31; 125 ] ~f:(fun quarter ->
-    List.iter
-      [ "address", [], 0xa0; "written", [ 0xa0 ], 0xa5; "read", [ 0xa1 ], 0xff ]
-      ~f:(fun (byte, first, sent) ->
+  let report ~quarters bytes =
+    List.iter quarters ~f:(fun quarter ->
+      List.iter bytes ~f:(fun (byte, first, sent) ->
         let lost ~stop =
           List.filter (List.range 0 8) ~f:(fun count ->
             not (after ~quarter ~first ~sent ~count ~stop))
@@ -293,7 +292,13 @@ let%expect_test "a start or stop inside a byte resets the slave" =
             byte
               (quarter : int)
               ~start_lost_after:(lost ~stop:false : int list)
-              ~stop_lost_after:(lost ~stop:true : int list)]));
+              ~stop_lost_after:(lost ~stop:true : int list)]))
+  in
+  report
+    ~quarters:[ 8; 31; 125 ]
+    [ "address", [], 0xa0; "written", [ 0xa0 ], 0xa5; "read", [ 0xa1 ], 0xff ];
+  (* SDA falls a quarter after SCL rises, and Fast-mode allows no less than 29 cycles *)
+  report ~quarters:[ 12; 13; 31; 125 ] [ "another address", [], 0xa2 ];
   [%expect
     {|
     (address (quarter 8) (start_lost_after ()) (stop_lost_after ()))
@@ -305,6 +310,10 @@ let%expect_test "a start or stop inside a byte resets the slave" =
     (address (quarter 125) (start_lost_after ()) (stop_lost_after ()))
     (written (quarter 125) (start_lost_after ()) (stop_lost_after ()))
     (read (quarter 125) (start_lost_after ()) (stop_lost_after ()))
+    ("another address" (quarter 12) (start_lost_after (7)) (stop_lost_after ()))
+    ("another address" (quarter 13) (start_lost_after ()) (stop_lost_after ()))
+    ("another address" (quarter 31) (start_lost_after ()) (stop_lost_after ()))
+    ("another address" (quarter 125) (start_lost_after ()) (stop_lost_after ()))
     |}]
 ;;
 

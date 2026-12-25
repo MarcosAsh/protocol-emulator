@@ -50,7 +50,8 @@ val stretch_config : Program_config.t
 
 (** Slave. The host sends [address lsl 1] first, then reads every byte the master writes
     to that address and supplies every byte it reads. A START or STOP anywhere in a byte
-    resets it (UM10204 3.1.10), and a byte cut short is not pushed. *)
+    resets it (UM10204 3.1.10), and a byte cut short is not pushed. SDA has to fall 13
+    cycles after SCL rises for a repeated START (UM10204: 29 in Fast-mode at 48 MHz). *)
 val slave : Timed_program.t
 
 val slave_config : Program_config.t
