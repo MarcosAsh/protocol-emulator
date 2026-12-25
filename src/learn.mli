@@ -112,7 +112,8 @@ val field_value : t -> Field.t -> bool array -> int
 val with_checks : t -> kind:int -> bool array -> bool array
 
 (** A frame never recorded: the field with the most values seen, set to the least value it
-    never took, in the commonest kind that has one, with checks filled in. *)
+    never took, in the commonest kind that has one, with checks filled in. Refused if it
+    took every value, or cannot hold [value]. *)
 val new_message : ?value:int -> t -> (Field.t * Frame.t) Or_error.t
 
 (** A single-line frame as runs from its first edge to its last, with checks filled in and

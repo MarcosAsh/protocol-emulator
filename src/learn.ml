@@ -971,16 +971,27 @@ let new_message ?value t =
   with
   | None -> Or_error.error_s [%message "no field differs between frames"]
   | Some field ->
-    let value =
+    let%map.Or_error value =
       match value with
-      | Some v -> v
+      | Some v when v < 0 || (field.width < Int.num_bits - 1 && v >= 1 lsl field.width) ->
+        Or_error.error_s
+          [%message "the field cannot hold the value" (v : int) ~bits:(field.width : int)]
+      | Some v -> Ok v
       | None ->
-        List.init (1 lsl Int.min field.width 16) ~f:Fn.id
-        |> List.find ~f:(fun v -> not (List.mem field.seen v ~equal))
-        |> Option.value ~default:0
+        (match
+           List.init (1 lsl Int.min field.width 16) ~f:Fn.id
+           |> List.find ~f:(fun v -> not (List.mem field.seen v ~equal))
+         with
+         | Some v -> Ok v
+         | None ->
+           Or_error.error_s
+             [%message
+               "every value of the field was recorded"
+                 ~first_bit:(field.first : int)
+                 ~bits:(field.width : int)])
     in
     let base = List.find_exn t.frames ~f:(fun f -> f.kind = field.kind) in
-    Ok (field, { base with bits = with_field t field base.bits value; at = 0. })
+    field, { base with bits = with_field t field base.bits value; at = 0. }
 ;;
 
 let runs t ~kind bits =

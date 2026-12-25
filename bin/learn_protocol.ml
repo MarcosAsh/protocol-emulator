@@ -25,6 +25,12 @@ let pins_of ~pin ~clocked =
   | Some (clock, data) -> Clocked { clock; data; deselect = true }
 ;;
 
+let positive =
+  Command.Arg_type.map Command.Param.int ~f:(fun n ->
+    if n <= 0 then raise_s [%message "not positive" (n : int)];
+    n)
+;;
+
 let pin_arg = Command.Arg_type.create Machine_trace.pin_of_string
 
 let clocked_arg =
@@ -151,7 +157,10 @@ let command =
             "CLOCK,DATA output pins for a clocked protocol; the pin after CLOCK held high"
       and value = flag "-value" (optional int) ~doc:"N the new message's field value"
       and repeat =
-        flag "-repeat" (optional_with_default 2 int) ~doc:"N times the host sends it (2)"
+        flag
+          "-repeat"
+          (optional_with_default 2 positive)
+          ~doc:"N times the host sends it (2)"
       and clock_hz =
         flag "-clock-hz" (optional_with_default 48e6 float) ~doc:"HZ the chip's clock"
       and decode =

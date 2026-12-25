@@ -13,7 +13,7 @@ let bits_string bits =
 
 (* Prints what was learned (without the frames), then runs the new message and its
    firmware on the model and reads it back. *)
-let show ?(speak = true) name =
+let show ?(speak = true) ?value name =
   match Learn.learn (recording name) with
   | Error e -> print_s [%message (e : Error.t)]
   | Ok t ->
@@ -22,7 +22,7 @@ let show ?(speak = true) name =
     |> List.iter ~f:print_endline;
     if speak
     then (
-      match Learn.new_message t with
+      match Learn.new_message ?value t with
       | Error e -> print_s [%message (e : Error.t)]
       | Ok (field, message) ->
         let firmware =
@@ -52,7 +52,7 @@ let show ?(speak = true) name =
 ;;
 
 let%expect_test "NEC, an unmarked ceiling light's remote" =
-  show "nec_ceiling_light";
+  show ~value:0 "nec_ceiling_light";
   [%expect
     {|
     line D0, idle 1
@@ -156,7 +156,7 @@ let%expect_test "SIRC, 20 bits" =
 ;;
 
 let%expect_test "PT2262 on 433 MHz, a Maplin socket remote's four buttons" =
-  show "pt2262_maplin";
+  show ~value:0 "pt2262_maplin";
   [%expect
     {|
     line D0, idle 0
@@ -244,6 +244,27 @@ let%expect_test "an IR carrier is no protocol" =
     (e
      ("unknown: no coding reads the frames" (line D0) (unit_us 9.12181264211005)
       (frames 34)))
+    |}]
+;;
+
+let%expect_test "a new message the field cannot make is refused" =
+  let t = Learn.learn (recording "nec_ceiling_light") |> ok_exn in
+  List.iter [ None; Some 4; Some (-1); Some 3 ] ~f:(fun value ->
+    print_s
+      [%message
+        ""
+          (value : int option)
+          ~_:
+            (Or_error.map (Learn.new_message ?value t) ~f:(fun (field, message) ->
+               Learn.field_value t field message.bits)
+             : int Or_error.t)]);
+  [%expect
+    {|
+    ((value ())
+     (Error ("every value of the field was recorded" (first_bit 16) (bits 2))))
+    ((value (4)) (Error ("the field cannot hold the value" (v 4) (bits 2))))
+    ((value (-1)) (Error ("the field cannot hold the value" (v -1) (bits 2))))
+    ((value (3)) (Ok 3))
     |}]
 ;;
 
