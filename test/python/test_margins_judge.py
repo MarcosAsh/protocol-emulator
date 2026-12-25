@@ -87,6 +87,10 @@ def test_a_point_with_no_log_is_not_kept():
             else:
                 raise AssertionError("the run passed")
             assert not list(Path(where).rglob("result.json"))
+            margins.point_dir(where, sweep, point).mkdir(parents=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                margins.table(args)
+            assert "not measured, no log, at 354 ns" in (Path(where) / "TABLE.txt").read_text()
     finally:
         margins.run_point, margins.reset_chip, margins.subprocess = stubbed
 

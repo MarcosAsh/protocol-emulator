@@ -401,17 +401,22 @@ def table(args):
     out = Path(args.out)
     lines = []
     for sweep in margins["sweeps"]:
-        results = []
+        results, no_log = [], []
         for point in sweep["points"]:
             if "refused" in point:
                 continue
             path = point_dir(out, sweep, point) / "result.json"
+            if path.parent.exists() and not path.exists():
+                no_log.append(fmt_ns(point["ns"]))
             if path.exists():
                 result = json.loads(path.read_text())
                 ok, _ = judge(sweep, result["pico"], result["repeats"])
                 result["passed"] = sum(ok)
                 result["label"] = point["label"]
                 results.append(result)
+        if no_log:
+            lines.append("%s %s: not measured, no log, at %s" % (
+                sweep["part"], sweep["parameter"], ", ".join(no_log)))
         if not results:
             continue
         results.sort(key=lambda r: r["cycles"])
