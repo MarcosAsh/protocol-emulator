@@ -768,6 +768,61 @@ def check_counts(doc, text):
             yield date, f"{path} committed on {date}, git first has it on {first}"
 
 
+KERNEL = ["kernel_types", "kernel_step", "kernel_accepts", "kernel_table"]
+# what the docs call each sigrok decoder the traces name, by the last of a stack
+SIGROK_NAMES = {
+    "uart": "UART", "spi": "SPI", "i2c": "I2C", "can": "CAN data frames", "cec": "CEC",
+    "onewire_network": "1-Wire", "ps2": "PS/2", "jtag": "JTAG", "swd": "SWD",
+    "usb_request": "low speed USB", "usb_power_delivery": "USB Power Delivery",
+    "rgb_led_ws281x": "WS2812", "ir_nec": "NEC", "ir_rc6": "RC-6", "dali": "DALI",
+    "dmx512": "DMX512", "lin": "LIN", "midi": "MIDI", "modbus": "Modbus RTU",
+    "spdif": "S/PDIF", "tdm_audio": "TDM audio", "microwire": "Microwire",
+    "wiegand": "Wiegand", "xy2-100": "XY2-100", "lfast": "LFAST", "caliper": "caliper",
+    "tlc5620": "TLC5620", "avr_isp": "AVR programming"}
+
+
+def check_kernel_lines(doc, text):
+    """The kernel's length, in the write-up's LaTeX too."""
+    if doc not in ("docs/architecture.md", "docs/verification.md"):
+        return
+    texts = {doc: text}
+    if doc == "docs/verification.md":
+        texts["docs/writeup/writeup.tex"] = read("docs/writeup/writeup.tex")
+    lines = f"{sum(read(f'src/{m}.ml').count(chr(10)) for m in KERNEL):,}"
+    for where, t in texts.items():
+        said = re.findall(r"[Kk]ernel(?:_table\.ml`)?, ([\d,]+) lines", flat(t))
+        if not said:
+            yield f"{where} no longer gives the kernel's lines, update test/check_docs.py"
+        for n in said:
+            if n != lines:
+                yield f"{n} lines", f"{where} gives the kernel {n} lines, it has {lines}"
+
+
+def check_decoded(doc, text):
+    """The protocols the docs say sigrok decodes must be the ones the traces name."""
+    if doc != "docs/verification.md":
+        return
+    said = re.search(r"sigrok's decoders for (.*?) \(`demo/decode\.py`", flat(text))
+    if not said:
+        yield "nothing lists what sigrok decodes, if it was reworded update test/check_docs.py"
+        return
+    said = set(re.split(r", | and ", said[1].replace(" infrared", "")))
+    traced = set()
+    # the decode job's two globs
+    for trace in [*ROOT.glob("test/traces/*.trace"), *ROOT.glob("test/traces/sigrok/*.trace")]:
+        for stack in re.findall(r"^# sigrok decoder (\S+)", trace.read_text(), re.M):
+            decoder = stack.split(",")[-1].split(":")[0]
+            if not (ROOT / "demo/decoders" / decoder).is_dir():  # ours, not sigrok's
+                name = SIGROK_NAMES.get(decoder, decoder)
+                if "signalling=full-speed" in stack:
+                    name = name.replace("low speed", "full speed")
+                traced.add(name)
+    for name in sorted(said - traced):
+        yield name, f"sigrok decodes {name}, but no trace in test/traces/ names its decoder"
+    for name in sorted(traced - said):
+        yield "sigrok's decoders", f"a trace is decoded as {name}, which the list leaves out"
+
+
 def check_transcripts(doc, text):
     """What a transcript shows the assembler printing must match what it really prints,
     after the same edit, as diffed by a test in test/assemble/."""
@@ -826,8 +881,8 @@ def check_glance(doc, text):
                               "hardens on")
 
 
-CHECKS = [check_paths, check_make, check_jobs, check_commits, check_counts, check_transcripts,
-          check_glance]
+CHECKS = [check_paths, check_make, check_jobs, check_commits, check_counts,
+          check_kernel_lines, check_decoded, check_transcripts, check_glance]
 ONLINE_CHECKS = [check_runs, check_gds, check_mutation, check_board, check_links,
                  check_demo_time]
 
@@ -926,6 +981,11 @@ TEETH = [
      "docs/verification.md"),
     ("a commit date", first(r"committed on (\d{4}-\d\d-\d\d)", bump), None, "docs/flexibility.md"),
     ("a bit period", first(r"the bit period,\s+(\d+) cycles", bump), None, "docs/info.md"),
+    ("the kernel's lines", first(r"`, (\d,\d{3}) lines", bump), None, "docs/verification.md"),
+    ("a protocol sigrok doesn't decode", first(r"(TLC5620 and) AVR", lambda s: f"SENT, {s}"),
+     None, "docs/verification.md"),
+    ("a protocol left out", first(r"(DMX512, )LIN", lambda _: ""), None,
+     "docs/verification.md"),
     ("a fractional bit period", first(r"(\d+) \d+/\d+ for \d+ baud", bump), None, "docs/info.md"),
 ]
 
