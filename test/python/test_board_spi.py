@@ -410,6 +410,57 @@ def test_reload_keeps_the_check():
     b.uninstall()
 
 
+def test_reload_replays_each_check_on_its_own_data():
+    """Engines may reuse one certificate space. A check counts for the data it read, and a
+    refused one leaves nothing to restore."""
+    chip = Chip()
+    b, m = board(chip)
+    host = m.demo_board.host(sck_hz=6_000_000)
+    write, read, checked = chip.write, chip.read, []
+
+    def checking(reg, w):
+        write(reg, w)
+        if reg == pe.CHECK_BASE:
+            chip.base = w
+        elif reg == pe.CONTROL and w & 0x10:
+            found = chip.data[chip.base]
+            checked.append((chip.select, found))
+            chip.engines[chip.select]["certified"] = int(found == 0xC0 + chip.select)
+
+    chip.write = checking
+    chip.read = lambda reg: 30 if reg == pe.REJECT_REASON else read(reg)
+    for e in (1, 0):
+        host.select(e)
+        host.configure(pe.DEFAULT_CONFIG)
+        host.load([0xFFFF] * 8)
+        host.certify([0xC0 + e])
+    host.load_data([0xBEEF])
+    del checked[:]
+    m.tt.shuttle.get("tt_um_other").enable()
+    assert host.ensure()
+    assert checked == [(1, 0xC1), (0, 0xC0)], checked
+    assert chip.data[0] == 0xBEEF and chip.select == 0
+    # a running core drops the check, so the certificate it runs on still holds
+    host.start()
+    try:
+        host.check()
+        raise AssertionError("checked while running")
+    except OSError:
+        host.stop()
+    m.tt.shuttle.get("tt_um_other").enable()
+    del checked[:]
+    assert host.ensure() and checked == [(1, 0xC1), (0, 0xC0)], checked
+    try:
+        host.certify([0xBAD], base=20)
+        raise AssertionError("accepted")
+    except pe.Refused:
+        pass
+    m.tt.shuttle.get("tt_um_other").enable()
+    del checked[:]
+    assert host.ensure() and checked == [(1, 0xC1)], checked
+    b.uninstall()
+
+
 def test_plinkoo_wants_both_acks():
     class Host:
         def __init__(self, transfer):
@@ -519,6 +570,7 @@ test_refusals()
 test_check()
 test_reselect()
 test_reload_keeps_the_check()
+test_reload_replays_each_check_on_its_own_data()
 test_plinkoo_wants_both_acks()
 test_ethernet_passes_only_the_frame_sent()
 test_standin()

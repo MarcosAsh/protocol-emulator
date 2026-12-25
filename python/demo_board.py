@@ -11,7 +11,7 @@ from machine import Pin
 from ttboard.demoboard import DemoBoard
 from ttboard.mode import RPMode
 
-from protocol_emulator import Host
+from protocol_emulator import Host, Refused
 
 PROJECT = "tt_um_marcosash_protocol_emulator"
 # first SM of PIO 1, since the SDK's slow clock uses PIO 0
@@ -200,8 +200,12 @@ class DemoBoardHost(Host):
         Host.load_line_table(self, words)
 
     def check(self, base=0, loaded=None, single_edge=False, floor=False, polls=2000):
-        Host.check(self, base, loaded, single_edge, floor, polls)
-        self._engine()["check"] = (base, loaded, single_edge, floor, polls)
+        try:
+            Host.check(self, base, loaded, single_edge, floor, polls)
+        except Refused:
+            self._engine()["check"] = None
+            raise
+        self._engine()["check"] = (len(self.data), (base, loaded, single_edge, floor, polls))
 
     def reload(self):
         for engine in sorted(self.engines):
@@ -213,13 +217,16 @@ class DemoBoardHost(Host):
                 Host.load(self, words, address)
             if kept["lines"] is not None:
                 Host.load_line_table(self, kept["lines"])
-        for address, words in self.data:
-            Host.load_data(self, words, address)
-        # after the data memory, which holds the certificates
-        for engine in sorted(self.engines):
-            if self.engines[engine]["check"] is not None:
-                Host.select(self, engine)
-                Host.check(self, *self.engines[engine]["check"])
+        # a later write may reuse a certificate's space, so each check goes back in its place
+        for n in range(len(self.data) + 1):
+            for engine in sorted(self.engines):
+                check = self.engines[engine]["check"]
+                if check is not None and check[0] == n:
+                    Host.select(self, engine)
+                    Host.check(self, *check[1])
+            if n < len(self.data):
+                address, words = self.data[n]
+                Host.load_data(self, words, address)
         Host.select(self, self.engine)
 
     def reselect(self):
