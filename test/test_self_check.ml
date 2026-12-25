@@ -179,6 +179,15 @@ let%expect_test "frames the checker cannot take are refused" =
     |}]
 ;;
 
+let%expect_test "a period p cannot hold is refused" =
+  print_s
+    [%sexp
+      (Or_error.try_with_join (fun () ->
+         Self_check.edges ~period:65536 ~config:sender_config sender ~first:8 ~last:14)
+       : int list Or_error.t)];
+  [%expect {| (Error (period "out of range" (value 65536) (lo 0) (hi 65535))) |}]
+;;
+
 (* The checker takes a frame's first edge to be a fall, so a frame that starts with a rise
    is refused. *)
 let%expect_test "a frame that starts with a rise is refused" =

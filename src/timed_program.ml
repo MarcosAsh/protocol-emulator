@@ -144,6 +144,16 @@ let kernel_reason fails =
      \" fails}"]
 ;;
 
+let validate ?period ?period_floor config =
+  Or_error.combine_errors_unit
+    (Program_config.validate config
+     :: List.filter_map
+          [ "period", period; "period_floor", period_floor ]
+          ~f:(fun (name, load) ->
+            Option.map load ~f:(fun load ->
+              Isa.in_range name load ~lo:0 ~hi:((1 lsl Isa.data_bits) - 1))))
+;;
+
 let check ?period ?period_floor ?single_capture_edge ~config source =
   let open Result.Let_syntax in
   let%bind program, lines =
@@ -167,13 +177,7 @@ let check ?period ?period_floor ?single_capture_edge ~config source =
   let configured = Asm.Program.configure program config in
   (* what the chip's registers would hold, truncated; [Machine.create] refuses it *)
   let%bind () =
-    Or_error.combine_errors_unit
-      (Program_config.validate configured
-       :: List.filter_map
-            [ "period", period; "period_floor", period_floor ]
-            ~f:(fun (name, load) ->
-              Option.map load ~f:(fun load ->
-                Isa.in_range name load ~lo:0 ~hi:((1 lsl Isa.data_bits) - 1))))
+    validate ?period ?period_floor configured
     |> Result.map_error ~f:(fun error -> { Refusal.faults = []; verdict = None; error })
   in
   let rows =

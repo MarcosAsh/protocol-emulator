@@ -6,8 +6,8 @@ open! Core
 
 (** The cycles from a frame's first edge (the write at [first]) to every later pin write
     up to [last], then the least to the next frame's first edge. Refused unless each is
-    exact, the write at [first] leaves the first pin it writes low, and the kernel
-    accepts. *)
+    exact, the write at [first] leaves the first pin it writes low, [period] fits [p] and
+    the kernel accepts. *)
 val edges
   :  ?period:int
   -> config:Program_config.t

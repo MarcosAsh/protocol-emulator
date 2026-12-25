@@ -15,11 +15,17 @@ let memory =
     if sram then Engine.Memory.Ihp_sram else Flops]
 ;;
 
+let positive =
+  Command.Arg_type.map Command.Param.int ~f:(fun n ->
+    if n <= 0 then raise_s [%message "not positive" (n : int)];
+    n)
+;;
+
 let engines =
   Command.Param.(
     flag
       "-engines"
-      (optional_with_default 1 int)
+      (optional_with_default 1 positive)
       ~doc:"N cores, each with its own program memory")
 ;;
 
@@ -549,6 +555,7 @@ let timing_check =
       else if no_timing_check
       then (
         let config = Asm.Program.configure program config in
+        let%bind.Or_error () = Timed_program.validate ?period ?period_floor config in
         let rows =
           Analyser.analyse
             ?period

@@ -28,6 +28,9 @@ module Refusal : sig
   [@@deriving sexp_of]
 end
 
+(** Refuses a configuration or a load of [p] that the chip's registers cannot hold. *)
+val validate : ?period:int -> ?period_floor:int -> Program_config.t -> unit Or_error.t
+
 (** Assembles, then runs [Analyser.check] under its assumptions, then the kernel on the
     analyser's rows (which aren't trusted), so it can refuse what the analyser passes. A
     [period_floor] is checked at its two ends. A config [Program_config.validate] refuses,

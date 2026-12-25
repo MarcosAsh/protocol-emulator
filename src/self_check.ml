@@ -39,6 +39,7 @@ let edges ?period ~config (program : Asm.Program.t) ~first ~last =
     then Or_error.error_s [%message "edges not whole cycles apart"]
     else Ok ()
   in
+  let%bind () = Timed_program.validate ?period config in
   let%bind words = Asm.Program.words program in
   let analysed = Analyser.analyse ?period ~config program.instructions in
   let%bind () = Kernel.check ?period ~config ~words (Kernel.Table.of_analyser analysed) in
