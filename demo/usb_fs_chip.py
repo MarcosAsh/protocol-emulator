@@ -2,7 +2,8 @@
 # Tests the chip's own USB full speed receiver on the board against a real host. Loads the
 # chip built with FS=1. Pico A (demo/usb_fs_chip_pico.py) holds the port detached during the
 # load, then arms the receiver and reads its verdict on every packet: a good CRC-5 on tokens,
-# CRC-16 on data, no stuffing error, no dropped word. openFPGALoader -r restores the chip.
+# CRC-16 on data, whole bytes, no stuffing error, no dropped word. openFPGALoader -r
+# restores the chip.
 
 import argparse
 import collections
@@ -20,13 +21,16 @@ def verdict(status, flags):
     words, half = status & 0x3FF, (status >> 12) & 1
     dropped = (status >> 13) & 1
     crc5, crc16, stuffed = flags & 1, (flags >> 1) & 1, (flags >> 2) & 1
-    if words == 1 and half:
+    aligned = (flags >> 3) & 1
+    size = 2 * words - half
+    if size == 1:
         kind, good = "handshake", True
-    elif words == 2 and half:
+    elif size == 3 and (crc5 or not crc16):
+        # no register has the PID, so a good CRC-16 tells a zero-length DATA apart
         kind, good = "token", bool(crc5)
     else:
-        kind, good = f"data {2 * words - half} bytes", bool(crc16)
-    return kind, good and not stuffed and not dropped
+        kind, good = f"data {size} bytes", bool(crc16)
+    return kind, good and bool(aligned) and not stuffed and not dropped
 
 
 def main():
@@ -98,4 +102,5 @@ def main():
     sys.exit(0 if packets and full_speed and all(good for _, good in tally) else 1)
 
 
-main()
+if __name__ == "__main__":
+    main()

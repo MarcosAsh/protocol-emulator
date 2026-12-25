@@ -65,12 +65,20 @@ def check(flags, body):
         return False, "bad pid"
     name = PIDS.get(body[0], f"pid {body[0]:02x}")
     rest = body[1:]
-    if len(rest) == 2:
-        value = rest[0] | rest[1] << 8
-        return crc5(value & 0x7FF) == value >> 11, name
-    if len(rest) >= 2:
-        return crc16(rest[:-2]) == (rest[-2] | rest[-1] << 8), name
+    kind = body[0] & 3
+    if kind == 1:  # token
+        value = int.from_bytes(rest, "little")
+        return len(rest) == 2 and crc5(value & 0x7FF) == value >> 11, name
+    if kind == 3:  # data
+        return len(rest) >= 2 and crc16(rest[:-2]) == (rest[-2] | rest[-1] << 8), name
     return len(rest) == 0, name
+
+
+def chip_good(flags, body):
+    """Returns the receiver's verdict on a packet, from the flags it sent with it."""
+    kind = body[0] & 3 if body else 0
+    crc = {1: flags & 1, 3: flags & 2}.get(kind, 1)
+    return bool(crc and flags & 8) and not flags & 0x30
 
 
 def main():
@@ -122,10 +130,7 @@ def main():
     for n, (flags, lost, body) in enumerate(packets(stream)):
         ok, name = check(flags, body)
         names[name, ok] += 1
-        if len(body) == 1:
-            chip = not flags & 0x30
-        else:
-            chip = bool(flags & (1 if len(body) == 3 else 2)) and not flags & 0x30
+        chip = chip_good(flags, body)
         if ok != chip:
             disagree.append(n)
         if name == "SOF" and ok:
@@ -162,4 +167,5 @@ def main():
     sys.exit(0 if good else 1)
 
 
-main()
+if __name__ == "__main__":
+    main()

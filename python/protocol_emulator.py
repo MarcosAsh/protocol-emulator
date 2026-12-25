@@ -224,8 +224,9 @@ class Host:
     def arm_usb(self, dp_pin, base=0, owner=0, rearm=False):
         """Capture the next USB full speed packet into the data memory from base, with D+ on
         dp_pin and D- on the next pin. One packet per arm, or with rearm every packet from
-        base in turn. frame_status reports the last one (fcs_ok is the CRC-16). Its words
-        land in engine owner's data turns, and only that engine reads status pins 28-31."""
+        base in turn. usb_status says whether the last one was good: its CRC (CRC-5 for a
+        token, CRC-16 for data), no stuffing error, and aligned. Its words land in engine
+        owner's data turns, and only that engine reads status pins 28-31."""
         self.write(FRAME_BASE, [base])
         self.write(
             FRAME_CONTROL,

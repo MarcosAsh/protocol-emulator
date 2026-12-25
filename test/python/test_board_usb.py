@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tests python/usb_board.py's Board alone: words from the core in, replies out.
+# Tests python/usb_board.py's Board alone (words from the core in, replies out) and
+# demo/usb_fs_*.py's verdicts.
 import sys
 
-sys.path.insert(0, sys.argv[1])
+sys.path[:0] = sys.argv[1:3]
 import usb_board  # noqa: E402
+import usb_fs_check  # noqa: E402
+import usb_fs_chip  # noqa: E402
 import usb_live  # noqa: E402
 
 DESCRIPTORS = {1: [18] + [0] * 17, 2: [9] * 9, 0x22: [0] * 8}
@@ -83,6 +86,24 @@ def test_certificate_space():
         raise AssertionError("both certificates must fit before loading either")
 
 
+def test_usb_fs_verdicts():
+    # registers 74 and 75: finished, half, words; CRC-16 good, aligned
+    half, finished, aligned = 1 << 12, 1 << 10, 8
+    assert usb_fs_chip.verdict(1 << 11 | finished | 6, 2) == ("data 12 bytes", False)
+    assert usb_fs_chip.verdict(half | finished | 2, 2 | aligned) == ("data 3 bytes", True)
+    assert usb_fs_chip.verdict(half | finished | 2, 1 | aligned) == ("token", True)
+    assert usb_fs_chip.verdict(half | finished | 2, aligned) == ("token", False)
+    empty = bytes([usb_board.DATA1, 0, 0])
+    assert usb_fs_check.check(0, empty) == (True, "DATA1")
+    assert usb_fs_check.chip_good(2 | aligned, empty)
+    assert not usb_fs_check.chip_good(2, empty)
+    # a token is three bytes, however good the CRC-16 of a longer one
+    long = bytes([0x2D, 1, 2, 0, 0])
+    long = long[:3] + usb_fs_check.crc16(long[1:3]).to_bytes(2, "little")
+    assert not usb_fs_check.check(0, long)[0]
+
+
 test_set_configuration_resets_the_report_toggle()
+test_usb_fs_verdicts()
 test_address_on_status_ack()
 test_certificate_space()

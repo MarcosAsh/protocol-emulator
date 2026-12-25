@@ -138,6 +138,8 @@
 (rule
  (alias runtest)
  (deps
+  ../../demo/usb_fs_check.py
+  ../../demo/usb_fs_chip.py
   ../../python/demo_usb.py
   ../../python/usb_live.py
   ../../python/usb_live_firmware.py
@@ -145,7 +147,7 @@
   ../../python/usb_device_firmware.py
   ../../python/protocol_emulator.py)
  (action
-  (run python3 -B %{dep:test_board_usb.py} ../../python)))
+  (run python3 -B %{dep:test_board_usb.py} ../../python ../../demo)))
 
 (rule
  (alias runtest)
