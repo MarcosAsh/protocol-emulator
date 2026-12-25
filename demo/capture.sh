@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Runs COMMAND, which should return at once and start its traffic after a pause, then captures
 # the fx2lafw analyser for MS ms, retrying up to TRIES (default 8). ANALYSER=A|B picks one by
-# USB port (ANALYSER_A_PORT, ANALYSER_B_PORT; default 3-3, 3-2), or set DEVICE.
+# USB port (ANALYSER_A_PORT, ANALYSER_B_PORT; default 3-3, 3-2), or set DEVICE. Fails if
+# sigrok-cli fails or every attempt is short.
 # Usage: [ANALYSER=A|B] demo/capture.sh OUT.sr MS [COMMAND...]
 set -e
 out=$1
@@ -32,11 +33,17 @@ for attempt in $(seq "${TRIES:-8}"); do
         DEVICE=fx2lafw:conn=$(cat "/sys/bus/usb/devices/$port/busnum").$(cat "/sys/bus/usb/devices/$port/devnum")
     fi
     # no tee /dev/stderr: it truncates the file when stderr is redirected to one
-    said=$(sigrok-cli -d "${DEVICE:-fx2lafw}" -c samplerate="${RATE:-24M}" --time "$ms" -O binary -o "$raw" 2>&1) || true
+    # a capture left by an earlier attempt must not pass for this one
+    rm -f "$raw"
+    status=0
+    said=$(sigrok-cli -d "${DEVICE:-fx2lafw}" -c samplerate="${RATE:-24M}" --time "$ms" -O binary -o "$raw" 2>&1) || status=$?
     [ -z "$said" ] || echo "$said" >&2
     if echo "$said" | grep -q "only sent"; then
         echo "attempt $attempt stopped early, again" >&2
         sleep "${PAUSE:-5}"
+    elif [ "$status" -ne 0 ]; then
+        echo "sigrok-cli failed" >&2
+        exit "$status"
     else
         pack
         exit 0

@@ -39,7 +39,7 @@ esac
     shift
 done
 """,
-    "dune": 'cat > /dev/null\necho "t_HD;STA ok"\nexit "${LIMITS_EXIT:-0}"\n',
+    "dune": 'cat > /dev/null\necho "${LIMITS_SAID:-t_HD;STA ok}"\nexit "${LIMITS_EXIT:-0}"\n',
 }
 
 
@@ -100,6 +100,30 @@ class BenchRun(unittest.TestCase):
         (row,) = self.rows()
         self.assertEqual((row["result"], row["attempts"], row["measured"]), ("FAIL", "1", "fail"))
         self.assertEqual(row["bitstream_sha256"], "flash")
+
+    def test_nothing_measured_is_not_a_hold(self):
+        line = "sk6812  T0H  >=  200 ns  measured none  Unmeasured      SK6812, p.3"
+        run = self.run_bench("--from-flash", "--measure", "sk6812", "--probe", "IO0=D4",
+                             LIMITS_SAID=line)
+        (row,) = self.rows()
+        self.assertEqual(row["measured"], "nothing", run.stdout + run.stderr)
+        text = (self.tmp / "evidence" / row["evidence"] / "result.txt").read_text()
+        self.assertIn("note: measured: nothing to measure", text)
+        self.assertNotIn("limits hold", text)
+
+    def test_a_failed_capture_is_not_packed(self):
+        """A sigrok-cli that fails, at once or after an early stop, leaves no capture."""
+        body = ('if [ -n "$SHORT" ] && [ ! -f "$TMP/said" ]; then\n'
+                '    touch "$TMP/said"; printf x > "${10}"; echo "only sent 1"; exit 0\nfi\n'
+                'printf x > "${10}"; exit 1\n')
+        (self.tmp / "bin/sigrok-cli").write_text("#!/bin/sh\n" + body)
+        for short in ("", "1"):
+            out = self.tmp / "cut.sr"
+            run = subprocess.run(["sh", str(ROOT / "demo/capture.sh"), str(out), "10"],
+                                 env=self.env | {"SHORT": short, "PAUSE": "0", "TRIES": "3"},
+                                 capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(run.returncode, 0, run.stderr)
+            self.assertFalse(out.exists(), short)
 
     def test_measured_is_what_the_limits_said(self):
         """The row reports measure.exe's own outcome, whatever else decided the verdict."""

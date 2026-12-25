@@ -8,6 +8,7 @@ import argparse
 import csv
 import datetime
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -40,6 +41,7 @@ MEASURE = {
 }
 FLASH = ["openFPGALoader", "-b", "icepi-zero", "-r"]
 LIMITS = ["dune", "exec", "--root", ".", "test/measure/measure.exe", "--"]
+NOTHING = "measured: nothing to measure"
 # seconds each stage may take
 TIMEOUT = {"load": 120, "pico_b": 300, "run": 240, "measure": 180}
 
@@ -193,6 +195,11 @@ class Job:
         if e.status != 0 or m.status not in (0, 1):
             notes.append("measured: the tooling failed")
             return None
+        printed = directory / "measure.txt"
+        said = printed.read_text(errors="replace") if printed.exists() else ""
+        if " Unmeasured " in said and not re.search(r" (Pass|Fail|Within_a_sample) ", said):
+            notes.append(NOTHING)
+            return False
         notes.append("measured: %s" % ("a datasheet limit fails" if m.status else "limits hold"))
         return m.status == 1
 
@@ -234,7 +241,7 @@ class Job:
         return {"date": day, "protocol": self.protocol, "demo": self.demo, "result": verdict,
                 "attempts": str(len(attempts)), "commit": head, "bitstream_sha256": bit_hash,
                 "capture_sha256": ledger.sha256(captures[0]) if captures else "-",
-                "measured": self.measured(stages),
+                "measured": "nothing" if NOTHING in notes else self.measured(stages),
                 "evidence": str(folder.relative_to(self.args.evidence))}
 
     def go(self):
