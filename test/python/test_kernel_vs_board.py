@@ -85,6 +85,8 @@ def test_summary():
     row = kvb.summary(variants, results).splitlines()[1].split()
     # unsound, pessimism, gap, mismatches
     assert row[-4:] == ["0", "0", "1", "0"]
+    results[1]["outcome"] = "inconclusive the chip's check was aborted"
+    assert "inconclusive: 1 of 4" in kvb.summary(variants, results)
 
 
 def test_batch_script():
@@ -156,6 +158,9 @@ def test_a_missing_variant_runs_again():
     status, _ = command([line % 1 + "DONE\n", line % 0 + "DONE\n"], ks=(0, 1))
     assert status == 0, status
     status, _ = command([line % 1 + "DONE\n"] + ["DONE\n"] * 3, ks=(0, 1))
+    assert "three times" in status
+    # nor does the wrong variant's result count
+    status, _ = command(line % 0 + "DONE\n", "--batch", "1", ks=(0, 1))
     assert "three times" in status
 
 

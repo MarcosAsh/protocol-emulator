@@ -140,6 +140,8 @@ def summary(variants, results):
             "k = %d" % min(ran_late) if ran_late else "none ran late",
             count("UNSOUND"), count("pessimism"), count("gap"),
             count("MISMATCH") + count("BUG")))
+        if count("inconclusive"):
+            lines.append("    inconclusive: %d of %d" % (count("inconclusive"), len(mine)))
         missing = [v["k"] for v in mine if v["k"] not in got]
         if missing:
             lines.append("    not run: %d of %d, k from %d to %d" % (
@@ -234,8 +236,9 @@ def main():
             print("STOP: the kernel accepted a variant the board ran late")
             break
         done = {(r["firmware"], r["k"]) for r in got}
-        pending = [v for v in pending if (v["firmware"], v["k"]) not in done]
-        empty = 0 if got else empty + 1
+        left = [v for v in pending if (v["firmware"], v["k"]) not in done]
+        empty = 0 if len(left) < len(pending) else empty + 1
+        pending = left
         if empty == 3:
             sys.exit("no result from the Pico three times: see %s/board.log" % args.out)
         if "DONE" not in out or len(done) < len(batch) or not got:
