@@ -45,6 +45,53 @@ def test_set_configuration_resets_the_report_toggle():
     assert report_pid(board, 6) == usb_board.DATA1
 
 
+def test_a_lost_ack():
+    """The core drops data the host did not ACK. An IN gets the same packet again, but a
+    status packet says the host has it all, and nothing of it may answer the next SETUP."""
+    get_device = [0x80, 6, 0, 1, 0, 0, 18, 0]
+    for board in (usb_board.Board(DESCRIPTORS), usb_live.Board(DESCRIPTORS, lambda: None)):
+        setup(board, get_device)
+        first = board.replies.pop(0)
+        board.feed(usb_board.TAG_DROPPED)
+        assert board.replies == [first]
+        for _ in range(2):
+            board.replies.pop(0)
+            board.feed(usb_board.TAG_ACK)
+        board.replies.pop(0)
+        for word in (usb_board.TAG_DROPPED, usb_board.TAG_DATA1, 0, 0):
+            board.feed(word)
+        assert not board.replies and not board.queued
+        setup(board, get_device)
+        assert board.replies == [first]
+
+
+class FakeHost:
+    """Status and rx reads from `rounds`, a list of words for each round of service."""
+
+    def __init__(self, rounds):
+        self.rounds = rounds
+        self.pushed = []
+
+    def drain_quiet(self, words, quiet, limit):
+        words += self.rounds.pop(0)
+        return 0
+
+    def push(self, words):
+        self.pushed.append(words)
+
+
+def test_a_lost_ack_and_a_late_status_packet():
+    """The core pushes the status packet some 30 us after it dropped the reply."""
+    board = usb_board.Board(DESCRIPTORS)
+    board.reload = None
+    setup(board, [0x80, 6, 0, 1, 0, 0, 8, 0])
+    board.replies.pop(0)
+    host = FakeHost([[usb_board.TAG_DROPPED], [usb_board.TAG_DATA1, 0, 0], []])
+    while host.rounds:
+        usb_board.service(host, board)
+    assert host.pushed == []
+
+
 def test_address_on_status_ack():
     restarts = []
     board = usb_live.Board(DESCRIPTORS, lambda: restarts.append(0))
@@ -84,5 +131,7 @@ def test_certificate_space():
 
 
 test_set_configuration_resets_the_report_toggle()
+test_a_lost_ack()
+test_a_lost_ack_and_a_late_status_packet()
 test_address_on_status_ack()
 test_certificate_space()
