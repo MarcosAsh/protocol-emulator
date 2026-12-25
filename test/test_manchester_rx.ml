@@ -72,10 +72,10 @@ module Model (Config : Manchester_rx.Config) = struct
     let found = equal_state t.state Hunt && Option.is_some bit && shift = 0xd5 in
     let in_frame = equal_state t.state Frame && Option.is_some bit in
     let word_next = (Option.value bit ~default:0 lsl 15) lor (t.word lsr 1) in
-    let half_word = equal_state t.state Frame && lost && t.word_bits = 8 in
+    let half_word = equal_state t.state Frame && lost && t.word_bits >= 8 in
     let word =
       if half_word
-      then Some (t.word lsr 8)
+      then Some ((t.word lsr (16 - t.word_bits)) land 0xff)
       else if in_frame && t.word_bits = 15
       then Some word_next
       else None
@@ -224,15 +224,18 @@ let%expect_test "the RTL follows the model" =
       Quickcheck.test
         ~trials:8
         (let open Quickcheck.Generator.Let_syntax in
-         let%bind payload = List.gen_with_length 6 (Int.gen_incl 0 255) in
+         let%bind length = Int.gen_incl 5 6 in
+         let%bind payload = List.gen_with_length length (Int.gen_incl 0 255) in
          let%bind jitter = Float.gen_incl 0. 20. in
          let%bind ppm = Float.gen_incl (-5000.) 5000. in
+         let%bind extra = List.gen_with_length 7 (Int.gen_incl 0 1) in
+         let%bind extras = Int.gen_incl 0 7 in
          let%map seed = Int.gen_incl 0 1_000_000 in
-         payload, jitter, ppm, seed)
-        ~f:(fun (payload, jitter, ppm, seed) ->
+         payload, List.take extra extras, jitter, ppm, seed)
+        ~f:(fun (payload, extra, jitter, ppm, seed) ->
           let random = Random.State.make [| seed |] in
           let cycles =
-            transitions ~random ~ppm ~jitter (bits_of_bytes (preamble @ payload))
+            transitions ~random ~ppm ~jitter (bits_of_bytes (preamble @ payload) @ extra)
             |> sample ~random ~per_bit ~per_cycle:S.samples_per_cycle
           in
           let expected = M.run ~rate cycles in

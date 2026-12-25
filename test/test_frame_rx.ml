@@ -183,6 +183,44 @@ let%expect_test "a long frame fills the count, and the next frame clears its dro
   let short = with_fcs [ 0x12; 0x34; 0x56; 0x78 ] in
   let line frame = line ~random ~fifty:false ~ppm:0. ~jitter:0. frame in
   let show (r : Result.t) =
+(* a line receiver can let a few bits through after a frame *)
+let%expect_test "up to seven bits after a frame change nothing" =
+  List.iter
+    [ "even", 6; "odd", 5 ]
+    ~f:(fun (name, payload) ->
+      let frame = with_fcs (List.init payload ~f:(fun n -> (n * 37) + 5)) in
+      let after ~fifty extra =
+        let random = Random.State.make [| 13 |] in
+        transitions
+          ~random
+          ~ppm:0.
+          ~jitter:0.
+          (bits_of_bytes (preamble @ frame) @ List.init extra ~f:(fun n -> n % 2))
+        |> sample ~random ~per_bit:(per_bit ~fifty) ~per_cycle:2
+        |> List.return
+        |> receive ~fifty ~base:0 ~may_write:(Fn.const true)
+      in
+      let landed = List.mapi (Manchester_line.words frame) ~f:(fun n word -> n, word) in
+      let right (r : Result.t) =
+        [%equal: (int * int) list] r.writes landed
+        && r.finished
+        && r.fcs_ok
+        && Bool.equal r.half (List.length frame % 2 = 1)
+        && not r.dropped
+      in
+      let wrong fifty =
+        List.filter (List.range 0 8) ~f:(fun extra -> not (right (after ~fifty extra)))
+      in
+      print_s
+        [%message
+          name ~wrong_at_40:(wrong false : int list) ~wrong_at_50:(wrong true : int list)]);
+  [%expect
+    {|
+    (even (wrong_at_40 ()) (wrong_at_50 ()))
+    (odd (wrong_at_40 ()) (wrong_at_50 ()))
+    |}]
+;;
+
     print_s
       [%message
         ""

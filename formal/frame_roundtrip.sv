@@ -247,6 +247,7 @@ module frame_roundtrip (input clk);
   always @(posedge clk)
     if (!clear && state == DATA && state_b == IDLE) odd <= word_bits == 8;
   wire [15:0] half_word = {8'd0, word[15:8]};
+  wire [7:0] first_byte = word >> (5'd16 - word_bits);
 
   wire write_valid, ready;
   wire [8:0] write_addr;
@@ -258,6 +259,7 @@ module frame_roundtrip (input clk);
   wire [7:0] rx_shift;
   wire [15:0] rx_word;
   wire [3:0] rx_word_bits;
+  wire [7:0] rx_first_byte;
   wire rx_last;
   wire [31:0] rx_crc;
   wire [2:0] rx_byte_bit;
@@ -273,7 +275,7 @@ module frame_roundtrip (input clk);
     .status$fcs_ok(fcs_ok), .status$half(rx_half), .status$dropped(dropped),
     .status$receiving(receiving), .status$armed(armed),
     .rx_count(rx_count), .rx_sm(rx_sm), .rx_shift(rx_shift), .rx_word(rx_word),
-    .rx_word_bits(rx_word_bits), .rx_last(rx_last), .rx_crc(rx_crc),
+    .rx_word_bits(rx_word_bits), .rx_first_byte(rx_first_byte), .rx_last(rx_last), .rx_crc(rx_crc),
     .rx_byte_bit(rx_byte_bit), .rx_good(rx_good), .pending(pending), .ended(ended),
     .rx_index(rx_index));
 
@@ -369,6 +371,7 @@ module frame_roundtrip (input clk);
     assert(rx_sm != 3);
     assert(rx_last == level);
     assert(rx_word == word && rx_word_bits == word_bits);
+    if (word_bits[3]) assert(rx_first_byte == first_byte);
     assert(rx_crc == crc && rx_byte_bit == byte_bit && rx_good == good);
     if (hearing) assert(locked);
     // since and until count down together between boundaries

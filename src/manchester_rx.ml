@@ -136,7 +136,11 @@ module Make (Config : Config) = struct
     word <-- reg spec ~enable:in_frame word_next;
     word_bits
     <-- reg spec (mux2 found (zero 4) @@ mux2 in_frame (word_bits +:. 1) word_bits);
-    let%hw half_word = sm.is Frame &: lost &: (word_bits ==:. 8) in
+    (* the last byte of an odd frame, safe from bits the carrier adds after it *)
+    let%hw first_byte =
+      reg spec ~enable:(in_frame &: (word_bits ==:. 7)) word_next.:[15, 8]
+    in
+    let%hw half_word = sm.is Frame &: lost &: msb word_bits in
     Always.(
       compile
         [ sm.switch
@@ -158,7 +162,7 @@ module Make (Config : Config) = struct
             reg
               spec
               ~enable:word_valid
-              (mux2 half_word (uresize word.:[15, 8] ~width:16) word_next)
+              (mux2 half_word (uresize first_byte ~width:16) word_next)
         }
     }
   ;;

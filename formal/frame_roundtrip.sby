@@ -38,6 +38,7 @@ cd frame_rx_top
 expose w:frame_rx.manchester_rx.count w:frame_rx.manchester_rx.sm
 expose w:frame_rx.manchester_rx.shift w:frame_rx.manchester_rx.word
 expose w:frame_rx.manchester_rx.word_bits w:frame_rx.manchester_rx.last_sample
+expose w:frame_rx.manchester_rx.first_byte
 expose w:frame_rx.crc w:frame_rx.byte_bit w:frame_rx.good_so_far w:frame_rx.pending
 expose w:frame_rx.ended w:frame_rx.index
 rename frame_rx.manchester_rx.count rx_count
@@ -46,6 +47,7 @@ rename frame_rx.manchester_rx.shift rx_shift
 rename frame_rx.manchester_rx.word rx_word
 rename frame_rx.manchester_rx.word_bits rx_word_bits
 rename frame_rx.manchester_rx.last_sample rx_last
+rename frame_rx.manchester_rx.first_byte rx_first_byte
 rename frame_rx.crc rx_crc
 rename frame_rx.byte_bit rx_byte_bit
 rename frame_rx.good_so_far rx_good
