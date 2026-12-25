@@ -6,6 +6,9 @@
 import sys
 
 sys.path[:0] = sys.argv[1:3]
+import bench  # noqa: E402
+import bench_firmware  # noqa: E402
+import demo_plinkoo  # noqa: E402
 import protocol_emulator as pe  # noqa: E402
 import ttboard_fake  # noqa: E402
 
@@ -403,6 +406,35 @@ def test_reload_keeps_the_check():
     b.uninstall()
 
 
+def test_plinkoo_wants_both_acks():
+    class Host:
+        def __init__(self, transfer):
+            pass
+
+        def start(self):
+            pass
+
+        def push(self, words):
+            pass
+
+        def status(self):
+            return {"rx_level": level}
+
+        def pop(self, count):
+            return [1] * min(count, level) + [0] * (count - level)
+
+    kept = pe.Host, bench.load, bench.faults
+    pe.Host, bench.load, bench.faults = Host, lambda host, firmware: None, lambda host: 0
+    # the demo's firmware is refused at the margin, so bench_firmware has none to give it
+    bench_firmware.PLINKOO = None
+    try:
+        for level, passes in ((0, False), (1, False), (2, True)):
+            assert demo_plinkoo.run(None, lambda ms: None, lambda line: None) == passes
+    finally:
+        pe.Host, bench.load, bench.faults = kept
+        del bench_firmware.PLINKOO
+
+
 def test_standin():
     """The run from demo/etr_standin.sh on Pico A, using python/etr_standin.py as the SDK."""
     b = ttboard_fake.Board(Chip(), kind="pico_a")
@@ -421,4 +453,5 @@ test_refusals()
 test_check()
 test_reselect()
 test_reload_keeps_the_check()
+test_plinkoo_wants_both_acks()
 test_standin()

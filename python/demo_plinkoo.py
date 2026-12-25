@@ -23,12 +23,14 @@ def run(transfer, pause_ms, log=print):
     for payload in FRAMES:
         host.push(words(payload))
         pause_ms(1)
-    acks = host.pop(len(FRAMES))
+    # pop pads an empty fifo with zeros, which would read as ACK
+    got = min(host.status()["rx_level"], len(FRAMES))
+    acks = host.pop(got)
     for payload, ack in zip(FRAMES, acks):
         log("frame %s: %s" % (" ".join("%02X" % b for b in payload), "NACK" if ack else "ACK"))
     found = bench.faults(host)
-    log("faults 0x%x" % found)
-    return not found
+    log("faults 0x%x, %d of %d acks" % (found, got, len(FRAMES)))
+    return not found and got == len(FRAMES)
 
 
 if __name__ == "__main__":

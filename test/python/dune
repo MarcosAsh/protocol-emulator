@@ -96,8 +96,11 @@
 (rule
  (alias runtest)
  (deps
+  ../../python/bench.py
+  ../../python/bench_firmware.py
   ../../python/demo_board.py
   ../../python/demo_board_check.py
+  ../../python/demo_plinkoo.py
   ../../python/etr_standin.py
   ../../python/protocol_emulator.py
   ttboard_fake.py
