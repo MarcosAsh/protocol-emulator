@@ -2,7 +2,8 @@
     D+ edge restarts the phase, and the bit is the sample half a bit later, then one a bit
     after until the next edge. The line state is J, K or SE0 from D+ and D-. A K after a J
     starts a SYNC, a 1 after three 0s ends it. A 0 after six 1s is dropped; a seventh 1 is
-    a stuffing error ending the packet, as SE0 does. Bits then pack sixteen to a word. *)
+    a stuffing error ending the packet, as SE0 does, and the next SYNC counts only after
+    an SE0 or eight bits of J. Bits then pack sixteen to a word. *)
 
 open! Core
 open! Hardcaml

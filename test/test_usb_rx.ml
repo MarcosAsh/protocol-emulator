@@ -609,6 +609,73 @@ let%expect_test "re-armed, packets three bits apart each land from the base" =
     |}]
 ;;
 
+(* A DATA0 holding the bytes of a SYNC and an IN token, one swap breaking a stuffed 0
+   before them, then a real token. The last sender stops with no SE0. *)
+let%expect_test "no packet starts inside one with a stuffing error" =
+  let module Harness =
+    Hardcaml_test_harness.Lws_harness.Make (Usb_frame_rx.I) (Usb_frame_rx.O)
+  in
+  let hidden = [ 0xc3; 0xff; 0x29; 0x80; 0x69; 0xbf; 0xe9 ] in
+  let token = Usb.token ~address:5 ~pid:in_ ~endpoint:1 in
+  let encoded = Usb_ls.encode hidden in
+  let break states =
+    List.mapi states ~f:(fun n (state : Usb_ls.Line.t) ->
+      match state with
+      | J when n = 12 -> Usb_ls.Line.K
+      | K when n = 12 -> J
+      | state -> state)
+  in
+  let stop states = List.take (break states) 20 in
+  List.iter
+    [ "intact", 3, Fn.id; "broken", 3, break; "stopped", 8, stop ]
+    ~f:(fun (name, gap, fault) ->
+      let corrupt states =
+        if [%equal: Usb_ls.Line.t list] states encoded then fault states else states
+      in
+      let random = Random.State.make [| 23 |] in
+      let cycles =
+        line ~corrupt ~random ~ppm:0. ~jitter:0. ~skew:0. ~gap [ hidden; token ]
+        |> sample ~random ~per_bit:8 ~per_cycle:2
+      in
+      Harness.run ~create:Usb_frame_rx.hierarchical (fun (h @ local) ~inputs ~outputs ->
+        let outputs = Before_and_after_edge.after_edge outputs in
+        let s = outputs.status in
+        let flag x = Bits.to_bool !x in
+        inputs.clocking.clear := Bits.vdd;
+        Lws.step h;
+        inputs.clocking.clear := Bits.gnd;
+        inputs.may_write := Bits.vdd;
+        inputs.control.rearm := Bits.vdd;
+        inputs.control.arm := Bits.vdd;
+        Lws.step h;
+        inputs.control.arm := Bits.gnd;
+        let was_finished = ref false in
+        List.iter cycles ~f:(fun (dp, dm) ->
+          inputs.dp := Bits.of_bit_list (List.rev dp);
+          inputs.dm := Bits.of_bit_list (List.rev dm);
+          Lws.step h;
+          let finished = flag s.finished in
+          if finished && not !was_finished
+          then
+            print_s
+              [%message
+                name
+                  ~words:(Bits.to_unsigned_int !(s.words) : int)
+                  ~good:(flag s.good : bool)
+                  ~stuff_error:(flag s.stuff_error : bool)];
+          was_finished := finished)
+        [@nontail]));
+  [%expect
+    {|
+    (intact (words 4) (good true) (stuff_error false))
+    (intact (words 2) (good true) (stuff_error false))
+    (broken (words 0) (good false) (stuff_error true))
+    (broken (words 2) (good true) (stuff_error false))
+    (stopped (words 0) (good false) (stuff_error true))
+    (stopped (words 2) (good true) (stuff_error false))
+    |}]
+;;
+
 (* An ACK at 0 ppm and no jitter, from SYNC's last bits: the PID alone in a low half, then
    the EOP. *)
 let%expect_test "waveform of an ACK" =

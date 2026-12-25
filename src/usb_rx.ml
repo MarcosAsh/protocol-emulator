@@ -56,6 +56,7 @@ module Make (Config : Config) = struct
       | Idle
       | Hunt
       | Packet
+      | Broken
     [@@deriving sexp_of, compare ~localize, enumerate]
   end
 
@@ -107,12 +108,18 @@ module Make (Config : Config) = struct
     let%hw full_run = ones ==:. 6 in
     let%hw stuff_error = receiving &: ~:se0 &: full_run &: decoded in
     let%hw taken = receiving &: ~:se0 &: ~:full_run in
+    (* The rest of a broken packet can hold a SYNC, so wait for SE0 or an idle line. One
+       flipped bit leaves at most seven Js here, so idle takes eight. *)
+    let%hw broken = sm.is Broken &: any in
+    let%hw resting = plus &: ~:minus in
+    let%hw over = broken &: (se0 |: (resting &: (ones ==:. 7))) in
     (* SYNC's last 1 is the first of a run *)
     ones
     <-- reg
           spec
           (mux2 found (of_unsigned_int ~width:3 1)
-           @@ mux2 receiving (mux2 (decoded &: ~:full_run) (ones +:. 1) (zero 3)) ones);
+           @@ mux2 receiving (mux2 (decoded &: ~:full_run) (ones +:. 1) (zero 3))
+           @@ mux2 broken (mux2 resting (ones +:. 1) (zero 3)) ones);
     let%hw word = wire 16 in
     let%hw word_bits = wire 4 in
     let%hw word_next = decoded @: word.:[15, 1] in
@@ -128,7 +135,11 @@ module Make (Config : Config) = struct
             ; ( Hunt
               , [ if_ missed [ sm.set_next Idle ] @@ elif found [ sm.set_next Packet ] []
                 ] )
-            ; Packet, [ when_ finishes [ sm.set_next Idle ] ]
+            ; ( Packet
+              , [ if_ stuff_error [ sm.set_next Broken ]
+                  @@ elif ends [ sm.set_next Idle ] []
+                ] )
+            ; Broken, [ when_ over [ sm.set_next Idle ] ]
             ]
         ]);
     { O.bit = { valid = reg spec taken; value = reg spec ~enable:taken decoded }
