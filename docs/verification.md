@@ -21,7 +21,7 @@ claim's last green run in CI is on the [results page](https://marcosash.github.i
 
 - One theorem covers every program: if the kernel accepts it, it never misses a deadline.
   The checker is `src/kernel_types.ml`, `kernel_step.ml`, `kernel_accepts.ml` and
-  `kernel_table.ml`, 1,837 lines. `formal/phase_step.sv` with a
+  `kernel_table.ml`, 1,838 lines. `formal/phase_step.sv` with a
   SAT query in `test/test_kernel.ml` proves the theorem, and so does
   `formal/phase_table.sby`, with `formal/phase_table_affine.sby` for Ethernet.
 - The 78 firmwares `test/certify/write_certificate.exe -names` lists, the library's 72 among
@@ -154,7 +154,9 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
   path values, on every library firmware and on random programs
 - which host words the pins carry, for all but five transmitters
 - the protocols, against models I wrote, and at the RTL's pins against sigrok's decoders
-  for UART, SPI, I2C, CAN data frames, CEC, 1-Wire, PS/2, JTAG, low speed USB and WS2812
+  for UART, SPI, I2C, CAN data frames, CEC, 1-Wire, PS/2, JTAG, SWD, low speed USB,
+  USB Power Delivery, WS2812, NEC and RC-6 infrared, DALI, DMX512, LIN, MIDI, Modbus RTU,
+  S/PDIF, TDM audio, Microwire, Wiegand, XY2-100, LFAST, caliper, TLC5620 and AVR programming
   (`demo/decode.py`, the `decode` job)
 - USB enumeration, which the board does in `python/usb_board.py`
 - the gate-level netlist with the router's delays at the slow, typical and fast corners
@@ -163,8 +165,9 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
   62,195 accepted and none late (`test/split/split.ml`, the `split` jobs, run
   47144989737, 2026-12-03)
 - the edge stamps, and the line code tables but for USB's bit stuffing of streams up to 96
-  bits (`formal/line_stuff.sby`, bounded). No sigrok decoder reads USB full speed, so the
-  USB receiver's traces are checked against my model only
+  bits (`formal/line_stuff.sby`, bounded)
+- the USB full speed receiver's traces, against my model only. sigrok can decode full
+  speed, but the `decode` job has no full speed trace yet
 
 ### On the board
 

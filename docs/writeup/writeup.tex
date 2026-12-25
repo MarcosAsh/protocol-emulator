@@ -144,7 +144,7 @@ The analyser works out how early or late the core can reach each instruction. It
 
 \figranges
 
-The analyser proposes a table of ranges. The kernel, 1,837 lines of OCaml, checks that each instruction takes the core into a range allowed at its successor. It can reject the table even when the analyser finds no late wait.
+The analyser proposes a table of ranges. The kernel, 1,838 lines of OCaml, checks that each instruction takes the core into a range allowed at its successor. It can reject the table even when the analyser finds no late wait.
 
 The host sends the words and a compact certificate over SPI. The chip reads the program back from its own memory and checks it against that certificate. I call this a walk. A failed walk blocks the start. A fault during execution releases the pins and halts the engine.
 

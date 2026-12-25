@@ -48,7 +48,7 @@ least one of them, the job reads nothing, and all the host's words fit the trans
 before the start. A diagram that needs more than 400,000 cycles runs on the model, which stops
 there. The lab doesn't take a firmware job that asks for more. Analyser A captures OUT0 and
 OUT2 and analyser B captures OUT3, each at 24 MS/s in a pass of its own. No analyser sees
-OUT1, which goes to the CAN transceiver. sigrok decodes the capture, and a long decode is cut
+OUT1 directly, as it goes to the CAN transceiver. sigrok decodes the capture, and a long decode is cut
 in the answer and kept whole in `decode.txt`. Other jobs run on the model of the core. Each
 answer says which it was: captured on the bench, rehearsed on the RTL in cocotb, or simulated
 on the model.

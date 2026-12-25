@@ -17,7 +17,7 @@ instructions you hope adds up.
 
 A small kernel checks a certificate of each program's timing and refuses anything it can't
 check. The chip runs that check itself before it starts an engine. The checker is
-`src/kernel_types.ml`, `kernel_step.ml`, `kernel_accepts.ml` and `kernel_table.ml`, 1,837
+`src/kernel_types.ml`, `kernel_step.ml`, `kernel_accepts.ml` and `kernel_table.ml`, 1,838
 lines. The chip's own check is `src/load_check.ml` and `load_checker.ml`.
 [Verification](verification.md) says what it guarantees, and under which assumptions.
 
