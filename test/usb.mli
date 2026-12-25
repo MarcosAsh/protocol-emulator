@@ -24,9 +24,12 @@ val rx_dp_pin : int
 val rx_config : Program_config.t
 
 (** USB low speed device for [address], endpoints 0 and 1. The host sends the bit period
-    first. Others' tokens and their data are ignored. Data after our SETUP or OUT goes to
-    the host, tag 1 (DATA0) or 2 (DATA1) first, ACKed if the CRC is good. Our IN gets a
-    NAK 2.5 bit times after its EOP, or the queued reply. D+ is IO0, D- IO1. *)
+    first. Only data right after our SETUP or OUT goes to the host, tag 1 (DATA0) or 2
+    (DATA1) first, ACKed if the CRC is good. Our IN gets a NAK 2.5 bit times after its
+    EOP, or the queued reply, whose ACK is tag 3. D+ is IO0, D- IO1.
+
+    Tag 4 says a reply is gone, as an IN on the other endpoint found it or the packet
+    after it was not its ACK. *)
 val device : address:int -> half_period:int -> string
 
 (** Starts at address zero. Append [device_token ~address ~endpoint:0] to each IN reply.
@@ -96,8 +99,8 @@ val control_out : t -> Request.t -> unit
 (** The board queues a report for the next IN on the interrupt endpoint. *)
 val report : t -> int list -> unit
 
-(** One IN; [None] is a NAK. *)
-val interrupt_in : t -> endpoint:int -> int list option
+(** One IN; [None] is a NAK. With [lose_ack] the device never gets the host's ACK. *)
+val interrupt_in : ?lose_ack:bool -> t -> endpoint:int -> int list option
 
 (** What each load of the core saw, in order: the address it was assembled for and, per
     cycle, the input pins and the word the board wrote, if any. Enough to run the same

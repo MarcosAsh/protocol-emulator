@@ -135,8 +135,22 @@ async def serve(dut, host, board, faults, loads):
             await host.write(TX, board.replies.pop(0))
 
 
+async def poll_in(wire):
+    """An IN, again after each NAK: the device's packet and the number of NAKs."""
+    naks = 0
+    while True:
+        await wire.send(token(0x69, 0, 0))
+        packet = await wire.listen()
+        if packet != [0x5A]:
+            return packet, naks
+        naks += 1
+        assert naks < 40
+        await wire.drive(J, 200)
+
+
 @cocotb.test()
 async def test_get_descriptor(dut):
+    """With the ACK of the data lost once, so the board has to send it again."""
     await reset(dut)
     dut.uio_in.value = 2
     board = usb_board.Board({1: DEVICE})
@@ -152,16 +166,10 @@ async def test_get_descriptor(dut):
     await wire.send(data_packet(0xC3, [0x80, 6, 0, 1, 0, 0, 8, 0]))
     assert await wire.listen() == [0xD2]
 
-    naks = 0
-    while True:
-        await wire.send(token(0x69, 0, 0))
-        packet = await wire.listen()
-        if packet != [0x5A]:
-            break
-        naks += 1
-        assert naks < 40
-        await wire.drive(J, 200)
+    packet, naks = await poll_in(wire)
     assert packet == data_packet(0x4B, DEVICE[:8]), packet
+    again, _ = await poll_in(wire)
+    assert again == packet, again
     await wire.send([0xD2])
     await wire.drive(J, 4)
 

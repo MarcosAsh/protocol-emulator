@@ -80,7 +80,7 @@ let%expect_test "every firmware against the chip's walk" =
     i2c_target_wire               78     39  accepted
     usb_tx                        67     84  accepted
     usb_rx                        92    102  accepted
-    usb_device                   470    503  accepted
+    usb_device                   388    401  accepted
     edge_meter                    12     10  accepted
     ws2812                        32     48  accepted
     ws2812_standard               32     48  accepted
@@ -322,7 +322,7 @@ let%expect_test "one usb certificate serves every address" =
            ()))
   in
   print_s [%message (List.length certificate : int) (refused : int list)];
-  [%expect {| (("List.length certificate" 483) (refused ())) |}]
+  [%expect {| (("List.length certificate" 361) (refused ())) |}]
 ;;
 
 (* A program of 510 jumps, each to one of [targets] places. The host refuses to make a

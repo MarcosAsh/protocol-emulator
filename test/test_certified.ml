@@ -57,7 +57,7 @@ let%expect_test "the firmware library and its certificates" =
     i2c_target_wire       78         0      -
     usb_tx                67        11     16  period 32
     usb_rx                92         4      5  period 32, one edge before capture, no wrap
-    usb_device           470        54      6  period 32, one edge before capture, no wrap
+    usb_device           388        39      6  period 32, one edge before capture, no wrap
     edge_meter            12         2      6
     ws2812                32         4      0  no wrap
     ws2812_standard       32         4      9  no wrap
