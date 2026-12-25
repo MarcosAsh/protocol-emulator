@@ -26,7 +26,7 @@ def verdict(status, flags):
     if size == 1:
         kind, good = "handshake", True
     elif size == 3 and (crc5 or not crc16):
-        # no register has the PID, so a good CRC-16 tells a zero-length DATA apart
+        # no register has the PID, so a bad token of 00 00 passes as an empty DATA
         kind, good = "token", bool(crc5)
     else:
         kind, good = f"data {size} bytes", bool(crc16)
