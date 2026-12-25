@@ -87,7 +87,7 @@ def code(sweep, point, repeats):
             % (sweep["part"], firmware, repeats, kind(sweep), words))
 
 
-CLEAR = "import os\ntry:\n    os.remove('margins.log')\nexcept OSError:\n    pass\n"
+CLEAR = "import os\nif 'margins.log' in os.listdir():\n    os.remove('margins.log')\n"
 
 
 def read_log(pico):

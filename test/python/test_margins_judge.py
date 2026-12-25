@@ -2,6 +2,7 @@
 # Checks that demo/margins.py judges a DS18B20 sweep from the replies alone. With no part on
 # the wire every read is 0xff, before the sweep and during it, and no point may pass.
 import json
+import os
 import sys
 import tempfile
 import types
@@ -60,5 +61,33 @@ def test_a_point_that_never_starts_has_no_log():
     assert out == {"error": "no log"}, out
 
 
+def test_clear_fails_if_the_log_stays():
+    """The Pico's exec fails on an error, and no log to remove is not one."""
+    kept, remove = os.getcwd(), os.remove
+    with tempfile.TemporaryDirectory() as where:
+        os.chdir(where)
+        try:
+            exec(margins.CLEAR, {})
+            Path("margins.log").write_text("{}")
+            exec(margins.CLEAR, {})
+            assert not Path("margins.log").exists()
+            Path("margins.log").write_text("{}")
+
+            def read_only(path):
+                raise OSError(30, "read-only filesystem")
+
+            os.remove = read_only
+            try:
+                exec(margins.CLEAR, {})
+            except OSError:
+                pass
+            else:
+                raise AssertionError("the last point's log stays and nothing says so")
+        finally:
+            os.remove = remove
+            os.chdir(kept)
+
+
 test_no_part_passes_no_point()
 test_a_point_that_never_starts_has_no_log()
+test_clear_fails_if_the_log_stays()
