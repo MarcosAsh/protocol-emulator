@@ -200,3 +200,22 @@ let%expect_test "a pin held high from before the start makes no rising edge" =
     halted at cycle 8, pc 3
     |}]
 ;;
+
+let%expect_test "a data word the memory cannot hold is refused" =
+  let machine = Machine.create ~config:Program_config.default ~program:[] |> ok_exn in
+  List.iter [ 0; 65535; 65536; -1 ] ~f:(fun word ->
+    print_s
+      [%message
+        ""
+          (word : int)
+          ~_:
+            (Or_error.map (Machine.load_data machine [ word ]) ~f:ignore
+             : unit Or_error.t)]);
+  [%expect
+    {|
+    ((word 0) (Ok ()))
+    ((word 65535) (Ok ()))
+    ((word 65536) (Error ("not a 16-bit word" (word 65536))))
+    ((word -1) (Error ("not a 16-bit word" (word -1))))
+    |}]
+;;

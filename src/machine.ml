@@ -155,7 +155,14 @@ let create ~config ~program =
 ;;
 
 let load_data t words =
-  Or_error.map (fill "data" words ~size:data_size) ~f:(fun data -> { t with data })
+  let open Or_error.Let_syntax in
+  let%bind () =
+    match List.find words ~f:(fun word -> word < 0 || word > data_mask) with
+    | Some word -> Or_error.error_s [%message "not a 16-bit word" (word : int)]
+    | None -> Ok ()
+  in
+  let%map data = fill "data" words ~size:data_size in
+  { t with data }
 ;;
 
 (* the receive side starts where the table says, as from a start *)

@@ -92,7 +92,8 @@ type t = private
     memory starts at zero here but is undefined in silicon until the host writes it. *)
 val create : config:Program_config.t -> program:int list -> t Or_error.t
 
-(** Fills data memory from address 0, before a run or while halted. The rest is zero. *)
+(** Fills data memory from address 0, before a run or while halted. The rest is zero. A
+    word over 16 bits is refused. *)
 val load_data : t -> int list -> t Or_error.t
 
 (** Loads the [Line_code] table while halted. The receive side starts at its [rx_start]. *)
