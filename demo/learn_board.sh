@@ -56,6 +56,8 @@ else
     spoken="OUT0=D4"
     decode=${DECODE:-}
 fi
+# a message left by an earlier run must not pass for this one
+rm -f "$out/learned/send.json"
 "$gen" learn "$out/chip.edges" -out "$out/learned" $pins > "$out/learn.txt" 2>&1 || true
 cat "$out/learn.txt" | grep -v " s  kind " || true
 "$gen" learn "$out/analyser_recorded.edges" > "$out/referee_learn.txt" 2>&1 || true

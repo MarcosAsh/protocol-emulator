@@ -135,6 +135,23 @@ class BenchRun(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0, run.stderr)
         self.assertEqual((self.tmp / "tries").read_text(), "\n" * 3)
 
+    def test_a_refused_learn_sends_no_earlier_message(self):
+        """learn_board.sh into a folder that still holds the last run's send.json."""
+        for name, body in {"python3": "echo 1", "sleep": "exit 0", "generate": "exit 1",
+                           "mpremote": 'echo "$*" >> "$TMP/mpremote.txt"'}.items():
+            (self.tmp / "bin" / name).write_text("#!/bin/sh\n%s\n" % body)
+            (self.tmp / "bin" / name).chmod(0o755)
+        out = self.tmp / "out"
+        (out / "learned").mkdir(parents=True)
+        (out / "learned/send.json").write_text("{}")
+        run = subprocess.run(["sh", "demo/learn_board.sh", str(out), "line"], cwd=ROOT,
+                             env=self.env | {"BIT": str(self.bit), "PAUSE": "0",
+                                             "GENERATE": str(self.tmp / "bin/generate")},
+                             capture_output=True, text=True, timeout=60)
+        self.assertNotIn("send.json", (self.tmp / "mpremote.txt").read_text())
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("nothing learned to send", run.stdout)
+
     def test_measured_is_what_the_limits_said(self):
         """The row reports measure.exe's own outcome, whatever else decided the verdict."""
         self.run_bench("--from-flash", "--measure", "sk6812", "--probe", "IO0=D4",
