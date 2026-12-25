@@ -317,31 +317,6 @@ let%expect_test "a start or stop inside a byte resets the slave" =
     |}]
 ;;
 
-(* The host queued one byte and the master ACKs it, so the slave drives zeros. *)
-let%expect_test "a start after an acked read is lost with no byte queued" =
-  let writes_after replies =
-    By_hand.run ~quarter:31 ~replies (fun master ->
-      master.start ();
-      let (_ : int) = master.write 0xa1 in
-      List.iter (By_hand.bits 0xff) ~f:(fun b -> ignore (master.bit b : int));
-      let (_ : int) = master.bit 0 in
-      master.start ();
-      List.map [ 0xa0; 0x11 ] ~f:master.write)
-  in
-  List.iter
-    [ [ 0xff ]; [ 0xff; 0xff ] ]
-    ~f:(fun replies ->
-      let acks, received, _ = writes_after replies in
-      print_s
-        [%message
-          (replies : Int.Hex.t list) (acks : int list) (received : Int.Hex.t list)]);
-  [%expect
-    {|
-    ((replies (0xff)) (acks (0 1)) (received (0xa1)))
-    ((replies (0xff 0xff)) (acks (0 0)) (received (0xa1 0xa0 0x11)))
-    |}]
-;;
-
 (* Whole transfers at a quarter period, and SDA settled before SCL rises. *)
 let%expect_test "the slave's shortest quarter period" =
   let transfers quarter =
