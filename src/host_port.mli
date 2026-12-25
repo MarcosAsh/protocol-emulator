@@ -1,8 +1,8 @@
 (** The host's SPI view of the core: a command byte (write bit, 7-bit register), then
     16-bit words, high byte first, extra words repeating the access. The registers are in
     docs/info.md. Program, data, config, table, check and flush only take effect while
-    halted, and a start only once the engine is certified. Select keeps
-    [ceil_log2 engines] bits, so a value past the last engine reaches none and reads zero. *)
+    halted, and a start only once the engine is certified. Select keeps the low
+    [ceil_log2 engines] bits. A value left past the last engine reads zero. *)
 
 open! Core
 open! Hardcaml

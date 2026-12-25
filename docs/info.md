@@ -111,11 +111,11 @@ words in one frame repeat the access, which streams the fifos and the program wi
 | 2 | pc | the core's program counter |
 | 3, 4 | now | low and high words of the counter |
 | 5, 6 | capture | low and high words of the last captured time |
-| 7 | tx fifo | write pushes a word for the core |
-| 8 | rx fifo | read pops a word from the core |
+| 7 | tx fifo | write pushes a word for the core; a full fifo loses it |
+| 8 | rx fifo | read pops a word from the core; reading past the level in status gives garbage |
 | 9 | program address | |
 | 10 | program word | write increments the address |
-| 11 | select | 0 or 1, the core every register but the program and data addresses, 64 to 66, 70 and 72 to 81 reaches; status bit 15 says the other core has its irq up |
+| 11 | select | 0 or 1 (only bit 0 is kept), the core every register but the program and data addresses, 64 to 66, 70 and 72 to 81 reaches; status bit 15 says the other core has its irq up |
 | 12 | data address | |
 | 13 | data word | write increments the address; only while both cores are halted |
 | 16 on | config | pin bases and counts, side-set, shift directions, autopush and autopull, CRC, stuffing, wrap, period fraction, autopull from data (45), Manchester (46), line code (47), routing pushes to the other core (48), the high halves of the CRC polynomial (49) and initial value (50), CRC complement (51) |
@@ -130,10 +130,10 @@ words in one frame repeat the access, which streams the fifos and the program wi
 | 72 | frame control | bit 0 arm, bit 1 sample for 50 MHz (else 40 MHz), or for USB rearm after each packet, bits 2-6 the pin (USB D+), bit 7 USB full speed, bit 8 the core whose data turns take the words |
 | 73 | frame base | where the 10BASE-T frame or USB packet lands in the data memory |
 | 74 | frame status | bit 15 armed, 14 receiving, 13 dropped, 12 half, 11 FCS (USB CRC-16) good, 10 finished, 9-0 words |
-| 75 | USB status | bit 0 CRC-5 good, 1 CRC-16 good, 2 stuff error, 3 aligned |
+| 75 | USB status | bit 0 CRC-5 good, 1 CRC-16 good, 2 stuff error, 3 whole bytes; a data packet is good with 1 and 3 set and 2 clear; arm while the bus is idle |
 | 76, 77 | stamp mask, control | pins 0-15, then 16-19 in bits 0-3 and in bit 4 the core whose `now` times them; a write empties the queue |
 | 78, 79 | stamp time | the oldest edge's time, low then high: bits 0-7 the top of the time, 8-10 the queue level, 15 an edge lost to a full queue |
-| 80, 81 | stamp pins | every pad's level at that edge; reading 81 pops it |
+| 80, 81 | stamp pins | every pad's level at that edge; reading 81 pops it, so read the level first |
 
 The design is written in Hardcaml. The same OCaml model of the core is the executable
 specification, the reference the hardware runs against in lockstep, and the input to a
