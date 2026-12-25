@@ -268,6 +268,18 @@ let%expect_test "a new message the field cannot make is refused" =
     |}]
 ;;
 
+let%expect_test "a wide field's free value is found past 16 bits" =
+  let t = Learn.learn (recording "nec_ceiling_light") |> ok_exn in
+  let seen = List.init 65536 ~f:Fn.id @ [ 131071 ] in
+  let t = { t with fields = [ { kind = 1; first = 0; width = 17; seen } ] } in
+  print_s
+    [%sexp
+      (Or_error.map (Learn.new_message t) ~f:(fun (field, message) ->
+         Learn.field_value t field message.bits)
+       : int Or_error.t)];
+  [%expect {| (Ok 65536) |}]
+;;
+
 (* Synthetic protocols with known answers. *)
 
 let protocol ?(lsb_first = true) ?(rules = []) ~coding ~unit_s ~idle ~kinds ~gap () =

@@ -978,12 +978,11 @@ let new_message ?value t =
           [%message "the field cannot hold the value" (v : int) ~bits:(field.width : int)]
       | Some v -> Ok v
       | None ->
-        (match
-           List.init (1 lsl Int.min field.width 16) ~f:Fn.id
-           |> List.find ~f:(fun v -> not (List.mem field.seen v ~equal))
-         with
-         | Some v -> Ok v
-         | None ->
+        let seen = Int.Set.of_list field.seen in
+        let rec least v = if Set.mem seen v then least (v + 1) else v in
+        (match least 0 with
+         | v when field.width >= Int.num_bits - 1 || v < 1 lsl field.width -> Ok v
+         | _ ->
            Or_error.error_s
              [%message
                "every value of the field was recorded"
