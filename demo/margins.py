@@ -80,6 +80,7 @@ def reset_chip():
     time.sleep(2)
 
 
+NO_LOG = "no log"
 # what bench.load and demo_margins.run_point read of a point
 FIRMWARE = ["config", "words", "load", "certificate", "loaded", "floor", "single_edge"]
 
@@ -126,7 +127,7 @@ def run_point(args, sweep, point, where):
             return out
         (where / ("attempt%d.txt" % attempt)).write_text(json.dumps(out))
         reset_chip()
-    return out or {"error": "no log"}
+    return out or {"error": NO_LOG}
 
 
 def crc8(data):
@@ -323,6 +324,7 @@ def run(args):
     subprocess.run([str(ROOT / "demo/capture.sh"), str(out / "prime.sr"), "200"],
                    env=dict(os.environ, ANALYSER="B"), capture_output=True, timeout=120)
     cycles = args.cycles and {int(c) for c in args.cycles.split(",")}
+    missed = 0
     for sweep in margins["sweeps"]:
         if args.part and sweep["part"] != args.part:
             continue
@@ -337,6 +339,11 @@ def run(args):
                 continue
             started = time.monotonic()
             got = run_point(args, sweep, point, where)
+            if got.get("error") == NO_LOG:
+                print("%s %s %s: %s, so not measured" % (
+                    sweep["part"], sweep["parameter"], fmt_ns(point["ns"]), NO_LOG), flush=True)
+                missed += 1
+                continue
             ok, lines = judge(sweep, got, args.repeats)
             result = {"part": sweep["part"], "parameter": sweep["parameter"],
                       "cycles": point["cycles"], "ns": point["ns"], "label": point["label"],
@@ -349,6 +356,8 @@ def run(args):
                 args.repeats, result["wire"].get("on_wire", ""),
                 time.monotonic() - started,
                 "" if point["in_spec"] else "(OUT OF SPEC)"), flush=True)
+    if missed:
+        sys.exit("%d points left no log, so run again to measure them" % missed)
 
 
 def analyse(args):

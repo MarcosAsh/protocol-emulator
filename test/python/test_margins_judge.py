@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Checks that demo/margins.py judges a DS18B20 sweep from the replies alone. With no part on
 # the wire every read is 0xff, before the sweep and during it, and no point may pass.
+import contextlib
+import io
 import json
 import os
 import sys
@@ -63,6 +65,32 @@ def test_a_point_that_never_starts_has_no_log():
     assert out == {"error": "no log"}, out
 
 
+def test_a_point_with_no_log_is_not_kept():
+    """No result is saved, so the next run measures the point, and this run fails."""
+    stubbed = margins.run_point, margins.reset_chip, margins.subprocess
+    margins.run_point = lambda *args: {"error": "no log"}
+    margins.reset_chip = lambda: None
+    margins.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None)
+    try:
+        with tempfile.TemporaryDirectory() as where:
+            point = dict(POINT, cycles=17, ns=354, label="", in_spec=True)
+            sweep = {"part": "SK6812", "parameter": "T0H", "points": [point]}
+            (Path(where) / "margins").write_text(json.dumps({"sweeps": [sweep]}))
+            args = types.SimpleNamespace(margins=Path(where) / "margins", out=where, part=None,
+                                         parameter=None, repeats=2, cycles=None, again=False,
+                                         pico="fake")
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    margins.run(args)
+            except SystemExit as stop:
+                assert "1 point" in stop.code, stop.code
+            else:
+                raise AssertionError("the run passed")
+            assert not list(Path(where).rglob("result.json"))
+    finally:
+        margins.run_point, margins.reset_chip, margins.subprocess = stubbed
+
+
 def test_a_point_carries_its_certificate():
     """The Pico's bench.load certifies what the point's script hands it."""
     ran, certified = [], []
@@ -113,4 +141,5 @@ def test_clear_fails_if_the_log_stays():
 test_no_part_passes_no_point()
 test_a_point_that_never_starts_has_no_log()
 test_clear_fails_if_the_log_stays()
+test_a_point_with_no_log_is_not_kept()
 test_a_point_carries_its_certificate()
