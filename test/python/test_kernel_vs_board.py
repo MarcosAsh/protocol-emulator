@@ -2,7 +2,12 @@
 # Checks how demo/kernel_vs_board.py reads the Pico's lines. Each pairing of the kernel's
 # verdict and what the board did gets its own word, and a late accepted variant is unsound.
 # With the chip's check on, the board is held to chip_model.
+import contextlib
+import io
+import json
+import pathlib
 import sys
+import tempfile
 
 sys.path.insert(0, sys.argv[1])
 import kernel_vs_board as kvb
@@ -21,7 +26,7 @@ def test_broken():
     fine = [run(1, "ok accepted, on time"), run(2, "gap the chip refuses"),
             run(3, "pessimism refused, on time")]
     assert not kvb.broken(fine)
-    for word in ("UNSOUND", "MISMATCH", "BUG"):
+    for word in ("UNSOUND", "MISMATCH", "BUG", "inconclusive"):
         assert kvb.broken(fine + [run(4, word + " x")]), word
     # a rerun replaces the variant's earlier row
     assert not kvb.broken([run(1, "UNSOUND x"), run(1, "ok accepted, on time")])
@@ -63,6 +68,9 @@ def test_chip_outcomes():
     assert verdict(False, started, chip=True, model=no) == "BUG"
     result = dict(kvb.parse(refused), chip=True)
     assert "spacing" in kvb.outcome({"accepted": True, "chip_model": no}, result)
+    elsewhere = "refused: pc 10: spacing"
+    assert verdict(False, refused, chip=True, model=elsewhere) == "MISMATCH"
+    assert verdict(True, refused, chip=True, model=elsewhere) == "MISMATCH"
 
 
 def test_summary():
@@ -83,8 +91,53 @@ def test_batch_script():
     assert "[[\"jtag\", 1, [1, 2], [3]]]" in kvb.batch_script([variant], chip=True)
 
 
+def command(said, *args, model="accepted"):
+    """Runs the command on one variant, the Pico answering each run with `said`. Returns the
+    exit status and the last outcome."""
+    kept = kvb.mpremote, kvb.load_bitstream, sys.argv
+    runs = []
+
+    def mpremote(*command, log):
+        if command[0] == "run":
+            runs.append(command)
+            assert len(runs) < 10, "the command never gives up"
+            return said
+        return ""
+
+    kvb.mpremote, kvb.load_bitstream = mpremote, lambda bitstream, log: None
+    try:
+        with tempfile.TemporaryDirectory() as where:
+            where = pathlib.Path(where)
+            variant = {"firmware": "uart_tx", "k": 3, "words": [1], "certificate": [2],
+                       "wait_pc": 5, "slack": 2, "accepted": True, "chip_model": model}
+            (where / "variants").write_text(json.dumps(variant))
+            (where / "bit").write_bytes(b"")
+            results = where / "results.jsonl"
+            sys.argv = ["kernel_vs_board.py", str(where / "variants"), "--bitstream",
+                        str(where / "bit"), "--out", str(where), *args]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    kvb.main()
+            except SystemExit as stop:
+                rows = results.read_text().splitlines() if results.exists() else []
+                return stop.code, json.loads(rows[-1])["outcome"] if rows else None
+    finally:
+        kvb.mpremote, kvb.load_bitstream, sys.argv = kept
+
+
+def test_command():
+    clean = "RESULT uart_tx 3 ran 28 0 0 0 0\nDONE\n"
+    logger = "RESULT uart_tx 3 ran 28 0 0 0 8\n"
+    assert command(clean) == (0, "ok accepted, on time")
+    status, outcome = command(logger)
+    assert status and outcome.startswith("inconclusive"), (status, outcome)
+    status, outcome = command(logger, "--chip", model="refused: pc 9: spacing")
+    assert status and outcome.startswith("MISMATCH"), (status, outcome)
+
+
 test_outcomes()
 test_chip_outcomes()
 test_summary()
 test_batch_script()
 test_broken()
+test_command()

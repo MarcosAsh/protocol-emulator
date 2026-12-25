@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,10 @@ def chip_outcome(variant, result):
             return "BUG a refused program started"
         if model == "accepted":
             return "MISMATCH the chip refused what its model accepts"
+        pc = re.match(r"refused: pc (\d+)", model)
+        if pc and int(pc[1]) != result["chip_pc"]:
+            return "MISMATCH the chip refused at pc %d, its model at pc %s" % (
+                result["chip_pc"], pc[1])
         if variant["accepted"]:
             return "gap the chip refuses what the kernel accepts, %s" % model
         return "ok refused by both"
@@ -104,9 +109,11 @@ def chip_outcome(variant, result):
 
 
 def broken(results):
-    """Whether the last run of any variant contradicts the kernel or the chip's model."""
+    """Whether the last run of any variant contradicts the kernel or the chip's model, or
+    was inconclusive."""
     last = {(r["firmware"], r["k"]): r["outcome"] for r in results}
-    return any(o.startswith(("UNSOUND", "MISMATCH", "BUG")) for o in last.values())
+    return any(o.startswith(("UNSOUND", "MISMATCH", "BUG", "inconclusive"))
+               for o in last.values())
 
 
 def summary(variants, results):
@@ -209,7 +216,8 @@ def main():
                     retried.add((r["firmware"], r["k"]))
                     got = got[:got.index(r)]
                     break
-                r["outcome"] = "inconclusive the logger faulted twice"
+                if not r["outcome"].startswith("MISMATCH"):
+                    r["outcome"] = "inconclusive the logger faulted twice"
         for r in got:
             print("%-18s k=%-4d %s" % (r["firmware"], r["k"], r["outcome"]), flush=True)
             results.append(r)
