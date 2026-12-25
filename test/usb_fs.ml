@@ -371,6 +371,138 @@ end
 
 let certified = Certified.plain ~no_wrap:true ~any_data:true "usb_fs_device" device config
 
+open Pin_trace
+module Reg = Host_port.Reg
+
+(* An SOF, which the device ignores, then GET_DESCRIPTOR for eight bytes of the device
+   descriptor, twice: the first has a data bit inverted, so the device keeps quiet. Then a
+   report on endpoint 1 whose 0xff bytes need stuff bits. The device looks for a queued
+   reply only after a packet, so the first IN for each reply gets a NAK. *)
+let scenario =
+  let bit_period = 4
+  and address = 0 in
+  (* the certificate's check and the start take some 151k cycles *)
+  let at bits = 160_000 + (bits * bit_period) in
+  let sof = Usb.token ~address:1 ~pid:0xa5 ~endpoint:0
+  and setup = Usb.token ~address ~pid:0x2d ~endpoint:0
+  and in_ endpoint = Usb.token ~address ~pid:0x69 ~endpoint
+  and out = Usb.token ~address ~pid:0xe1 ~endpoint:0 in
+  let get_descriptor =
+    Usb.data ~pid:Usb.data0 [ 0x80; 0x06; 0x00; 0x01; 0x00; 0x00; 0x08; 0x00 ]
+  in
+  let corrupt =
+    List.mapi get_descriptor ~f:(fun n byte -> if n = 1 then byte lxor 0x08 else byte)
+  in
+  let descriptor = [ Usb.data1; 0x12; 0x01; 0x10; 0x01; 0x00; 0x00; 0x00; 0x08 ] in
+  let report = [ Usb.data0; 0xff; 0xff; 0xff; 0x7f; 0xfe; 0x00; 0xff; 0xff ] in
+  let host =
+    [ at 0, [ sof; setup; corrupt ]
+    ; at 200, [ setup; get_descriptor ]
+    ; at 700, [ in_ 0 ]
+    ; at 775, [ in_ 0 ]
+    ; at 950, [ out; Usb.data ~pid:Usb.data1 [] ]
+    ; at 1250, [ in_ 1 ]
+    ; at 1325, [ in_ 1 ]
+    ]
+  in
+  let layout = Layout.create [ descriptor; report ] in
+  let reply ~endpoint packet =
+    [ in_token ~address ~endpoint; Layout.address layout packet ]
+  in
+  let program = Asm.assemble device |> ok_exn in
+  { Scenario.name = "usb_fs"
+  ; (* swapped, as the host idles with [dm] high *)
+    peer = Usb.host_on ~dp:dm_pin ~dm:dp_pin ~bit_period host
+  ; script =
+      (* the line table first, since writing it ends the certification, and the records
+         last, since the certificate goes at address 0 too *)
+      [ Step.Write (Reg.line_addr, [ 0 ]); Write (Reg.line, Line_code.words line_table) ]
+      @ Scenario.load
+          ~config:(Asm.Program.configure program config)
+          ~program:(Asm.Program.words program |> ok_exn)
+          ()
+      @ [ Write (Reg.data_addr, [ 0 ])
+        ; Write (Reg.data, List.take (Array.to_list layout.words) 40)
+          (* the last record ends at word 31 *)
+        ; Write (Reg.tx, [ in_token ~address ~endpoint:0 ])
+        ; Write (Reg.frame_base, [ rx_base ])
+          (* full speed on D+, armed again after each packet *)
+        ; Write (Reg.frame_control, [ 0x83 lor (dp_pin lsl 2) ])
+        ; Scenario.start
+          (* Fails if the check outlasts the host's wait: the device misses the SETUP. *)
+        ; Until (at 0)
+        ; Until (at 370)
+          (* the second SETUP's first word, which the device takes for the data it still
+             waits for, then the request's five *)
+        ; Read (Reg.rx, 6)
+        ; Write (Reg.tx, reply ~endpoint:0 descriptor)
+        ; Until (at 1060)
+        ; Read (Reg.rx, 2)
+        ; Write (Reg.tx, reply ~endpoint:1 report)
+        ; Until (at 1510)
+        ; Read (Reg.rx, 1)
+        ]
+  ; sigrok =
+      Some
+        { clock_hz = 48_000_000
+        ; (* not usb_request, which can't follow a SETUP sent twice *)
+          decoders =
+            [ String.concat
+                ~sep:","
+                [ Sigrok.decoder
+                    "usb_signalling"
+                    ~pins:[ "dp", dp_pin; "dm", dm_pin ]
+                    ~options:[ "signalling", "full-speed" ]
+                ; Sigrok.decoder "usb_packet" ~options:[ "signalling", "full-speed" ]
+                ]
+            ]
+        ; expect =
+            [ ( (* every packet, and the one wrong CRC-16 *)
+                "usb_packet=packet:crc16-err"
+              , Sigrok.lines
+                  "usb_packet"
+                  [ "SOF 1"
+                  ; "SETUP ADDR 0 EP 0"
+                  ; "CRC16 ERROR: 0x94EB"
+                  ; "DATA0 [ 88 06 00 01 00 00 08 00 ]"
+                  ; "SETUP ADDR 0 EP 0"
+                  ; "DATA0 [ 80 06 00 01 00 00 08 00 ]"
+                  ; "ACK"
+                  ; "IN ADDR 0 EP 0"
+                  ; "NAK"
+                  ; "IN ADDR 0 EP 0"
+                  ; "DATA1 [ 12 01 10 01 00 00 00 08 ]"
+                  ; "ACK"
+                  ; "OUT ADDR 0 EP 0"
+                  ; "DATA1 [ ]"
+                  ; "ACK"
+                  ; "IN ADDR 0 EP 1"
+                  ; "NAK"
+                  ; "IN ADDR 0 EP 1"
+                  ; "DATA0 [ FF FF FF 7F FE 00 FF FF ]"
+                  ; "ACK"
+                  ] )
+            ]
+        ; joins_after = None
+        ; rejected = None
+        ; (* A bit time of the first IN's address inverted on both lines: a wrong CRC-5. *)
+          teeth =
+            [ [ Flip { pin = dp_pin; edge = 263; after = 0; cycles = bit_period }
+              ; Flip { pin = dm_pin; edge = 255; after = 0; cycles = bit_period }
+              ]
+            ; (* A bit time of the device's descriptor inverted: a wrong CRC-16. *)
+              [ Flip { pin = dp_pin; edge = 327; after = 4; cycles = bit_period }
+              ; Flip { pin = dm_pin; edge = 315; after = 4; cycles = bit_period }
+              ]
+            ; (* The report's second stuff bit, one bit time late: seven ones in a row. *)
+              [ Shift { pin = dp_pin; edge = 550; cycles = bit_period }
+              ; Shift { pin = dm_pin; edge = 532; cycles = bit_period }
+              ]
+            ]
+        }
+  }
+;;
+
 let protocol =
   { Protocol.name = "usb_fs"
   ; certified = [ certified ]

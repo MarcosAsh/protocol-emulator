@@ -1267,13 +1267,10 @@ let interrupt_in t ~endpoint = in_ t ~endpoint ~tries:0
 open Pin_trace
 module Reg = Host_port.Reg
 
-(* A low speed host on D+ and D-: each group of packets at its cycle, three bit times
-   apart, and an ACK two bit times after the EOP of each data packet the device sends. *)
-let low_speed_host groups () =
+(* A host on D+ and D-: each group of packets at its cycle, three bit times apart, and an
+   ACK two bit times after the EOP of each data packet the device sends. *)
+let host_on ~dp ~dm ~bit_period groups () =
   let open Protocol_models.Usb_ls in
-  let bit_period = bit_period in
-  let dp = device_dp_pin
-  and dm = device_dm_pin in
   let now = ref 0
   and pending = ref groups
   and lines = ref []
@@ -1362,7 +1359,7 @@ let scenario =
     ]
   in
   { Scenario.name = "usb"
-  ; peer = low_speed_host host
+  ; peer = host_on ~dp:device_dp_pin ~dm:device_dm_pin ~bit_period host
   ; script =
       Scenario.load
         ~assumptions:

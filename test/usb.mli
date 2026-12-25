@@ -106,4 +106,16 @@ val recording : t -> (int * (int * int option) list) list
 
 val naks : t -> int
 val faults : t -> Machine.Fault.t
+
+(** A low speed host at the pins. Swap [dp] and [dm] for a full speed one. It sends each
+    group of packets at its cycle, three bit times apart, and an ACK two bit times after
+    each data packet the device sends. *)
+val host_on
+  :  dp:int
+  -> dm:int
+  -> bit_period:int
+  -> (int * int list list) list
+  -> unit
+  -> Pin_trace.Peer.t
+
 val protocol : Protocol.t

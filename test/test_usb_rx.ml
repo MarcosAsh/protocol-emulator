@@ -1114,3 +1114,92 @@ let%expect_test "the receivers' owner waits on its status pin for a packet" =
     (Usb.data ~pid:Usb.data1 [ 0xff; 0xff; 0x3c; 0x7e; 0x01 ]);
   [%expect {| (owner_saw (9)) |}]
 ;;
+
+(* The bytes of the packet that sigrok's usb_packet prints as [line], which leaves out the
+   CRC. The decode job fails if sigrok finds one wrong. *)
+let bytes_of_annotation line =
+  match String.split line ~on:' ' with
+  | [ "ACK" ] -> [ Usb.ack ]
+  | [ "NAK" ] -> [ Usb.nak ]
+  | [ "SOF"; frame ] ->
+    let frame = Int.of_string frame in
+    Usb.token ~pid:0xa5 ~address:(frame land 0x7f) ~endpoint:(frame lsr 7)
+  | [ (("OUT" | "IN" | "SETUP") as kind); "ADDR"; address; "EP"; endpoint ] ->
+    let pid =
+      match kind with
+      | "OUT" -> 0xe1
+      | "IN" -> in_
+      | _ -> 0x2d
+    in
+    Usb.token ~pid ~address:(Int.of_string address) ~endpoint:(Int.of_string endpoint)
+  | (("DATA0" | "DATA1") as kind) :: "[" :: data ->
+    List.filter data ~f:(fun byte -> not (String.equal byte "]"))
+    |> List.map ~f:(fun byte -> Int.of_string ("0x" ^ byte))
+    |> Usb.data ~pid:(if String.equal kind "DATA0" then Usb.data0 else Usb.data1)
+  | _ -> raise_s [%message "not a packet's line" line]
+;;
+
+(* A host setting up a CP2102 serial adapter, from sigrok-dumps, sampled at 50 MS/s. The
+   file lists the packets sigrok reads there. Each must land with its bytes and CRC, and
+   be good unless it is a handshake, which has no CRC. The receiver samples at 96 MS/s, so
+   each of its samples repeats the capture's most recent one. *)
+let%expect_test "a real host and device, packet for packet as sigrok reads them" =
+  let module Harness =
+    Hardcaml_test_harness.Lws_harness.Make (Usb_frame_rx.I) (Usb_frame_rx.O)
+  in
+  let notes, runs =
+    In_channel.read_lines "captures/usb_cp2102.trace"
+    |> List.partition_tf ~f:(String.is_prefix ~prefix:"#")
+  in
+  let sent =
+    List.filter_map notes ~f:(String.chop_prefix ~prefix:"# sigrok expect usb_packet-1: ")
+    |> List.map ~f:(fun line ->
+      let bytes = bytes_of_annotation line in
+      Manchester_line.words bytes, List.length bytes > 1)
+  in
+  let levels =
+    Array.concat_map (Array.of_list runs) ~f:(fun run ->
+      match String.split run ~on:' ' with
+      | samples :: _ :: uio_in :: _ ->
+        Array.create ~len:(Int.of_string samples) (Int.of_string ("0x" ^ uio_in))
+      | _ -> raise_s [%message "not a trace line" run])
+  in
+  let received = Queue.create () in
+  Harness.run ~create:Usb_frame_rx.hierarchical (fun (h @ local) ~inputs ~outputs ->
+    let outputs = Before_and_after_edge.after_edge outputs in
+    let flag x = Bits.to_bool !x in
+    inputs.clocking.clear := Bits.vdd;
+    Lws.step h;
+    inputs.clocking.clear := Bits.gnd;
+    inputs.may_write := Bits.vdd;
+    inputs.control.rearm := Bits.vdd;
+    inputs.control.arm := Bits.vdd;
+    Lws.step h;
+    inputs.control.arm := Bits.gnd;
+    let words = Queue.create () in
+    let was_finished = ref false in
+    for cycle = 0 to (Array.length levels * 48 / 50) - 1 do
+      let samples pin =
+        List.init 2 ~f:(fun k -> (levels.(((2 * cycle) + k) * 50 / 96) lsr pin) land 1)
+        |> List.rev
+        |> Bits.of_bit_list
+      in
+      inputs.dp := samples 0;
+      inputs.dm := samples 1;
+      Lws.step h;
+      if flag outputs.write.valid
+      then Queue.enqueue words (Bits.to_unsigned_int !(outputs.write.data));
+      let finished = flag outputs.status.finished in
+      if finished && not !was_finished
+      then (
+        Queue.enqueue received (Queue.to_list words, flag outputs.status.good);
+        Queue.clear words);
+      was_finished := finished
+    done);
+  let received = Queue.to_list received in
+  [%test_result: (Int.Hex.t list * bool) list] received ~expect:sent;
+  print_s
+    [%message
+      "" ~packets:(List.length received : int) ~good:(List.count received ~f:snd : int)];
+  [%expect {| ((packets 417) (good 242)) |}]
+;;

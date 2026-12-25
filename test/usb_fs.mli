@@ -66,4 +66,9 @@ end
     quiet. *)
 val certified : Certified.t
 
+(** The device at the pins with a full speed host. It is in [Pin_scenarios.all] and not in
+    [protocol], since [Protocol.lockstep] runs a protocol's scenarios on an engine with no
+    receiver beside it. *)
+val scenario : Pin_trace.Scenario.t
+
 val protocol : Protocol.t
