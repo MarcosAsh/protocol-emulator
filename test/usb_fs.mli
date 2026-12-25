@@ -31,7 +31,11 @@ val turnaround : int
 (** The device. Host sends its endpoint 0 IN token word first. An IN matching the pending
     reply's token word gets its record if in the fifo, else a NAK. A SETUP or OUT to
     endpoint 0 readies an ACK. With nothing pending it takes the next fifo word: a reply's
-    IN token word and record address, or another IN token word, the new address. *)
+    IN token word and record address, or another IN token word, the new address.
+
+    With the rx fifo full a SETUP gets no answer, as USB allows it no NAK, and an OUT gets
+    a NAK, so the host sends either again. The ACK goes out before the program can tell
+    that only part of a SETUP's five words fit, and then the push overflows, a fault. *)
 val device : string
 
 (** The firmware that sends a reply from the record at x, its SYNC [turnaround] cycles

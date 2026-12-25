@@ -126,7 +126,7 @@ let%expect_test "the kernel refuses each row moved by a cycle" =
     (xy2_100 (phase 62) (arm 0) (capture 0) (accepted ()))
     (lfast (phase 116) (arm 0) (capture 0) (accepted ()))
     (tdm_audio (phase 0) (arm 0) (capture 0) (accepted ()))
-    (usb_fs_device (phase 122) (arm 0) (capture 0) (accepted ()))
+    (usb_fs_device (phase 130) (arm 0) (capture 0) (accepted ()))
     (dali (phase 48) (arm 0) (capture 0) (accepted ()))
     (lin (phase 94) (arm 0) (capture 0) (accepted ()))
     (spdif (phase 206) (arm 0) (capture 0) (accepted ()))
