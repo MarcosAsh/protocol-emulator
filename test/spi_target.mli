@@ -1,8 +1,9 @@
 (** SPI target in any of the four modes, MSB first. It shifts only while CS is low, drives
     MISO to 0 while CS is high, and pushes each byte it takes. CS rising inside a byte
-    drops that byte's bits and reply. Replies are host words [byte lsl 8], fetched as the
-    previous byte ends (or at the start). A reply the frame never clocks is kept for the
-    next frame's first byte. With none queued the reply is 0xff. *)
+    drops that byte's bits and reply, up to the edge that samples its eighth bit. Replies
+    are host words [byte lsl 8], fetched as the previous byte ends (or at the start). A
+    reply the frame never clocks is kept for the next frame's first byte. With none queued
+    the reply is 0xff. *)
 
 open! Core
 open Protocol_emulator
@@ -29,8 +30,8 @@ val firmware : mode:Spi_cs.Mode.t -> Pins.t -> string
 val shortest_half : int
 
 (** A faster [firmware]: each MISO bit goes out as soon as the controller has sampled the
-    one before, and between bytes a three-cycle poll of MOSI, SCK and CS replaces
-    [firmware]'s poll. Same bytes, replies and frames. CS has to be [mosi + 2]. *)
+    one before, and its poll finds an SCK edge within seven cycles. Same bytes, replies
+    and frames. CS has to be [mosi + 2], and to stay high for ten cycles between frames. *)
 val fast : mode:Spi_cs.Mode.t -> Pins.t -> string
 
 val fast_config : Pins.t -> Program_config.t

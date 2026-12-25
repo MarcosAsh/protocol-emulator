@@ -110,10 +110,10 @@ let poll ~(mode : Spi_cs.Mode.t) label =
     , "" )
 ;;
 
-(* [osr] counts the byte's bits out, so x is free for the polls. A byte cut short goes
-   back to [cut], which drops the bits it took and takes the next reply. CPHA 0 shows a
-   byte's first bit before its leading edge, so the next reply's first bit goes out as a
-   byte ends, and again at the next select should CS rise instead. *)
+(* [osr] counts the byte's bits out in CPHA 0 and y in CPHA 1, so x is free for the polls.
+   A byte cut short goes back to [cut], which drops the bits it took and takes the next
+   reply. CPHA 0 shows a byte's first bit before its leading edge, so the next reply's
+   first bit goes out as a byte ends, and again at the next select should CS rise instead. *)
 let firmware ~(mode : Spi_cs.Mode.t) (pins : Pins.t) =
   let leading = Bool.to_int (not mode.cpol) in
   let trailing = 1 - leading in
@@ -131,23 +131,28 @@ deselected:
     mov osr, y               ; this byte's reply|}]
   in
   let bit, bit_idle = poll ~mode "bit" in
+  let last, last_idle = poll ~mode "last" in
   if mode.cpha
   then
     [%string
       {|%{select}%{gap ~mode}
 lead:
     out pins, 1
+    set y, 5
     wait %{trailing#Int} pin %{sck#Int}             ; trailing edge
     in pins, 1%{bit}
     out pins, 1
     wait %{trailing#Int} pin %{sck#Int}
-    in pins, 1               ; the eighth pushes the byte
-    jmp !osre, bit%{fetch "next"}
+    in pins, 1
+    jmp y--, bit             ; to the seventh bit%{last}
+    out pins, 1
+    wait %{trailing#Int} pin %{sck#Int}
+    jmp pin, cut             ; CS rose before the edge
+    in pins, 1               ; the eighth pushes the byte%{fetch "next"}
     mov osr, y
-    jmp gap%{bit_idle}
+    jmp gap%{bit_idle}%{last_idle}
 |}]
-  else (
-    let last, last_idle = poll ~mode "last" in
+  else
     [%string
       {|%{select}
     out pins, 1              ; its first bit, before the leading edge
@@ -166,13 +171,14 @@ lead:
     out pins, 1
     mov y, !null             ; for the fetch after the eighth bit
     jmp bit%{bit_idle}%{last_idle}
-|}])
+|}]
 ;;
 
+(* SCK is the jump pin, so a poll finds its edge in two cycles. *)
 let fast_config (pins : Pins.t) =
   if pins.cs <> pins.mosi + 2
   then raise_s [%message "BUG: CS has to follow SCK" (pins.mosi : int) (pins.cs : int)];
-  { (config pins) with in_count = 3 }
+  { (config pins) with in_count = 3; jmp_pin = pins.sck }
 ;;
 
 let fast_shortest_half = 9
@@ -187,67 +193,102 @@ let fetch_osr label =
 %{label}:|}]
 ;;
 
-(* Between bytes y holds MOSI, SCK and CS as they read with SCK idle, and the wrap polls
-   them every three cycles. Any change other than MOSI alone is a leading edge or CS
-   rising. [mov pins, ::osr] shows the reply's first bit, so osr keeps the whole reply for
-   a select that doesn't clock it. Later bits wait for the controller's sample. *)
+(* Goes to [label]_edge at SCK's leading edge and to [cut] once CS rises, with SCK read
+   every five cycles at most and CS every ten. y holds the idle pins with MOSI as last
+   seen. [enter] is a round of the loop, which saves the jump to it. *)
+let fast_poll ~(mode : Spi_cs.Mode.t) ~cut label =
+  let jmp_edge =
+    [%string {|jmp %{if mode.cpol then "!pin" else "pin"}, %{label}_edge|}]
+  in
+  let enter =
+    [%string
+      {|
+    %{jmp_edge}
+    mov x, pins
+    jmp x!=y, %{label}_moved
+    %{jmp_edge}
+    jmp %{label}|}]
+  in
+  let loop =
+    [%string
+      {|
+%{label}_moved:
+    %{jmp_edge}
+    xor y, 1
+    jmp x!=y, %{cut}            ; more than MOSI moved: CS rose
+%{label}:%{enter}
+%{label}_edge:|}]
+  in
+  enter, loop
+;;
+
+(* [mov pins, ::osr] shows the reply's first bit, so osr keeps the whole reply for a
+   select that doesn't clock it. Later bits wait for the controller's sample. The next
+   reply is fetched before the eighth bit, so a byte cut there fetches none. *)
 let fast ~(mode : Spi_cs.Mode.t) (pins : Pins.t) =
-  let leading = Bool.to_int (not mode.cpol) in
-  let trailing = 1 - leading in
-  let sample, shift = if mode.cpha then trailing, leading else leading, trailing in
+  let idle = Bool.to_int mode.cpol in
   let sck = pins.sck
   and cs = pins.cs in
-  let first =
-    if mode.cpha
-    then [%string {|
-    wait %{sample#Int} pin %{sck#Int}
-    in pins, 1|}]
-    else {|
-    in x, 1                  ; MOSI as the poll read it, at the leading edge|}
+  let enter_first, first = fast_poll ~mode ~cut:"deselected" "first" in
+  let _, bit = fast_poll ~mode ~cut:"cut" "bit" in
+  let enter_last, last = fast_poll ~mode ~cut:"drop" "last" in
+  let trailing =
+    [%string {|
+    wait %{idle#Int} pin %{sck#Int}             ; trailing edge|}]
   in
-  let idle_y = if mode.cpol then {|
-    xor y, 2|} else "" in
-  let idle =
-    if mode.cpha then "" else [%string {|
-    wait %{trailing#Int} pin %{sck#Int}|}]
+  (* the sample and the next bit out, on whichever side of the trailing edge *)
+  let take next =
+    if mode.cpha
+    then [%string {|%{trailing}
+    in pins, 1%{next}|}]
+    else [%string {|
+    in pins, 1%{next}%{trailing}|}]
+  in
+  let first_taken =
+    take {|
+    out null, 1              ; the first bit, shown already
+    out pins, 1|}
+  in
+  let bit_taken =
+    take
+      {|
+    out pins, 1              ; the next bit, once the controller has this one|}
+  in
+  let eighth =
+    if mode.cpha
+    then
+      [%string
+        {|%{trailing}
+    mov pins, ::osr          ; the next reply's first bit
+    mov x, pins
+    jmp x!=y, eighth_moved
+    in x, 1                  ; pushes the byte
+    jmp first
+eighth_moved:
+    xor y, 1
+    jmp x!=y, drop           ; CS rose before the edge
+    in x, 1%{enter_first}|}]
+    else
+      [%string
+        {|
+    in pins, 1               ; pushes the byte
+    mov pins, ::osr          ; the next reply's first bit%{trailing}
+    jmp first|}]
   in
   [%string
     {|%{fetch_osr "start"}
+    set y, %{2 * idle#Int}                 ; SCK idle and CS low
     wait 1 pin %{cs#Int}             ; not part way into a frame
+drop:
+    mov isr, null            ; no bits from before
 deselected:
     set pins, 0              ; MISO let go
     wait 0 pin %{cs#Int}             ; selected
-    mov pins, ::osr          ; the reply's first bit
-    mov isr, null
-    in pins, 1
-    mov y, isr               ; MOSI, with CS low and SCK idle, should SCK have moved%{idle_y}
-    mov isr, null            ; no bits from before
-.wrap_target
-watch:
-    mov x, pins
-    jmp x!=y, changed
-.wrap
-changed:
-    xor y, 1                 ; what MOSI moving alone reads
-    jmp x!=y, edge
-    jmp watch
-edge:
-    jmp pin, deselected      ; CS rose instead%{first}
-    out null, 1              ; the first bit, shown already
-    out pins, 1
-    set x, 5
-bit:
-    wait %{shift#Int} pin %{sck#Int}
-    wait %{sample#Int} pin %{sck#Int}
-    in pins, 1
-    out pins, 1              ; the next bit, once the controller has this one
-    jmp x--, bit%{fetch_osr "fetched"}
-    wait %{shift#Int} pin %{sck#Int}
-    wait %{sample#Int} pin %{sck#Int}             ; the eighth
-    in pins, 1               ; pushes the byte
-    mov pins, ::osr          ; the next reply's first bit%{idle}
-    mov y, pins
-    jmp watch
+    mov pins, ::osr          ; the reply's first bit%{enter_first}%{first}%{first_taken}
+    jmp bit%{bit}%{bit_taken}
+    jmp !osre, bit           ; to the seventh bit%{fetch_osr "next"}%{enter_last}%{last}%{eighth}
+cut:%{fetch_osr "after_cut"}
+    jmp drop
 |}]
 ;;
 

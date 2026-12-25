@@ -289,13 +289,13 @@ let%expect_test "the checker agrees with the model on every firmware" =
     spi_cs_mode2_default_pins     8698  accepted
     spi_cs_mode3_default_pins     8698  accepted
     spi_target_mode0              9256  accepted
-    spi_target_mode1              8949  accepted
+    spi_target_mode1              9386  accepted
     spi_target_mode2              9422  accepted
-    spi_target_mode3              9058  accepted
-    spi_target_fast_mode0         8799  accepted
-    spi_target_fast_mode1         8802  accepted
-    spi_target_fast_mode2         8802  accepted
-    spi_target_fast_mode3         8805  accepted
+    spi_target_mode3              9567  accepted
+    spi_target_fast_mode0         9978  accepted
+    spi_target_fast_mode1        10246  accepted
+    spi_target_fast_mode2         9978  accepted
+    spi_target_fast_mode3        10246  accepted
     swd                          13926  accepted
     table                        10310  accepted
     table_open_drain             10310  accepted

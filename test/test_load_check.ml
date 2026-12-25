@@ -101,13 +101,13 @@ let%expect_test "every firmware against the chip's walk" =
     spi_cs_mode2_default_pins     43     25  accepted
     spi_cs_mode3_default_pins     43     25  accepted
     spi_target_mode0              47     35  accepted
-    spi_target_mode1              35     26  accepted
+    spi_target_mode1              47     39  accepted
     spi_target_mode2              45     43  accepted
-    spi_target_mode3              34     31  accepted
-    spi_target_fast_mode0         36     27  accepted
-    spi_target_fast_mode1         36     27  accepted
-    spi_target_fast_mode2         37     27  accepted
-    spi_target_fast_mode3         37     27  accepted
+    spi_target_mode3              45     45  accepted
+    spi_target_fast_mode0         63     47  accepted
+    spi_target_fast_mode1         73     50  accepted
+    spi_target_fast_mode2         63     47  accepted
+    spi_target_fast_mode3         73     50  accepted
     swd                          232    179  accepted
     table                        112     87  accepted
     table_open_drain             112     87  accepted

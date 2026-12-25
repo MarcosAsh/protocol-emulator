@@ -92,17 +92,18 @@ let%expect_test "the kernel accepts the fast target in every mode" =
           ~kernel:(Kernel.check ~config ~words table : unit Or_error.t)]);
   [%expect
     {|
-    ((mode 0) (words 36) (kernel (Ok ())))
-    ((mode 1) (words 36) (kernel (Ok ())))
-    ((mode 2) (words 37) (kernel (Ok ())))
-    ((mode 3) (words 37) (kernel (Ok ())))
+    ((mode 0) (words 63) (kernel (Ok ())))
+    ((mode 1) (words 73) (kernel (Ok ())))
+    ((mode 2) (words 63) (kernel (Ok ())))
+    ((mode 3) (words 73) (kernel (Ok ())))
     |}]
 ;;
 
 (* A controller on its own clock, across the pads, in ns. Each pin reaches the core
    through the top's two flops. MISO is read [delay] after the chip's edge that drives it,
    covering the pad, board and controller's setup. CS falls and rises a half period from
-   SCK and stays high two half periods or 10 cycles, whichever is longer. *)
+   SCK and stays high two half periods or 10 cycles, whichever is longer. With [cut], a
+   frame that many bits long comes first. *)
 module Over_pads = struct
   let cycle = 1000. /. 48.
   let flops = 2
@@ -126,15 +127,13 @@ module Over_pads = struct
     ; finish : float
     }
 
-  let plan ~(mode : Spi_cs.Mode.t) ~half ~phase =
+  let bits byte = List.init 8 ~f:(fun i -> (byte lsr (7 - i)) land 1)
+
+  let plan ~cut ~(mode : Spi_cs.Mode.t) ~half ~phase =
     let idle = Bool.to_int mode.cpol in
     let deselect = Float.max (2. *. half) (10. *. cycle) in
     let start = (40. +. phase) *. cycle in
-    let frame (moves, samples, select) bytes =
-      let bits =
-        List.concat_map bytes ~f:(fun byte ->
-          List.init 8 ~f:(fun i -> (byte lsr (7 - i)) land 1))
-      in
+    let frame (moves, samples, select) bits =
       let first = select +. half in
       let edges =
         List.concat_mapi bits ~f:(fun k bit ->
@@ -157,7 +156,15 @@ module Over_pads = struct
       , samples @ sampled
       , rise +. deselect )
     in
-    let moves, samples, finish = List.fold frames ~init:([], [], start) ~f:frame in
+    let moves, _, start =
+      if cut = 0
+      then [], [], start
+      else frame ([], [], start) (List.init cut ~f:(fun _ -> 1))
+    in
+    let moves, samples, finish =
+      List.map frames ~f:(List.concat_map ~f:bits)
+      |> List.fold ~init:(moves, [], start) ~f:frame
+    in
     { moves =
         List.stable_sort moves ~compare:(fun (a, _, _) (b, _, _) -> Float.compare a b)
     ; samples
@@ -188,8 +195,8 @@ module Over_pads = struct
 
   (* The bytes the target pushed and the replies the controller read, run on the model, or
      on the RTL beside it when [rtl] is set. [None] if the two disagree. *)
-  let run ?(rtl = false) ~(timed : Timed_program.t) ~mode ~half ~phase () =
-    let plan = plan ~mode ~half:(half *. cycle) ~phase in
+  let run ?(rtl = false) ?(cut = 0) ~(timed : Timed_program.t) ~mode ~half ~phase () =
+    let plan = plan ~cut ~mode ~half:(half *. cycle) ~phase in
     let cycles = Float.iround_up_exn (plan.finish /. cycle) + 40 in
     let config = Timed_program.config timed in
     let program = Timed_program.words timed in
@@ -200,7 +207,8 @@ module Over_pads = struct
       miso.(!step) <- (m.pin_out lsr pins.miso) land 1;
       incr step
     in
-    let preload = List.map replies ~f:(fun byte -> byte lsl 8) in
+    let lost = if cut = 0 then [] else [ 0x2d ] in
+    let preload = List.map (lost @ replies) ~f:(fun byte -> byte lsl 8) in
     let pushed =
       if rtl
       then (
@@ -232,9 +240,9 @@ module Over_pads = struct
     Option.map pushed ~f:(fun pushed -> pushed, read)
   ;;
 
-  let passes ?rtl ~timed ~mode half =
+  let passes ?rtl ?cut ~timed ~mode half =
     List.for_all phases ~f:(fun phase ->
-      match run ?rtl ~timed ~mode ~half ~phase () with
+      match run ?rtl ?cut ~timed ~mode ~half ~phase () with
       | Some (pushed, read) ->
         [%equal: int list] pushed sent && [%equal: int list] read replies
       | None -> false)
@@ -243,17 +251,19 @@ module Over_pads = struct
   (* Walks down from [most] a quarter cycle at a time to the last value before a failure. *)
   let most = 16.
 
-  let least ~timed ~mode =
+  let least ?cut ~timed ~mode () =
+    let passes = passes ?cut ~timed ~mode in
     let rec down half =
       let lower = half -. 0.25 in
-      if Float.( > ) lower 0. && passes ~timed ~mode lower then down lower else half
+      if Float.( > ) lower 0. && passes lower then down lower else half
     in
-    if passes ~timed ~mode most then Some (down most) else None
+    if passes most then Some (down most) else None
   ;;
 end
 
 (* The smallest half period, in quarter cycles, from which every one up to 16 passes in
-   every phase on the model, and on the RTL at that value. SCK is in MHz at 48 MHz. *)
+   every phase on the model, and on the RTL at that value. SCK is in MHz at 48 MHz. The
+   last column is the same after a frame of one, four or seven bits. *)
 let%expect_test "the least half period over the pads" =
   List.iter targets ~f:(fun (name, source, config, _) ->
     List.iter Spi_cs.Mode.all ~f:(fun mode ->
@@ -262,7 +272,12 @@ let%expect_test "the least half period over the pads" =
           ~config:(config Over_pads.pins)
           (source ~mode Over_pads.pins)
       in
-      let least = Over_pads.least ~timed ~mode in
+      let least = Over_pads.least ~timed ~mode () in
+      let after_a_cut =
+        List.map [ 1; 4; 7 ] ~f:(fun cut -> Over_pads.least ~cut ~timed ~mode ())
+        |> Option.all
+        |> Option.bind ~f:(List.max_elt ~compare:Float.compare)
+      in
       let rtl =
         Option.map least ~f:(fun half -> Over_pads.passes ~rtl:true ~timed ~mode half)
       in
@@ -273,46 +288,54 @@ let%expect_test "the least half period over the pads" =
             ~mode:(Spi_cs.Mode.to_int mode : int)
             (least : float option)
             (mhz : string option)
-            (rtl : bool option)]));
+            (rtl : bool option)
+            (after_a_cut : float option)]));
   [%expect
     {|
-    (firmware (mode 0) (least (14)) (mhz (1.71)) (rtl (true)))
-    (firmware (mode 1) (least (16)) (mhz (1.50)) (rtl (true)))
-    (firmware (mode 2) (least (14)) (mhz (1.71)) (rtl (true)))
-    (firmware (mode 3) (least (16)) (mhz (1.50)) (rtl (true)))
-    (fast (mode 0) (least (8)) (mhz (3.00)) (rtl (true)))
-    (fast (mode 1) (least (5.5)) (mhz (4.36)) (rtl (true)))
-    (fast (mode 2) (least (8)) (mhz (3.00)) (rtl (true)))
-    (fast (mode 3) (least (5.75)) (mhz (4.17)) (rtl (true)))
+    (firmware (mode 0) (least (14)) (mhz (1.71)) (rtl (true)) (after_a_cut (14)))
+    (firmware (mode 1) (least (16)) (mhz (1.50)) (rtl (true)) (after_a_cut (16)))
+    (firmware (mode 2) (least (14)) (mhz (1.71)) (rtl (true)) (after_a_cut (14)))
+    (firmware (mode 3) (least (16)) (mhz (1.50)) (rtl (true)) (after_a_cut (16)))
+    (fast (mode 0) (least (7.5)) (mhz (3.20)) (rtl (true)) (after_a_cut (8.25)))
+    (fast (mode 1) (least (5.5)) (mhz (4.36)) (rtl (true)) (after_a_cut (5.5)))
+    (fast (mode 2) (least (7.5)) (mhz (3.20)) (rtl (true)) (after_a_cut (8.25)))
+    (fast (mode 3) (least (5.5)) (mhz (4.36)) (rtl (true)) (after_a_cut (5.5)))
     |}]
 ;;
 
-(* CS rising inside a byte drops that byte: the bits it took and its reply. The frames
-   after it line up again, in every mode. *)
-let%expect_test "a frame cut short inside a byte loses that byte and no more" =
-  let pins = Spi_target.pads in
-  let run (mode : Spi_cs.Mode.t) frames =
-    let timed =
-      Timed_program.of_source_exn
-        ~config:(Spi_target.config pins)
-        (Spi_target.firmware ~mode pins)
-    in
+(* A target on the model with the pins moved by hand, SCK slow enough for either one. *)
+module By_hand = struct
+  let pins = Spi_target.pads
+  let half = 20
+
+  (* CS rises in place of the last bit's trailing edge when [late]. *)
+  type frame =
+    { bits : int list
+    ; late : bool
+    }
+
+  let frame ?(late = false) bits = { bits; late }
+  let byte = Over_pads.bits
+
+  (* The bytes pushed and what MISO held at each frame's samples. [wiggle] moves MOSI and
+     back between edges, SCK idle. *)
+  let run ?(wiggle = false) ~source ~config ~(mode : Spi_cs.Mode.t) ~replies frames =
+    let timed = Timed_program.of_source_exn ~config:(config pins) (source ~mode pins) in
+    let config = Timed_program.config timed in
     let target =
-      ref
-        (Machine.create
-           ~config:(Timed_program.config timed)
-           ~program:(Timed_program.words timed)
-         |> ok_exn)
+      ref (Machine.create ~config ~program:(Timed_program.words timed) |> ok_exn)
     in
-    List.iter [ 0x81; 0x7e; 0x42 ] ~f:(fun reply ->
-      target := Machine.write_tx !target (reply lsl 8) |> ok_exn);
+    let replies = Queue.of_list replies in
     let received = Queue.create () in
-    let half = 20 in
     let idle = Bool.to_int mode.cpol in
     (* [n] cycles at these levels, then MISO as they left it. *)
     let hold ?(cs = 0) ?(sck = idle) ?(mosi = 0) n =
       let inputs = (mosi lsl pins.mosi) lor (sck lsl pins.sck) lor (cs lsl pins.cs) in
       for _ = 1 to n do
+        if List.length !target.tx_fifo < Machine.fifo_depth
+        then
+          Option.iter (Queue.dequeue replies) ~f:(fun reply ->
+            target := Machine.write_tx !target (reply lsl 8) |> ok_exn);
         target := Machine.step !target ~inputs;
         Option.iter (Machine.read_rx !target) ~f:(fun (word, t) ->
           Queue.enqueue received word;
@@ -320,38 +343,147 @@ let%expect_test "a frame cut short inside a byte loses that byte and no more" =
       done;
       (!target.pin_out lsr pins.miso) land 1
     in
+    let idle_half ?cs mosi =
+      if wiggle
+      then (
+        let (_ : int) = hold ?cs ~mosi (half / 2) in
+        let (_ : int) = hold ?cs ~mosi:(1 - mosi) (half / 4) in
+        hold ?cs ~mosi (half / 4))
+      else hold ?cs ~mosi half
+    in
     (* MOSI holds from the edge before the one the target samples on. MISO is read at the
        end of the first half: the leading edge in CPHA 0, the trailing one in CPHA 1. *)
-    let bit mosi =
-      let first = hold ~sck:(if mode.cpha then 1 - idle else idle) ~mosi half in
-      let (_ : int) = hold ~sck:(if mode.cpha then idle else 1 - idle) ~mosi half in
-      first
+    let bit ~cs_after mosi =
+      if mode.cpha
+      then (
+        let miso = hold ~sck:(1 - idle) ~mosi half in
+        if cs_after = 1
+        then ignore (hold ~cs:1 ~sck:(1 - idle) ~mosi half : int)
+        else ignore (idle_half mosi : int);
+        miso)
+      else (
+        let miso = idle_half mosi in
+        let (_ : int) = hold ~sck:(1 - idle) ~mosi half in
+        if cs_after = 1 then ignore (hold ~cs:1 ~sck:(1 - idle) ~mosi half : int);
+        miso)
     in
     let (_ : int) = hold ~cs:1 200 in
     let miso =
-      List.map frames ~f:(fun bits ->
+      List.map frames ~f:(fun { bits; late } ->
+        let last = List.length bits - 1 in
         let (_ : int) = hold half in
-        let miso = List.fold bits ~init:0 ~f:(fun acc b -> (acc lsl 1) lor bit b) in
-        let (_ : int) = hold half in
+        let miso =
+          List.foldi bits ~init:0 ~f:(fun i acc b ->
+            (acc lsl 1) lor bit ~cs_after:(Bool.to_int (late && i = last)) b)
+        in
+        let cs = Bool.to_int late in
+        let (_ : int) = hold ~cs half in
         let (_ : int) = hold ~cs:1 (5 * half) in
         List.length bits, miso)
     in
     Queue.to_list received, miso
-  in
-  let byte b = List.init 8 ~f:(fun i -> (b lsr (7 - i)) land 1) in
-  List.iter Spi_cs.Mode.all ~f:(fun mode ->
-    let received, miso = run mode [ [ 1; 1; 1; 1 ]; byte 0xa5; byte 0x3c ] in
-    print_s
-      [%message
-        ""
-          ~mode:(Spi_cs.Mode.to_int mode : int)
-          (received : Int.Hex.t list)
-          ~miso:(miso : (int * Int.Hex.t) list)]);
+  ;;
+end
+
+(* CS rising inside a byte drops that byte: the bits it took and its reply. The frames
+   after it line up again, in every mode. The last column has CS rise before the eighth
+   trailing edge, when only CPHA 0 has the whole byte. *)
+let%expect_test "a frame cut short inside a byte loses that byte and no more" =
+  let open By_hand in
+  List.iter targets ~f:(fun (name, source, config, _) ->
+    List.iter Spi_cs.Mode.all ~f:(fun mode ->
+      let run cut =
+        run
+          ~source
+          ~config
+          ~mode
+          ~replies:[ 0x81; 0x7e; 0x42 ]
+          [ cut; frame (byte 0xa5); frame (byte 0x3c) ]
+      in
+      let ones n = List.init n ~f:(fun _ -> 1) in
+      let recovers n =
+        [%equal: int list * (int * int) list]
+          (run (frame (ones n)))
+          ([ 0xa5; 0x3c ], [ n, 0x81 lsr (8 - n); 8, 0x7e; 8, 0x42 ])
+      in
+      let received, miso = run (frame (ones 4)) in
+      let late, _ = run (frame ~late:true (ones 8)) in
+      print_s
+        [%message
+          name
+            ~mode:(Spi_cs.Mode.to_int mode : int)
+            (received : Int.Hex.t list)
+            ~miso:(miso : (int * Int.Hex.t) list)
+            ~every_length:(List.for_all (List.range 1 8) ~f:recovers : bool)
+            ~cs_before_the_last_edge:(late : Int.Hex.t list)]));
   [%expect
     {|
-    ((mode 0) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42))))
-    ((mode 1) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42))))
-    ((mode 2) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42))))
-    ((mode 3) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42))))
+    (firmware (mode 0) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xff 0xa5 0x3c)))
+    (firmware (mode 1) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xa5 0x3c)))
+    (firmware (mode 2) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xff 0xa5 0x3c)))
+    (firmware (mode 3) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xa5 0x3c)))
+    (fast (mode 0) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xff 0xa5 0x3c)))
+    (fast (mode 1) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xa5 0x3c)))
+    (fast (mode 2) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xff 0xa5 0x3c)))
+    (fast (mode 3) (received (0xa5 0x3c)) (miso ((4 0x8) (8 0x7e) (8 0x42)))
+     (every_length true) (cs_before_the_last_edge (0xa5 0x3c)))
+    |}]
+;;
+
+(* Frames of any length push each whole byte and take a reply for each byte begun. *)
+let%expect_test "random frames against the interface" =
+  let open By_hand in
+  let bits n = List.gen_with_length n (Int.gen_incl 0 1) in
+  let generator =
+    let open Quickcheck.Generator.Let_syntax in
+    let%bind lengths = List.gen_with_length 5 (Int.gen_incl 0 20) in
+    let%bind frames = Quickcheck.Generator.all (List.map lengths ~f:bits) in
+    let%map replies = List.gen_with_length 15 (Int.gen_uniform_incl 0 0xff)
+    and wiggle = Bool.quickcheck_generator in
+    frames, replies, wiggle
+  in
+  let value = List.fold ~init:0 ~f:(fun acc b -> (acc lsl 1) lor b) in
+  let expected frames replies =
+    let _, received, miso =
+      List.fold frames ~init:(replies, [], []) ~f:(fun (replies, received, miso) bits ->
+        let bytes = List.chunks_of bits ~length:8 in
+        let whole = List.filter bytes ~f:(fun b -> List.length b = 8) in
+        let sent = List.take replies (List.length bytes) in
+        let shown = List.take (List.concat_map sent ~f:byte) (List.length bits) in
+        ( List.drop replies (List.length bytes)
+        , received @ List.map whole ~f:value
+        , miso @ [ List.length bits, value shown ] ))
+    in
+    received, miso
+  in
+  List.iter targets ~f:(fun (name, source, config, _) ->
+    List.iter Spi_cs.Mode.all ~f:(fun mode ->
+      let trials = 20 in
+      let right =
+        Sequence.take (Quickcheck.random_sequence generator) trials
+        |> Sequence.count ~f:(fun (frames, replies, wiggle) ->
+          [%equal: int list * (int * int) list]
+            (run ~wiggle ~source ~config ~mode ~replies (List.map frames ~f:frame))
+            (expected frames replies))
+      in
+      print_s
+        [%message name ~mode:(Spi_cs.Mode.to_int mode : int) (right : int) (trials : int)]));
+  [%expect
+    {|
+    (firmware (mode 0) (right 20) (trials 20))
+    (firmware (mode 1) (right 20) (trials 20))
+    (firmware (mode 2) (right 20) (trials 20))
+    (firmware (mode 3) (right 20) (trials 20))
+    (fast (mode 0) (right 20) (trials 20))
+    (fast (mode 1) (right 20) (trials 20))
+    (fast (mode 2) (right 20) (trials 20))
+    (fast (mode 3) (right 20) (trials 20))
     |}]
 ;;

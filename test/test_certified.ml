@@ -78,13 +78,13 @@ let%expect_test "the firmware library and its certificates" =
     spi_cs_mode2_default_pins    43         6      1  no wrap
     spi_cs_mode3_default_pins    43         6      1  no wrap
     spi_target_mode0      47         0      -
-    spi_target_mode1      35         0      -
+    spi_target_mode1      47         0      -
     spi_target_mode2      45         0      -
-    spi_target_mode3      34         0      -
-    spi_target_fast_mode0    36         0      -
-    spi_target_fast_mode1    36         0      -
-    spi_target_fast_mode2    37         0      -
-    spi_target_fast_mode3    37         0      -
+    spi_target_mode3      45         0      -
+    spi_target_fast_mode0    63         0      -
+    spi_target_fast_mode1    73         0      -
+    spi_target_fast_mode2    63         0      -
+    spi_target_fast_mode3    73         0      -
     swd                  232        52     15  period 25, no wrap
     table                112         2      0
     table_open_drain     112         2      0
