@@ -103,6 +103,12 @@ def chip_outcome(variant, result):
     return "ok accepted, on time"
 
 
+def broken(results):
+    """Whether the last run of any variant contradicts the kernel or the chip's model."""
+    last = {(r["firmware"], r["k"]): r["outcome"] for r in results}
+    return any(o.startswith(("UNSOUND", "MISMATCH", "BUG")) for o in last.values())
+
+
 def summary(variants, results):
     """Returns one line per firmware: the kernel's last accepted k, the first k where the
     board ran late, and the count of each verdict that isn't ok."""
@@ -226,6 +232,7 @@ def main():
     with open(os.path.join(args.out, "summary.txt"), "w") as f:
         f.write(text)
     print("\n" + text)
+    sys.exit(1 if broken(results) else 0)
 
 
 if __name__ == "__main__":

@@ -71,6 +71,11 @@ def verdict(image, result):
     return "ok" if same else "DIFFERS"
 
 
+def status(results):
+    """The exit status: 1 if any frame is not as the rows say, or none ran."""
+    return 0 if results and all(r["verdict"] == "ok" for r in results) else 1
+
+
 def show(words, framing_error, refused=False):
     text = " ".join("%02x" % w for w in words) or "nothing"
     return text + (" framing error" if framing_error else "") + (" refused" if refused else "")
@@ -164,6 +169,7 @@ def main():
     with open(os.path.join(args.out, "summary.txt"), "w") as f:
         f.write(text)
     print("\n" + text)
+    sys.exit(status(results))
 
 
 if __name__ == "__main__":

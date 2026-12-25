@@ -117,6 +117,12 @@ def sigrok_flags(path):
         for a, b, text in re.findall(r"^(\d+)-(\d+) i2c_timing-1: (.*)$", out, re.M))
 
 
+def status(script, capture):
+    """The exit status of a demo/ script run on a capture."""
+    return subprocess.run([sys.executable, os.path.join(DEMO, script), capture],
+                          capture_output=True).returncode
+
+
 def main():
     with tempfile.TemporaryDirectory() as directory:
         clean = Bus()
@@ -160,6 +166,13 @@ def main():
         # every fault here is a Standard-mode fault
         _, results, _ = i2c_timing.check(bad_path, "fast")
         assert not [r for r in results if r.verdict == "fail"]
+
+        flat = Bus()
+        flat.hold(1000)
+        assert status("i2c_timing.py", write(flat, directory, "flat")) == 1
+        assert status("i2c_timing.py", clean_path) == 0
+        assert status("start_hold.py", clean_path) == 0
+        assert status("start_hold.py", bad_path) == 2
 
         if shutil.which("sigrok-cli"):
             for path in clean_path, bad_path:

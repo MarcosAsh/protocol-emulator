@@ -14,6 +14,19 @@ def verdict(accepted, line, chip=False, model="accepted"):
     return kvb.outcome({"accepted": accepted, "chip_model": model}, result).split()[0]
 
 
+def test_broken():
+    def run(k, outcome):
+        return {"firmware": "uart", "k": k, "outcome": outcome}
+
+    fine = [run(1, "ok accepted, on time"), run(2, "gap the chip refuses"),
+            run(3, "pessimism refused, on time")]
+    assert not kvb.broken(fine)
+    for word in ("UNSOUND", "MISMATCH", "BUG"):
+        assert kvb.broken(fine + [run(4, word + " x")]), word
+    # a rerun replaces the variant's earlier row
+    assert not kvb.broken([run(1, "UNSOUND x"), run(1, "ok accepted, on time")])
+
+
 def test_outcomes():
     on_time = "RESULT uart_tx 3 ran 28 0 0 0 0"
     within = "RESULT can 3 ran 20 2 0 0 0"
@@ -74,3 +87,4 @@ test_outcomes()
 test_chip_outcomes()
 test_summary()
 test_batch_script()
+test_broken()

@@ -37,6 +37,12 @@ def test_summary():
     assert "bit 0 cleared at k = 24\n" in text
 
 
+def test_status():
+    assert gm.status([{"verdict": "ok"}]) == 0
+    for results in ([{"verdict": "ok"}, {"verdict": "DIFFERS"}], [{"verdict": "FAULT 8"}], []):
+        assert gm.status(results) == 1, results
+
+
 def test_batch_script():
     head = {"receiver": [1, 2], "config": {"in_base": 20},
             "check": {"certificate": [4], "loaded": None, "single_edge": True}}
@@ -51,3 +57,4 @@ def test_batch_script():
 test_verdicts()
 test_summary()
 test_batch_script()
+test_status()

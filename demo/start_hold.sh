@@ -48,4 +48,7 @@ status=0
 demo/outside.sh start_hold > "$out" || status=$?
 uniq -c "$out" | sed 's/^ *1 //'
 [ "$status" -eq 0 ] || exit "$status"
-python3 demo/start_hold.py "${CAPTURES:-.}/start_hold.sr"
+# pio_i2c as shipped is here to violate the limit, which the analyser reports with 2
+status=0
+python3 demo/start_hold.py "${CAPTURES:-.}/start_hold.sr" || status=$?
+[ "$1 $status" = "pio 2" ] || exit "$status"

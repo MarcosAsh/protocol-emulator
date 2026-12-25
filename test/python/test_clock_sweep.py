@@ -22,6 +22,14 @@ def test_outcomes():
     assert cs.outcome(w, high, "0" * 32, "pass", "-") == "WRONG IMAGE"
 
 
+def test_broken():
+    windows = cs.predictions(ROOT)
+    w = windows["uart_tx_115200"]
+    line = "uart_tx_115200\t%d\t%s\t%%s\t-" % (w["highest_hz"], w["words_md5"])
+    found = cs.compare(windows, [line % "pass", line % "fail"])
+    assert [cs.broken(out) for out in found] == [False, True]
+
+
 def test_plan():
     plan = dict(cs.plan(cs.predictions(ROOT), 2000))
     clocks = plan["sk6812"]
@@ -31,3 +39,4 @@ def test_plan():
 
 test_outcomes()
 test_plan()
+test_broken()

@@ -81,7 +81,9 @@ def main():
     args = parser.parse_args()
     rate, results, stray = check(args.capture, args.mode, args.scl, args.sda)
     print(report(rate, results, stray, args.mode))
-    sys.exit(1 if any(r.verdict == "fail" for r in results) else 0)
+    if not results:
+        print("nothing measured: no START, clock or data edge on %s and %s" % (args.scl, args.sda))
+    sys.exit(1 if not results or any(r.verdict == "fail" for r in results) else 0)
 
 
 if __name__ == "__main__":

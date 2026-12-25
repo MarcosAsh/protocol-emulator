@@ -2,7 +2,7 @@
 # The analyser's own reading of a start hold capture: for every START, the time from SDA
 # falling while SCL is high to SCL's next fall, to the nearest sample. It shares nothing with
 # pio_check's bound or the chip's stamps. It only looks at falls, so the pull-ups' slow
-# rises don't matter.
+# rises don't matter. Exits 1 with no START, 2 if a hold violates the limit.
 
 import bisect
 import re
@@ -47,9 +47,12 @@ def main():
     for hold in sorted(counts):
         print("  %6d ns %6.1f cycles at %d MHz %5d" % (hold, hold * MHZ / 1000, MHZ, counts[hold]))
     least = min(found)
+    violates = least + sample < LIMIT_NS
     print("analyser, against t_HD;STA >= %d ns: least %.0f ns, %s" % (
         LIMIT_NS, least, "meets" if least - sample >= LIMIT_NS else
-        "VIOLATES" if least + sample < LIMIT_NS else "within a sample"))
+        "VIOLATES" if violates else "within a sample"))
+    if violates:
+        sys.exit(2)
 
 
 if __name__ == "__main__":

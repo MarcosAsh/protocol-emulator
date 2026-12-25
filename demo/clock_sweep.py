@@ -60,6 +60,12 @@ def outcome(window, hz, md5, wire, device):
     return word
 
 
+def broken(line):
+    """Whether a line of compare's contradicts a sealed window."""
+    return any(word in line for word in ("UNSOUND", "WRONG IMAGE", "DEVICE FAILS",
+                                         "no sealed window"))
+
+
 def compare(windows, lines):
     for line in lines:
         if not line.strip() or line.startswith("#"):
@@ -89,8 +95,10 @@ def main():
             print("%-18s %s" % (name, " ".join("%d" % hz for hz in clocks)))
     else:
         with open(args.results) as f:
-            for line in compare(windows, f):
-                print(line)
+            found = list(compare(windows, f))
+        for line in found:
+            print(line)
+        sys.exit(1 if not found or any(map(broken, found)) else 0)
 
 
 if __name__ == "__main__":
