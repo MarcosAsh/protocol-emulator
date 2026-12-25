@@ -242,7 +242,7 @@ module usb_roundtrip (input clk);
     .clock(clk), .clear(clear),
     .dp({second[1], first[1]}), .dm({second[0], first[0]}),
     .control$arm(arm), .control$base(base), .control$rearm(rearm),
-    .may_write(may_write),
+    .may_write(may_write), .other_selected(1'b0),
     .write$valid(write_valid), .write$addr(write_addr), .write$data(write_data),
     .status$words(words), .status$finished(finished), .status$crc5_ok(crc5_ok),
     .status$crc16_ok(crc16_ok), .status$good(good), .status$half(half), .status$aligned(aligned),

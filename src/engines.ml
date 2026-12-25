@@ -204,6 +204,7 @@ module Make (Config : Config) = struct
         ; rd = i.rd
         ; control = { i.frame with arm = i.frame.arm &: ~:(i.frame_usb) }
         ; may_write = frame_may_write
+        ; other_selected = i.frame_usb
         }
     in
     let usb =
@@ -218,6 +219,7 @@ module Make (Config : Config) = struct
             ; rearm = i.frame.fifty
             }
         ; may_write = frame_may_write
+        ; other_selected = ~:(i.frame_usb)
         }
     in
     frame_could_write <-- (mux2 i.frame_usb usb.ready frame.ready &: frame_may_land);

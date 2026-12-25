@@ -20,8 +20,17 @@ module Result = struct
 end
 
 (* Arms the receiver at [base], then plays [lines], each a frame's samples, with
-   [may_write] asked every cycle; [rearm] arms it again before a line. *)
-let receive ?(rearm = fun _ -> false) ~fifty ~base ~may_write lines =
+   [may_write] and [other_selected] asked every cycle. [rearm] arms it again before a
+   line, and [landed] hears the cycle of each write. *)
+let receive
+  ?(rearm = fun _ -> false)
+  ?(other_selected = fun _ -> false)
+  ?(landed = ignore)
+  ~fifty
+  ~base
+  ~may_write
+  lines
+  =
   Harness.run
     ~random_initial_state:`All
     ~create:Frame_rx.hierarchical
@@ -50,13 +59,16 @@ let receive ?(rearm = fun _ -> false) ~fifty ~base ~may_write lines =
          for k = 0 to Array.length lines.(line) - 1 do
            inputs.rd := Bits.of_bit_list (List.rev lines.(line).(k));
            inputs.may_write := Bits.of_bool (may_write !n);
+           inputs.other_selected := Bits.of_bool (other_selected !n);
+           let now = !n in
            Int.incr n;
            cycle ();
            if flag taken.valid
-           then
+           then (
+             landed now;
              writes
              := (Bits.to_unsigned_int !(taken.addr), Bits.to_unsigned_int !(taken.data))
-                :: !writes
+                :: !writes)
          done
        done;
        let s = o.status in
@@ -174,15 +186,6 @@ let%expect_test "frames land in the data memory with their FCS judged" =
     |}]
 ;;
 
-(* A frame longer than the count holds, from the data memory's start: the count stops at
-   its top and the words past the memory are dropped. Armed again, a short frame that
-   lands whole clears the drop. *)
-let%expect_test "a long frame fills the count, and the next frame clears its drop" =
-  let random = Random.State.make [| 3 |] in
-  let long = with_fcs (List.init 2100 ~f:(fun n -> n land 0xff)) in
-  let short = with_fcs [ 0x12; 0x34; 0x56; 0x78 ] in
-  let line frame = line ~random ~fifty:false ~ppm:0. ~jitter:0. frame in
-  let show (r : Result.t) =
 (* a line receiver can let a few bits through after a frame *)
 let%expect_test "up to seven bits after a frame change nothing" =
   List.iter
@@ -221,6 +224,15 @@ let%expect_test "up to seven bits after a frame change nothing" =
     |}]
 ;;
 
+(* A frame longer than the count holds, from the data memory's start: the count stops at
+   its top and the words past the memory are dropped. Armed again, a short frame that
+   lands whole clears the drop. *)
+let%expect_test "a long frame fills the count, and the next frame clears its drop" =
+  let random = Random.State.make [| 3 |] in
+  let long = with_fcs (List.init 2100 ~f:(fun n -> n land 0xff)) in
+  let short = with_fcs [ 0x12; 0x34; 0x56; 0x78 ] in
+  let line frame = line ~random ~fifty:false ~ppm:0. ~jitter:0. frame in
+  let show (r : Result.t) =
     print_s
       [%message
         ""
@@ -642,4 +654,79 @@ let%expect_test "a lone engine waits on its status pin for a frame" =
        print_s [%message "" ~pushed:(int e.rx_level : int) ~saw:(int e.rx_head : int)])
   [@nontail];
   [%expect {| ((pushed 1) (saw 3)) |}]
+;;
+
+(* The port comes back at each cycle in turn. A word that arrived before then must be
+   lost, even one that arrived the cycle before or was held for [may_write]. *)
+let%expect_test "no word from before the port comes back lands" =
+  let random = Random.State.make [| 29 |] in
+  let frame = line ~random ~fifty:false ~ppm:0. ~jitter:0. (with_fcs [ 1; 2; 3; 4 ]) in
+  let run = receive ~fifty:false ~base:0 in
+  let cycles = ref [] in
+  let all =
+    run ~landed:(fun n -> cycles := n :: !cycles) ~may_write:(Fn.const true) [ frame ]
+  in
+  let writes = List.zip_exn (List.rev !cycles) all.writes in
+  let wrong =
+    List.filter
+      (List.range 0 (List.length frame))
+      ~f:(fun back ->
+        let r =
+          run
+            ~other_selected:(fun n -> n < back)
+            ~may_write:(fun n -> n >= back)
+            [ frame ]
+        in
+        let after =
+          List.filter_map writes ~f:(fun (n, w) -> Option.some_if (n > back) w)
+        in
+        not
+          ([%equal: (int * int) list] r.writes after
+           && Bool.equal r.dropped (List.length after < List.length writes)))
+  in
+  print_s [%message (all : Result.t) (wrong : int list)];
+  [%expect {|
+    ((all
+      ((writes ((0 513) (1 1027) (2 64461) (3 46652))) (words 4) (finished true)
+       (fcs_ok true) (half false) (dropped false)))
+     (wrong ()))
+    |}]
+;;
+
+(* armed for 10BASE-T, then switched to USB before the frame *)
+let%expect_test "a frame that comes while USB is selected is dropped" =
+  let random = Random.State.make [| 19 |] in
+  let frame = with_fcs (List.init 23 ~f:(fun n -> ((n * 37) + 5) land 0xff)) in
+  let samples = line ~random ~fifty:true ~ppm:0. ~jitter:0. frame in
+  Chip.run
+    ~create:(Two.hierarchical ~gated:false ~memory:Flops)
+    (fun (h @ local) ~inputs:i ~outputs ->
+       let o = Before_and_after_edge.after_edge outputs in
+       let cycle () = Lws.cycle h in
+       i.clocking.clear := Bits.vdd;
+       cycle ();
+       i.clocking.clear := Bits.gnd;
+       i.frame.base <--. base;
+       i.frame.fifty := Bits.vdd;
+       i.frame.arm := Bits.vdd;
+       cycle ();
+       i.frame.arm := Bits.gnd;
+       i.frame_usb := Bits.vdd;
+       List.iter samples ~f:(fun rd ->
+         i.rd := Bits.of_bit_list (List.rev rd);
+         cycle ());
+       i.frame_usb := Bits.gnd;
+       cycle ();
+       cycle ();
+       print_s
+         [%message
+           ""
+             ~_:
+               (Frame_rx.Status.map o.frame ~f:(fun r -> Bits.to_unsigned_int !r)
+                : int Frame_rx.Status.t)]);
+  [%expect
+    {|
+    ((words 14) (finished 1) (fcs_ok 1) (half 1) (dropped 1) (receiving 0)
+     (armed 0))
+    |}]
 ;;

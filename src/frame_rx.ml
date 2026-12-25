@@ -46,6 +46,7 @@ module I = struct
     ; rd : 'a [@bits 2]
     ; control : 'a Control.t
     ; may_write : 'a
+    ; other_selected : 'a
     }
   [@@deriving hardcaml]
 end
@@ -91,13 +92,17 @@ let create (scope : Scope.t) (i : Signal.t I.t) =
   in
   (* the data memory's end is the frame's end; no wrap *)
   let%hw fits = addr <:. 1 lsl Isa.data_addr_bits in
-  let%hw leaves = pending &: i.may_write in
-  let%hw ready = pending &: fits in
+  let%hw leaves = pending &: (i.may_write |: i.other_selected) in
+  let%hw ready = pending &: fits &: ~:(i.other_selected) in
   let%hw writes = ready &: i.may_write in
-  pending <-- reg spec (mux2 restart gnd @@ mux2 takes vdd @@ mux2 leaves gnd pending);
+  pending
+  <-- reg
+        spec
+        (mux2 restart gnd @@ mux2 takes ~:(i.other_selected) @@ mux2 leaves gnd pending);
+  let%hw lost = leaves &: ~:ready |: (takes &: i.other_selected) in
   let%hw dropped =
     reg_fb spec ~width:1 ~f:(fun d ->
-      mux2 restart gnd @@ mux2 (leaves &: ~:fits |: (takes &: pending &: ~:leaves)) vdd d)
+      mux2 restart gnd @@ mux2 (lost |: (takes &: pending &: ~:leaves)) vdd d)
   in
   (* the FCS over every bit after the start of frame, judged at each byte's end *)
   let module Crc_step = Crc.Make (Signal) in

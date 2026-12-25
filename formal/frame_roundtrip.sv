@@ -269,7 +269,7 @@ module frame_roundtrip (input clk);
   frame_rx_top dut (
     .clock(clk), .clear(clear), .rd({level_b, level_a}),
     .control$arm(arm), .control$base(base), .control$fifty(`PER_BIT == 10),
-    .may_write(may_write),
+    .may_write(may_write), .other_selected(1'b0),
     .write$valid(write_valid), .write$addr(write_addr), .write$data(write_data),
     .ready(ready), .status$words(rx_words), .status$finished(finished),
     .status$fcs_ok(fcs_ok), .status$half(rx_half), .status$dropped(dropped),

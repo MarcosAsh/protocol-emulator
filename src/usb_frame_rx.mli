@@ -49,6 +49,7 @@ module I : sig
     ; dm : 'a
     ; control : 'a Control.t
     ; may_write : 'a
+    ; other_selected : 'a (** The other receiver has the port, so words are lost. *)
     }
   [@@deriving hardcaml]
 end

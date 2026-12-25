@@ -48,6 +48,7 @@ module I : sig
     ; rd : 'a (** Two samples a cycle, earliest in bit 0, from [Both_edges]. *)
     ; control : 'a Control.t
     ; may_write : 'a
+    ; other_selected : 'a (** The other receiver has the port, so words are lost. *)
     }
   [@@deriving hardcaml]
 end
