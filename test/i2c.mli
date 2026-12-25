@@ -49,7 +49,8 @@ val master_stretch_host_rate : string
 val stretch_config : Program_config.t
 
 (** Slave. The host sends [address lsl 1] first, then reads every byte the master writes
-    to that address and supplies every byte it reads. *)
+    to that address and supplies every byte it reads. A START or STOP anywhere in a byte
+    resets it (UM10204 3.1.10), and a byte cut short is not pushed. *)
 val slave : Timed_program.t
 
 val slave_config : Program_config.t

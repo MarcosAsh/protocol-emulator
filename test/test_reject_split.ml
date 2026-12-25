@@ -16,15 +16,14 @@ let%expect_test "the reject split, on a sample" =
   Reject_split.print_split (sample @ [ variant "uart_tx_host_rate pc 12 jmp 11" ]);
   [%expect
     {|
-    (("List.length every" 71757) ("List.length sample" 288))
-    ((verdict Accepted) (count 247))
-    ((verdict Missed) (count 39))
+    (("List.length every" 72678) ("List.length sample" 291))
+    ((verdict Accepted) (count 257))
+    ((verdict Missed) (count 33))
     ((verdict Analyser_limit) (count 0))
-    ((verdict No_table) (count 3))
+    ((verdict No_table) (count 2))
     ((verdict Accepted_but_missed) (count 0))
     ((verdict Witness_refused) (count 0))
-    ("usb_power_delivery pc 93 delay 21" (verdict No_table) (cycles 80000))
-    ("usb_power_delivery pc 101 delay 23" (verdict No_table) (cycles 80000))
+    ("microwire pc 53 delay 17" (verdict No_table) (cycles 80000))
     ("uart_tx_host_rate pc 12 jmp 11" (verdict No_table) (cycles 80000))
     |}]
 ;;

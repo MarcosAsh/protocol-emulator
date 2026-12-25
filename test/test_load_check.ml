@@ -70,14 +70,14 @@ let%expect_test "every firmware against the chip's walk" =
     spi_master                    16     15  accepted
     spi_slave                      6      5  accepted
     i2c_master                    99     80  accepted
-    i2c_slave                     72     39  accepted
+    i2c_slave                     88     65  accepted
     i2c_logger                    73     40  accepted
     i2c_master_standard          113     77  accepted
     i2c_master_fast              107     77  accepted
     i2c_master_standard_asym     121     80  accepted
     i2c_master_fast_asym         111     80  accepted
     i2c_controller_wire           87     63  accepted
-    i2c_target_wire               78     39  accepted
+    i2c_target_wire               88     65  accepted
     usb_tx                        67     84  accepted
     usb_rx                        92    102  accepted
     usb_device                   470    503  accepted

@@ -362,14 +362,16 @@ let slave_config =
   ; set_base = sda
   ; set_count = 1
   ; in_base = sda
+  ; in_count = 2
   ; out_shift = Left
   ; in_shift = Left
   }
 ;;
 
 (* Slave at the address the host sends first as [address lsl 1]. Written bytes, address
-   included, go to the host; read bytes come from it. Start and stop are only watched for
-   on the first bit of a byte. Never stretches the clock. *)
+   included, go to the host; read bytes come from it. x holds the pins as SCL rose, so any
+   change before SCL falls is a START or a STOP. The address is compared inside its eighth
+   bit, which leaves time for the ACK. Never stretches the clock. *)
 let slave =
   [%firmware
     {|
@@ -384,56 +386,71 @@ idle:
 start:
     wait 0 pin 13
     mov isr, null
-    set x, 7
+    mov osr, null            ; counts the bits as they go out
+    out null, 9
 abit:
     wait 1 pin 13
-    in pins, 1
-    wait 0 pin 13
-    jmp x--, abit
+    mov x, pins              ; SCL high and the bit
+    in x, 1
+    out null, 1
+awatch:
+    mov y, pins
+    jmp x!=y, achanged
+    jmp awatch
+achanged:
+    jmp pin, control
+    jmp !osre, abit          ; to the seventh bit
+    wait 1 pin 13
+    mov osr, pins            ; the pins, while x and y compare the address
+    in osr, 1
     mov x, isr
     set y, 0
     add y, p
     jmp x!=y, maybe_read
+    mov x, osr
+wwatch:
+    mov y, pins
+    jmp x!=y, wchanged
+    jmp wwatch
+wchanged:
+    jmp pin, control
+ack:
     push
     set pindirs, 1           ; ack
     wait 1 pin 13
     wait 0 pin 13
     set pindirs, 0
-first:                       ; a data bit, or SDA moving while SCL is high
-    wait 1 pin 13
-    in pins, 2               ; SCL and SDA together
-    mov x, isr
-watch:
-    mov isr, null
-    in pins, 2
-    mov y, isr
-    jmp x!=y, changed
-    jmp watch
-changed:
-    jmp pin, control
-    sub x, 2                 ; SCL fell: keep the bit
-    mov isr, x
-    set x, 6
+    mov osr, null
+    out null, 8
 dbit:
     wait 1 pin 13
-    in pins, 1
-    wait 0 pin 13
-    jmp x--, dbit
-    push
-    set pindirs, 1           ; ack
-    wait 1 pin 13
-    wait 0 pin 13
-    set pindirs, 0
-    jmp first
-control:
+    mov x, pins
+    in x, 1
+    out null, 1
+dwatch:
+    mov y, pins
+    jmp x!=y, dchanged
+    jmp dwatch
+dchanged:
+    jmp pin, control
+    jmp !osre, dbit
+    jmp ack
+control:                     ; SDA moved while SCL was high
     mov isr, null
-    in pins, 1
+    in y, 1
     mov x, isr
     jmp x--, idle            ; SDA rose: stop
-    jmp start                ; SDA fell: repeated start
+    jmp start                ; SDA fell: start
 maybe_read:
     add y, 1
     jmp x!=y, idle           ; another address
+    mov x, osr
+rwatch:
+    mov y, pins
+    jmp x!=y, rchanged
+    jmp rwatch
+rchanged:
+    jmp pin, control
     push
     set pindirs, 1           ; ack
     wait 1 pin 13
@@ -441,20 +458,31 @@ maybe_read:
 rbyte:
     pull
     out null, 8
-    set x, 7
 rbit:
     out y, 1
     mov pindirs, !y          ; SDA follows the bit
     wait 1 pin 13
-    wait 0 pin 13
-    jmp x--, rbit
+    mov x, pins
+bwatch:
+    mov y, pins
+    jmp x!=y, bchanged
+    jmp bwatch
+bchanged:
+    jmp pin, control
+    jmp !osre, rbit
     set pindirs, 0           ; release SDA for the master's ack
     mov isr, null
     wait 1 pin 13
-    in pins, 1
-    wait 0 pin 13
-    mov x, isr
-    jmp x--, idle            ; nack: the master is done
+    mov x, pins
+    in x, 1
+    mov y, isr
+    jmp y--, idle            ; nack: the master is done
+mwatch:
+    mov y, pins
+    jmp x!=y, mchanged
+    jmp mwatch
+mchanged:
+    jmp pin, control
     jmp rbyte
 |}
       ~config:slave_config]

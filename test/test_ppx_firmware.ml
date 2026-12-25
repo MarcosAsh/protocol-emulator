@@ -361,7 +361,7 @@ let%expect_test "the literal firmwares" =
     {|
     (uart_tx16 ((words 15) (deadline_waits 3) (worst_slack (12))))
     (spi_slave ((words 6) (deadline_waits 0) (worst_slack ())))
-    (i2c_slave ((words 72) (deadline_waits 0) (worst_slack ())))
+    (i2c_slave ((words 88) (deadline_waits 0) (worst_slack ())))
     (i2c_logger ((words 73) (deadline_waits 25) (worst_slack (1))))
     (usb_tx ((words 67) (deadline_waits 11) (worst_slack (16))))
     (ethernet ((words 38) (deadline_waits 1) (worst_slack (63987))))

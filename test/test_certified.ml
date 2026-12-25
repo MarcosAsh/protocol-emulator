@@ -47,14 +47,14 @@ let%expect_test "the firmware library and its certificates" =
     spi_master            16         3      4
     spi_slave              6         0      -
     i2c_master            99        31      5  no wrap
-    i2c_slave             72         0      -
+    i2c_slave             88         0      -
     i2c_logger            73        25      1
     i2c_master_standard   113        43    113  period 121, no wrap
     i2c_master_fast      107        37     24  period 32, no wrap
     i2c_master_standard_asym   121        43     90  period 127, no wrap
     i2c_master_fast_asym   111        37     22  period 32, no wrap
     i2c_controller_wire    87        25    113  period 121, no wrap
-    i2c_target_wire       78         0      -
+    i2c_target_wire       88         0      -
     usb_tx                67        11     16  period 32
     usb_rx                92         4      5  period 32, one edge before capture, no wrap
     usb_device           470        54      6  period 32, one edge before capture, no wrap

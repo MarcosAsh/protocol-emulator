@@ -61,18 +61,8 @@ let%expect_test "both roles on one chip, on the rtl" =
 let%expect_test "the target's reads and drives on wires" =
   let library = Timed_program.source I2c.slave |> String.split_lines in
   let wire = I2c.slave_on_wires |> String.split_lines in
-  let rec walk library wire =
-    match library, wire with
-    | l :: library, w :: wire when String.equal l w -> walk library wire
-    | l :: library, w :: v :: wire when String.is_substring w ~substring:"!pins" ->
-      printf "- %s\n+ %s\n+ %s\n" l w v;
-      walk library wire
-    | l :: library, w :: wire ->
-      printf "- %s\n+ %s\n" l w;
-      walk library wire
-    | _ -> ()
-  in
-  walk library wire;
+  List.iter2_exn library wire ~f:(fun l w ->
+    if not (String.equal l w) then printf "- %s\n+ %s\n" l w);
   [%expect
     {|
     -     set pindirs, 0           ; release SDA
@@ -87,36 +77,20 @@ let%expect_test "the target's reads and drives on wires" =
     +     wait 1 pin 21
     -     wait 1 pin 13
     +     wait 0 pin 21
-    -     in pins, 1
+    -     mov x, pins              ; SCL high and the bit
+    +     mov x, !pins             ; SCL high and the bit
+    -     mov y, pins
     +     mov y, !pins
-    +     in y, 1
-    -     wait 0 pin 13
-    +     wait 1 pin 21
-    -     set pindirs, 1           ; ack
-    +     set pins, 1              ; ack
-    -     wait 1 pin 13
-    +     wait 0 pin 21
-    -     wait 0 pin 13
-    +     wait 1 pin 21
-    -     set pindirs, 0
-    +     set pins, 0
-    -     wait 1 pin 13
-    +     wait 0 pin 21
-    -     in pins, 2               ; SCL and SDA together
-    +     mov y, !pins             ; SCL and SDA together
-    +     in y, 2
-    -     in pins, 2
-    +     mov y, !pins
-    +     in y, 2
     -     jmp pin, control
     +     jmp !pin, control
     -     wait 1 pin 13
     +     wait 0 pin 21
-    -     in pins, 1
+    -     mov osr, pins            ; the pins, while x and y compare the address
+    +     mov osr, !pins           ; the pins, while x and y compare the address
+    -     mov y, pins
     +     mov y, !pins
-    +     in y, 1
-    -     wait 0 pin 13
-    +     wait 1 pin 21
+    -     jmp pin, control
+    +     jmp !pin, control
     -     set pindirs, 1           ; ack
     +     set pins, 1              ; ack
     -     wait 1 pin 13
@@ -125,9 +99,18 @@ let%expect_test "the target's reads and drives on wires" =
     +     wait 1 pin 21
     -     set pindirs, 0
     +     set pins, 0
-    -     in pins, 1
+    -     wait 1 pin 13
+    +     wait 0 pin 21
+    -     mov x, pins
+    +     mov x, !pins
+    -     mov y, pins
     +     mov y, !pins
-    +     in y, 1
+    -     jmp pin, control
+    +     jmp !pin, control
+    -     mov y, pins
+    +     mov y, !pins
+    -     jmp pin, control
+    +     jmp !pin, control
     -     set pindirs, 1           ; ack
     +     set pins, 1              ; ack
     -     wait 1 pin 13
@@ -138,17 +121,22 @@ let%expect_test "the target's reads and drives on wires" =
     +     mov pins, !y             ; SDA follows the bit
     -     wait 1 pin 13
     +     wait 0 pin 21
-    -     wait 0 pin 13
-    +     wait 1 pin 21
+    -     mov x, pins
+    +     mov x, !pins
+    -     mov y, pins
+    +     mov y, !pins
+    -     jmp pin, control
+    +     jmp !pin, control
     -     set pindirs, 0           ; release SDA for the master's ack
     +     set pins, 0              ; release SDA for the master's ack
     -     wait 1 pin 13
     +     wait 0 pin 21
-    -     in pins, 1
+    -     mov x, pins
+    +     mov x, !pins
+    -     mov y, pins
     +     mov y, !pins
-    +     in y, 1
-    -     wait 0 pin 13
-    +     wait 1 pin 21
+    -     jmp pin, control
+    +     jmp !pin, control
     |}]
 ;;
 

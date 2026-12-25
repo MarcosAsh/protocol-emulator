@@ -57,6 +57,8 @@ let open_drain_on_wire ~pins source =
       [ join ?comment ("mov" :: "y," :: "!pins" :: rest)
       ; join ("in" :: "y," :: count :: rest)
       ]
+    | "mov" :: register :: "pins" :: rest, comment ->
+      [ join ?comment ("mov" :: register :: "!pins" :: rest) ]
     | "wait" :: level :: "pin" :: n :: rest, comment ->
       [ join ?comment ("wait" :: flip level :: "pin" :: pin n :: rest) ]
     | "jmp" :: "pin," :: rest, comment -> [ join ?comment ("jmp" :: "!pin," :: rest) ]

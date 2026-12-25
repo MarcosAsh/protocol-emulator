@@ -5,8 +5,9 @@ open! Core
 
 (** Open drain firmware moved from pads to wires, [pins] mapping each pad to its wire.
     Drives of [pindirs] become drives of [pins], waits and jumps on a line take the other
-    level, and each [in pins] reads the wires inverted through [y]. Same program and host
-    words. Nothing may sit in [y] across a read. Raises on any other use of a pin. *)
+    level, each [mov] from the pins reads the wires inverted, bits above [in_count] as
+    ones, and each [in pins] does so through [y]. Same program and host words. Nothing may
+    sit in [y] across an [in pins]. Raises on any other use of a pin. *)
 val open_drain_on_wire : pins:(int * int) list -> string -> string
 
 (** The pins a firmware's waits name, moved by [pins] like the rest of its configuration. *)

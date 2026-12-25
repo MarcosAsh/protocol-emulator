@@ -509,7 +509,7 @@ let marker = 0x0080
 (* Takes writes to [address]: SDA on [sda], SCL beside it, both open drain. Each byte goes
    to the host as [0x8000 lor byte], and the host keeps a [marker] word queued for each,
    which reaches p[15] as the eighth bit comes in. START and STOP are only watched for on
-   the first bit of a byte, by polling while SCL is high, like [I2c.slave]. *)
+   the first bit of a byte, by polling while SCL is high. *)
 let i2c_slave ~address ~sda : I2c_slave.t t =
   let scl = sda + 1 in
   let wiring =

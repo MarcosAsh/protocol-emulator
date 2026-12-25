@@ -696,7 +696,7 @@ let%expect_test "every firmware stays inside its analysis under random stimulus"
     ("spi slave" (issues 14940) (reached 6/6) (side_edges 0) (violations ()))
     ("i2c master" (issues 7131) (reached 99/99) (side_edges 1386)
      (violations ()))
-    ("i2c slave" (issues 13883) (reached 59/72) (side_edges 0) (violations ()))
+    ("i2c slave" (issues 15942) (reached 34/88) (side_edges 0) (violations ()))
     ("i2c logger" (issues 6752) (reached 73/73) (side_edges 1200)
      (violations ()))
     ("usb tx" (issues 4466) (reached 38/67) (side_edges 0) (violations ()))
@@ -1541,7 +1541,7 @@ let%expect_test "an analysis widens only what has not settled by max_passes" =
     spi master: nothing lost from 1 passes
     spi slave: nothing lost from 0 passes
     i2c master: nothing lost from 26 passes
-    i2c slave: nothing lost from 1 passes
+    i2c slave: nothing lost from 6 passes
     i2c logger: nothing lost from 2 passes
     usb tx: nothing lost from 11 passes
     usb rx: nothing lost from 0 passes

@@ -158,14 +158,14 @@ let%expect_test "every protocol from its file to the decoded trace" =
 
     certificates
     i2c_master: 99 words, 31 deadline waits, worst slack 5, the kernel accepts it, assuming no wrap
-    i2c_slave: 72 words, 0 deadline waits, the kernel accepts it, assuming nothing
+    i2c_slave: 88 words, 0 deadline waits, the kernel accepts it, assuming nothing
     i2c_logger: 73 words, 25 deadline waits, worst slack 1, the kernel accepts it, assuming nothing
     i2c_master_standard: 113 words, 43 deadline waits, worst slack 113, the kernel accepts it, assuming period 121, a load of 8 or more, no wrap
     i2c_master_fast: 107 words, 37 deadline waits, worst slack 24, the kernel accepts it, assuming period 32, a load of 8 or more, no wrap
     i2c_master_standard_asym: 121 words, 43 deadline waits, worst slack 90, the kernel accepts it, assuming period 127, no wrap
     i2c_master_fast_asym: 111 words, 37 deadline waits, worst slack 22, the kernel accepts it, assuming period 32, no wrap
     i2c_controller_wire: 87 words, 25 deadline waits, worst slack 113, the kernel accepts it, assuming period 121, a load of 8 or more, no wrap
-    i2c_target_wire: 78 words, 0 deadline waits, the kernel accepts it, assuming nothing
+    i2c_target_wire: 88 words, 0 deadline waits, the kernel accepts it, assuming nothing
 
     limits
     i2c_master         THIGH          >=      600 ns  kernel 96 (2000.0 ns)    needs   44       24LC256, Microchip DS20001203W, Table 1-2 p.4, param 2; margin 300 ns, TR, param 4

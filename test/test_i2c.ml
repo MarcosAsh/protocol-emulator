@@ -186,6 +186,162 @@ let%expect_test "slave ignores another address" =
     |}]
 ;;
 
+(* The slave against a master moved by hand, which can cut a byte short. *)
+module By_hand = struct
+  type t =
+    { start : unit -> unit
+    ; stop : unit -> unit
+    ; bit : int -> int
+    ; write : int -> int (** The ACK bit. *)
+    }
+
+  let bits byte = List.init 8 ~f:(fun i -> (byte lsr (7 - i)) land 1)
+
+  (* What [script] returns, the bytes pushed, and how often the slave moved SDA with SCL
+     high. *)
+  let run ~quarter ~replies script =
+    let slave =
+      ref
+        (Machine.create ~config:I2c.slave_config ~program:(Timed_program.words I2c.slave)
+         |> ok_exn)
+    in
+    List.iter ((0x50 lsl 1) :: replies) ~f:(fun w ->
+      slave := Machine.write_tx !slave w |> ok_exn);
+    let received = Queue.create () in
+    let sda = ref 1
+    and scl = ref 1
+    and bus = ref 1
+    and moved = ref 0 in
+    let hold cycles =
+      for _ = 1 to cycles do
+        let pulls () = (!slave.pin_dir lsr I2c.sda) land 1 in
+        let before = pulls () in
+        bus := !sda land (1 - before);
+        slave := Machine.step !slave ~inputs:((!bus lsl I2c.sda) lor (!scl lsl I2c.scl));
+        if !scl = 1 && pulls () <> before then incr moved;
+        Option.iter (Machine.read_rx !slave) ~f:(fun (w, t) ->
+          Queue.enqueue received w;
+          slave := t)
+      done
+    in
+    let set line level =
+      line := level;
+      hold quarter
+    in
+    let bit level =
+      set sda level;
+      set scl 1;
+      let seen = !bus in
+      hold quarter;
+      set scl 0;
+      seen
+    in
+    let start () =
+      set sda 1;
+      set scl 1;
+      set sda 0;
+      set scl 0
+    in
+    let stop () =
+      set sda 0;
+      set scl 1;
+      set sda 1;
+      hold quarter
+    in
+    let write byte =
+      List.iter (bits byte) ~f:(fun b -> ignore (bit b : int));
+      bit 1
+    in
+    hold 100;
+    let result = script { start; stop; bit; write } in
+    result, Queue.to_list received, !moved
+  ;;
+end
+
+(* UM10204 3.1.10. After a START or STOP inside each kind of byte, the slave has to take
+   the next two writes whole. *)
+let%expect_test "a start or stop inside a byte resets the slave" =
+  let after ~quarter ~first ~sent ~count ~stop =
+    let acks, received, _ =
+      By_hand.run ~quarter ~replies:[ 0xff ] (fun master ->
+        master.start ();
+        List.iter first ~f:(fun byte -> ignore (master.write byte : int));
+        List.iter
+          (List.take (By_hand.bits sent) count)
+          ~f:(fun b -> ignore (master.bit b : int));
+        if stop then master.stop ();
+        List.concat_map [ 0x11; 0x22 ] ~f:(fun byte ->
+          master.start ();
+          let address = master.write 0xa0 in
+          let data = master.write byte in
+          master.stop ();
+          [ address; data ]))
+    in
+    [%equal: int list] acks [ 0; 0; 0; 0 ]
+    && [%equal: int list] received (first @ [ 0xa0; 0x11; 0xa0; 0x22 ])
+  in
+  List.iter [ 8; 31; 125 ] ~f:(fun quarter ->
+    List.iter
+      [ "address", [], 0xa0; "written", [ 0xa0 ], 0xa5; "read", [ 0xa1 ], 0xff ]
+      ~f:(fun (byte, first, sent) ->
+        let lost ~stop =
+          List.filter (List.range 0 8) ~f:(fun count ->
+            not (after ~quarter ~first ~sent ~count ~stop))
+        in
+        print_s
+          [%message
+            byte
+              (quarter : int)
+              ~start_lost_after:(lost ~stop:false : int list)
+              ~stop_lost_after:(lost ~stop:true : int list)]));
+  [%expect
+    {|
+    (address (quarter 8) (start_lost_after ()) (stop_lost_after ()))
+    (written (quarter 8) (start_lost_after ()) (stop_lost_after ()))
+    (read (quarter 8) (start_lost_after ()) (stop_lost_after ()))
+    (address (quarter 31) (start_lost_after ()) (stop_lost_after ()))
+    (written (quarter 31) (start_lost_after ()) (stop_lost_after ()))
+    (read (quarter 31) (start_lost_after ()) (stop_lost_after ()))
+    (address (quarter 125) (start_lost_after ()) (stop_lost_after ()))
+    (written (quarter 125) (start_lost_after ()) (stop_lost_after ()))
+    (read (quarter 125) (start_lost_after ()) (stop_lost_after ()))
+    |}]
+;;
+
+(* Whole transfers at a quarter period, and SDA settled before SCL rises. *)
+let%expect_test "the slave's shortest quarter period" =
+  let transfers quarter =
+    By_hand.run ~quarter ~replies:[ 0x5a; 0xc3 ] (fun master ->
+      let read ~ack =
+        let bits = List.init 8 ~f:(fun _ -> master.bit 1) in
+        let (_ : int) = master.bit (1 - ack) in
+        List.fold bits ~init:0 ~f:(fun byte b -> (byte lsl 1) lor b)
+      in
+      master.start ();
+      let written = List.map [ 0xa0; 0x11 ] ~f:master.write in
+      master.start ();
+      let address = master.write 0xa1 in
+      let first = read ~ack:1 in
+      let second = read ~ack:0 in
+      master.stop ();
+      written @ [ address; first; second ])
+  in
+  let right quarter =
+    let read, received, _ = transfers quarter in
+    [%equal: int list] read [ 0; 0; 0; 0x5a; 0xc3 ]
+    && [%equal: int list] received [ 0xa0; 0x11; 0xa1 ]
+  in
+  let settled quarter =
+    let _, _, moved = transfers quarter in
+    right quarter && moved = 0
+  in
+  let least ~f = List.take_while (List.range ~stride:(-1) 125 0) ~f |> List.last in
+  let right_from = least ~f:right in
+  let settled_from = least ~f:settled in
+  print_s [%message (right_from : int option) (settled_from : int option)];
+  [%expect {| ((right_from (7)) (settled_from (7))) |}]
+;;
+
 let%expect_test "one core polls the slave over i2c and logs over uart" =
   let memory = Array.init 16 ~f:(fun i -> 0x10 + (0x11 * i)) in
   let t =

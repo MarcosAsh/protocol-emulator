@@ -258,14 +258,14 @@ let%expect_test "the checker agrees with the model on every firmware" =
     spi_master                    8431  accepted
     spi_slave                     8251  accepted
     i2c_master                   10172  accepted
-    i2c_slave                     9284  accepted
+    i2c_slave                    10232  accepted
     i2c_logger                    9154  accepted
     i2c_master_standard          10208  accepted
     i2c_master_fast              10193  accepted
     i2c_master_standard_asym     10232  accepted
     i2c_master_fast_asym         10205  accepted
     i2c_controller_wire           9781  accepted
-    i2c_target_wire               9299  accepted
+    i2c_target_wire              10232  accepted
     usb_tx                       10637  accepted
     usb_rx                       11225  accepted
     usb_device                   30545  accepted
