@@ -106,34 +106,34 @@ words in one frame repeat the access, which streams the fifos and the program wi
 
 | Register | Name | Notes |
 |---|---|---|
-| 0 | control | bit 0 start, bit 1 clear irq, bit 2 stop, bit 3 flush both fifos, bit 4 check the program against its certificate, bit 5 start both cores on one cycle; the program and the config are only written, and the fifos only flushed, while the core is halted; a start reaches only a halted core whose program the check accepted, and a stopped core runs again only from a start, at address 0 |
+| 0 | control | bit 0 start, bit 1 clear irq, bit 2 stop, bit 3 flush both fifos, bit 4 check the program against its certificate, bit 5 start both cores on one cycle. The program and the config are only written, and the fifos only flushed, while the core is halted. A start reaches only a halted core whose program the check accepted, and a stopped core runs again only from a start, at address 0 |
 | 1 | status | bit 0 halted, 1 irq, 2-5 underflow, overflow, missed deadline and decode faults, 6-9 tx level, 10-13 rx level, 14 broken assumption fault, 15 the other core's irq |
 | 2 | pc | the core's program counter |
 | 3, 4 | now | low and high words of the counter |
 | 5, 6 | capture | low and high words of the last captured time |
-| 7 | tx fifo | write pushes a word for the core; a full fifo loses it |
-| 8 | rx fifo | read pops a word from the core; reading past the level in status gives garbage |
+| 7 | tx fifo | write pushes a word for the core. A full fifo loses it |
+| 8 | rx fifo | read pops a word from the core. Reading past the level in status gives garbage |
 | 9 | program address | |
 | 10 | program word | write increments the address |
-| 11 | select | 0 or 1 (only bit 0 is kept), the core every register but the program and data addresses, 64 to 66, 70 and 72 to 81 reaches; status bit 15 says the other core has its irq up |
+| 11 | select | 0 or 1 (only bit 0 is kept), the core every register but the program and data addresses, 64 to 66, 70 and 72 to 81 reaches. Status bit 15 says the other core has its irq up |
 | 12 | data address | |
-| 13 | data word | write increments the address; only while both cores are halted |
+| 13 | data word | write increments the address. Write it only while both cores are halted |
 | 16 on | config | pin bases and counts, side-set, shift directions, autopush and autopull, CRC, stuffing, wrap, period fraction, autopull from data (45), Manchester (46), line code (47), routing pushes to the other core (48), the high halves of the CRC polynomial (49) and initial value (50), CRC complement (51) |
 | 43, 44 | reserved | read as zero and take no write |
 | 64 | check base | where the certificate starts in the data memory |
 | 65 | check loaded | the period every run-time load of `p` carries, or with flag bit 2 the least |
 | 66 | check flags | bit 0 a loaded period is set, 1 single capture edge, 2 the loaded period is a floor |
-| 67 | check status | bit 0 busy, 1 the last check accepted, 2 certified, 3 a start was refused; a program, config or line table write ends the certification |
+| 67 | check status | bit 0 busy, 1 the last check accepted, 2 certified, 3 a start was refused. A program, config or line table write ends the certification |
 | 68, 69 | reject pc, reason | where the last check refused, and why, as `REASONS` in `python/protocol_emulator.py` names it |
 | 70 | line address | |
-| 71 | line word | the line code table; write increments the address; only while the core is halted |
+| 71 | line word | the line code table. A write increments the address. Write it only while the core is halted |
 | 72 | frame control | bit 0 arm, bit 1 sample for 50 MHz (else 40 MHz), or for USB rearm after each packet, bits 2-6 the pin (USB D+), bit 7 USB full speed, bit 8 the core whose data turns take the words |
 | 73 | frame base | where the 10BASE-T frame or USB packet lands in the data memory |
 | 74 | frame status | bit 15 armed, 14 receiving, 13 dropped, 12 half, 11 FCS (USB CRC-16) good, 10 finished, 9-0 words |
-| 75 | USB status | bit 0 CRC-5 good, 1 CRC-16 good, 2 stuff error, 3 whole bytes; a data packet is good with 1 and 3 set and 2 clear; arm while the bus is idle |
-| 76, 77 | stamp mask, control | pins 0-15, then 16-19 in bits 0-3 and in bit 4 the core whose `now` times them; a write empties the queue |
+| 75 | USB status | bit 0 CRC-5 good, 1 CRC-16 good, 2 stuff error, 3 whole bytes. A data packet is good with 1 and 3 set and 2 clear. Arm while the bus is idle |
+| 76, 77 | stamp mask, control | pins 0-15, then 16-19 in bits 0-3 and in bit 4 the core whose `now` times them. A write empties the queue |
 | 78, 79 | stamp time | the oldest edge's time, low then high: bits 0-7 the top of the time, 8-10 the queue level, 15 an edge lost to a full queue |
-| 80, 81 | stamp pins | every pad's level at that edge; reading 81 pops it, so read the level first |
+| 80, 81 | stamp pins | every pad's level at that edge. Reading 81 pops it, so read the level first |
 
 The design is written in Hardcaml. The same OCaml model of the core is the executable
 specification, the reference the hardware runs against in lockstep, and the input to a

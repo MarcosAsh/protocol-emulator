@@ -38,8 +38,8 @@ both models and set those limits, so it isn't an outside test.
 Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is
 time. Each core has a 24-bit clock, a deadline register `t` and a period `p`. `wait t+`
 releases on the exact cycle of the deadline and moves it on by one period, so a frame never
-drifts. A UART bit or an I2C hold time is a deadline written in the program, not a count of
-instructions you hope adds up.
+drifts. You write a UART bit or an I2C hold time as a deadline, so you don't count instructions to
+hit it.
 
 A small kernel checks a certificate of each program's timing and refuses anything it can't
 check. The kernel is proved against the RTL. If it accepts a program, that program never
@@ -72,7 +72,7 @@ bit:
 Try [12 cycles of delay](https://marcosash.github.io/protocol-emulator/playground/?delay=12)
 on the `out`. The loop fits exactly. With
 [13 cycles](https://marcosash.github.io/protocol-emulator/playground/?delay=13)
-the analyser refuses it. Press “Ignore the warning and try loading anyway” to run
+the analyser refuses it. Press "Ignore the warning and try loading anyway" to run
 the chip's load check in your browser. You edited instruction 9. Why does the model
 stop at 8?
 
@@ -111,7 +111,7 @@ Open an issue with a waveform and the bench runs your job and answers there.
 [Issue #2](https://github.com/MarcosAsh/protocol-emulator/issues/2)
 sent two UART bytes at 1.846 Mbaud this way. The
 [lab page](https://marcosash.github.io/protocol-emulator/playground/lab.html) checks a job in
-your browser and fills in the issue for you, and [Run it on the board](docs/lab.md) says what
+your browser and fills in the issue for you. [How the remote lab works](docs/lab.md) says what
 a job is and what comes back.
 
 ## Docs
@@ -120,7 +120,7 @@ The [site](https://marcosash.github.io/protocol-emulator/) has the rest:
 
 - [Write-up](docs/writeup/writeup.pdf): the whole entry in 14 pages, its LaTeX beside it
 - [Getting started](docs/getting-started.md): write your own program and load it without OCaml, or build from source
-- [Run it on the board](docs/lab.md): send a job to the bench board and check the answer
+- [How the remote lab works](docs/lab.md): send a job to the bench board and check the answer
 - [Architecture](docs/architecture.md): the engines, the deadlines and the kernel
 - [Datasheet](docs/info.md): the instruction set, the pins and the host's registers
 - [Compared with PIO and PRU](docs/comparison.md)

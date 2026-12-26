@@ -38,8 +38,8 @@ an AI model invented for the test. All 24 passed.
 
 ## Twenty-four invented exchanges
 
-Those 14 protocols are public, so an AI model may have seen them in training. On 22 December
-I tried exchanges that didn't exist until that day.
+An AI model may have seen those 14 in training. On 22 December I tried exchanges that didn't
+exist until that day.
 
 One AI model, Codex, invented 24 timed exchanges on a single open-drain wire. It knew the
 wire's limits but nothing about the chip. A second Codex run got the specs, their examples and
@@ -120,7 +120,7 @@ I kept this follow-up separate from the original 14 results.
   <label for="lin-original">Original · ID 0x16</label>
   <figure class="lin-reply">
     <img src="lin_pair.svg" alt="Break, sync, protected ID D6, then data 4C 49 4E and checksum 45.">
-    <figcaption>15 December. The master read back <code>4C 49 4E</code> (“LIN”) and the enhanced checksum <code>45</code>. The logic analyser saw the same four bytes.</figcaption>
+    <figcaption>15 December. The master read back <code>4C 49 4E</code> ("LIN") and the enhanced checksum <code>45</code>. The logic analyser saw the same four bytes.</figcaption>
   </figure>
   <figure class="lin-other">
     <img src="lin_other_id.svg" alt="Break, sync and protected ID FB followed by an idle line.">
@@ -156,7 +156,7 @@ minimums in the tests. Here is how the 14 break down if I count them the same wa
 
 - Eight have limits in the pinned sources that constrain the test at the bench rate.
   Those are Microwire, XY2-100, SWD, LIN, DMX512, DALI, S/PDIF and USB Power Delivery.
-- For the caliper and NEC infrared I chose minimums. For example, I read “about 90 kHz”
+- For the caliper and NEC infrared I chose minimums. For example, I read "about 90 kHz"
   as a ceiling for the caliper clock. For NEC I took the 38 kHz carrier period as a
   minimum. The [clock sweep](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/test_clock_window.ml)
   reaches 48.420 MHz and 48.070 MHz respectively under those assumptions.

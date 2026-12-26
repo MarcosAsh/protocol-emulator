@@ -1,7 +1,6 @@
 # Verification
 
-Here is what is proved, what is assumed or only tested, and how I tried to break it. Each
-claim's last green run in CI is on the [results page](https://marcosash.github.io/protocol-emulator/results/).
+Each claim's last green run in CI is on the [results page](https://marcosash.github.io/protocol-emulator/results/).
 
 ## At a glance
 
@@ -204,8 +203,7 @@ also cover three enumerations on Linux, where the host waited longer.
 
 ## Trying to break it
 
-A checker is only worth something if it fails when it should, so most checks here come with
-a way to make them fail.
+Most checks here come with a way to make them fail.
 
 | Check | What I did | Result |
 |---|---|---|

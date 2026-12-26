@@ -10,8 +10,8 @@ from its own 512 x 16 SRAM, and the two take turns at a data SRAM they share. Th
 
 Each core has a 24-bit clock, a deadline register `t` and a period `p`. `wait t+` releases
 on the exact cycle of the deadline and moves it on by one period, so a frame never drifts.
-A UART bit or an I2C hold time is a deadline written in the program, not a count of
-instructions you hope adds up.
+You write a UART bit or an I2C hold time as a deadline, so you don't count instructions to
+hit it.
 
 ## The kernel
 

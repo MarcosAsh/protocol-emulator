@@ -43,8 +43,8 @@ could answer it. [See all 14](flexibility.md).
 Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is
 time. Each core has a 24-bit clock, a deadline register `t` and a period `p`. `wait t+`
 releases on the exact cycle of the deadline and moves it on by one period, so a frame never
-drifts. A UART bit or an I2C hold time is a deadline written in the program, not a count of
-instructions you hope adds up.
+drifts. You write a UART bit or an I2C hold time as a deadline, so you don't count
+instructions to hit it.
 
 Each program comes with a certificate, a table of timing bounds with a row per word. A small
 kernel checks the certificate and refuses anything it can't check. The kernel is proved
