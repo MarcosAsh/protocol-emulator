@@ -154,9 +154,9 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
 - which host words the pins carry, for all but five transmitters
 - the protocols, against models I wrote, and at the RTL's pins against sigrok's decoders
   for UART, SPI, I2C, CAN data frames, CEC, 1-Wire, PS/2, JTAG, SWD, low speed USB,
-  USB Power Delivery, WS2812, NEC and RC-6 infrared, DALI, DMX512, LIN, MIDI, Modbus RTU,
-  S/PDIF, TDM audio, Microwire, Wiegand, XY2-100, LFAST, caliper, TLC5620 and AVR programming
-  (`demo/decode.py`, the `decode` job)
+  full speed USB, USB Power Delivery, WS2812, NEC and RC-6 infrared, DALI, DMX512, LIN,
+  MIDI, Modbus RTU, S/PDIF, TDM audio, Microwire, Wiegand, XY2-100, LFAST, caliper,
+  TLC5620 and AVR programming (`demo/decode.py`, the `decode` job)
 - USB enumeration, which the board does in `python/usb_board.py`
 - the gate-level netlist with the router's delays at the slow, typical and fast corners
   (the `gl_sdf` job, 54 runs, all green in gds run 51371701243)

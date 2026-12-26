@@ -773,8 +773,9 @@ KERNEL = ["kernel_types", "kernel_step", "kernel_accepts", "kernel_table"]
 SIGROK_NAMES = {
     "uart": "UART", "spi": "SPI", "i2c": "I2C", "can": "CAN data frames", "cec": "CEC",
     "onewire_network": "1-Wire", "ps2": "PS/2", "jtag": "JTAG", "swd": "SWD",
-    "usb_request": "low speed USB", "usb_power_delivery": "USB Power Delivery",
-    "rgb_led_ws281x": "WS2812", "ir_nec": "NEC", "ir_rc6": "RC-6", "dali": "DALI",
+    "usb_request": "low speed USB", "usb_packet": "low speed USB",
+    "usb_power_delivery": "USB Power Delivery", "rgb_led_ws281x": "WS2812",
+    "ir_nec": "NEC", "ir_rc6": "RC-6", "dali": "DALI",
     "dmx512": "DMX512", "lin": "LIN", "midi": "MIDI", "modbus": "Modbus RTU",
     "spdif": "S/PDIF", "tdm_audio": "TDM audio", "microwire": "Microwire",
     "wiegand": "Wiegand", "xy2-100": "XY2-100", "lfast": "LFAST", "caliper": "caliper",
@@ -808,7 +809,7 @@ def check_decoded(doc, text):
         return
     said = set(re.split(r", | and ", said[1].replace(" infrared", "")))
     traced = set()
-    # the decode job's two globs
+    # the chip's own traces, so not test/captures
     for trace in [*ROOT.glob("test/traces/*.trace"), *ROOT.glob("test/traces/sigrok/*.trace")]:
         for stack in re.findall(r"^# sigrok decoder (\S+)", trace.read_text(), re.M):
             decoder = stack.split(",")[-1].split(":")[0]
