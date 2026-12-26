@@ -638,6 +638,10 @@ let%expect_test "each engine's check is its own, kept through the other's turn" 
        show ();
        pulse (host 1).check;
        await 1;
+       show ();
+       (* engine 0's last refusal leaves nothing behind once it is certified *)
+       pulse (host 0).check;
+       await 0;
        show () [@nontail]);
   [%expect
     {|
@@ -655,6 +659,8 @@ let%expect_test "each engine's check is its own, kept through the other's turn" 
     ((engine 0) (accepted false) (reject_pc 0) (reason 30) (refused false))
     ((engine 1) (accepted false) (reject_pc 0) (reason 30) (refused true))
     ((engine 0) (accepted false) (reject_pc 0) (reason 30) (refused false))
+    ((engine 1) (accepted true) (reject_pc 0) (reason 0) (refused false))
+    ((engine 0) (accepted true) (reject_pc 0) (reason 0) (refused false))
     ((engine 1) (accepted true) (reject_pc 0) (reason 0) (refused false))
     |}]
 ;;
