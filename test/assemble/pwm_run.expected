@@ -1,0 +1,13 @@
+22 words, 7 deadline waits, worst slack 7
+kernel: accepted, so no deadline is missed
+chip: its load check accepts the 29-word certificate
+
+cycles 0 to 699, 11 a column: _ low, - high, | both
+OUT0  _|--|_-|__|--|||___||__|--|||___|--|____________________________
+
+OUT0  starts low, rise 18, fall 54 +36, rise 66 +12, fall 78 +12, rise 114 +36,
+      fall 150 +36, rise 162 +12, fall 174 +12, rise 210 +36, fall 222 +12, rise 258 +36,
+      fall 294 +36, rise 306 +12, fall 318 +12, rise 354 +36, fall 390 +36
+
+rx: empty
+faults: none

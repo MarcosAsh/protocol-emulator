@@ -17,8 +17,8 @@
   <button data-delay="13">13 cycles</button>
   <a href="board.html">Predict the FPGA result</a>
 </div>
-<p class="muted">The assembler, the timing analyser and the kernel, compiled to JavaScript
-with js_of_ocaml. The kernel checks the analyser's rows one instruction at a time; the
+<p class="muted">The assembler, the timing check (the analyser) and the kernel, compiled to
+JavaScript with js_of_ocaml. The kernel checks the analyser's rows one instruction at a time; the
 proofs that its check is sound run in CI, not here. What the kernel accepts then goes
 through a model of the chip's own load check, which can refuse it.</p>
 <div class="controls">
@@ -69,6 +69,7 @@ through a model of the chip's own load check, which can refuse it.</p>
   <tbody id="dare-rows"></tbody>
 </table>
 <h2>Listing</h2>
+<p class="muted">The first column here and in the rows below is the instruction's address. It counts from 0 and skips labels and comments.</p>
 <pre id="listing"></pre>
 <h2>Analyser rows</h2>
 <pre id="rows"></pre>
@@ -224,7 +225,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     output.className = "verdict " + (result.accepted ? "accepted" : "refused");
     output.textContent = result.message;
     if (!result.accepted && $("source").value === presets.get(13)) {
-      output.textContent += " The delay at instruction 9 makes the loop take 17 cycles. The next wait at 8 is due after 16.";
+      output.textContent += " The delay on line 13 makes the loop take 17 cycles. The next wait on line 12 is due after 16.";
     }
   };
   const resetTrial = (show) => {
@@ -234,10 +235,11 @@ A row no line names is listed as not checked. # starts a comment.</pre>
   const run = () => {
     syncDelay();
     const r = pe.check(...checkArgs());
-    resetTrial(r.verdict === "refused by the analyser" || r.verdict === "refused by the kernel");
+    lineOf = Array.from(pe.sourceLines($("source").value));
+    resetTrial(r.verdict === "refused by the timing check" || r.verdict === "refused by the kernel");
     $("verdict").textContent = r.verdict;
     $("verdict").className = verdictClass(r.verdict);
-    $("detail").textContent = r.detail;
+    $("detail").textContent = linesFor(r.detail, lineOf);
     $("listing").textContent = r.listing;
     $("rows").textContent = r.rows;
     simulate();
@@ -268,7 +270,10 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     return "";
   };
 
-  let sim = null, picked = null;
+  let sim = null, picked = null, lineOf = [];
+  // past its end a program runs on through words with no source line
+  const at = (pc, lines = lineOf) => pc in lines ? "line " + lines[pc] : "instruction " + pc;
+  const linesFor = (summary, lines) => summary.replace(/\bpc (\d+)/g, (text, pc) => pc in lines ? at(pc, lines) : text);
   const SVG = "http://www.w3.org/2000/svg";
   const el = (name, attrs) => {
     const e = document.createElementNS(SVG, name);
@@ -282,6 +287,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       $("sim-tx").value, $("sim-inputs").value, Number($("sim-cycles").value) || 1000);
     $("sim-error").textContent = r.error;
     picked = null;
+    lineOf = Array.from(pe.sourceLines($("source").value));
     sim = r.error ? null : {
       lanes: Array.from(r.lanes), levels: Array.from(r.levels),
       edges: chunks(Array.from(r.edges), 5).map(([cycle, pc, lo, hi, ok]) => ({ cycle, pc, lo, hi, ok })),
@@ -289,10 +295,10 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     };
     $("postcard").textContent = postcard();
     $("postcard").hidden = !$("postcard").textContent;
-    $("sim-summary").textContent = r.error ? "" : r.summary;
+    $("sim-summary").textContent = r.error ? "" : linesFor(r.summary, lineOf);
     $("waits").replaceChildren(...(r.error ? [] : Array.from(r.waits).map(([pc, text, slack]) => {
       const b = document.createElement("button");
-      b.textContent = pc + ": " + text + "  slack " + slack;
+      b.textContent = at(pc) + ": " + text + "  slack " + slack;
       b.onclick = () => { picked = picked === pc ? null : pc; draw(); };
       b.dataset.pc = pc;
       return b;
@@ -314,7 +320,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     const root = el("svg", { width: left + shown * scale + 10, height, fill: "none" });
     edges.filter((e) => e.cycle < shown).forEach((e) => {
       if (e.lo >= 0) {
-        const t = el("title", {}); t.textContent = "pc " + e.pc + ": window cycles " + e.lo + " to " + e.hi + ", edge at " + e.cycle;
+        const t = el("title", {}); t.textContent = at(e.pc) + ": window cycles " + e.lo + " to " + e.hi + ", edge at " + e.cycle;
         const r = el("rect", { x: x(e.lo), y: top, width: Math.max(2, (e.hi - e.lo + 1) * scale), height: row * lanes.length, class: e.ok ? "win-ok" : "win-bad", opacity: 0.3 });
         r.appendChild(t); root.appendChild(r);
       }
@@ -333,7 +339,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     const base = top + row * lanes.length;
     releases.filter((r) => r.cycle < shown).forEach((r) => {
       const on = r.pc === picked, px = x(r.cycle);
-      const t = el("title", {}); t.textContent = "pc " + r.pc + " releases at cycle " + r.cycle;
+      const t = el("title", {}); t.textContent = at(r.pc) + " releases at cycle " + r.cycle;
       const tri = el("path", { d: "M" + (px - 4) + " " + (base + 14) + " L" + (px + 4) + " " + (base + 14) + " L" + px + " " + (base + 6) + " Z", fill: on ? "#e08a00" : "currentColor", opacity: on ? 1 : 0.5 });
       tri.appendChild(t); root.appendChild(tri);
       if (on) root.appendChild(el("line", { x1: px, x2: px, y1: top, y2: base, stroke: "#e08a00", "stroke-width": 1, "stroke-dasharray": "3 2" }));
@@ -354,8 +360,8 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     }
     $("sim-wave").replaceChildren(root);
     $("wait-detail").textContent = picked === null ? "" : hit.length === 0
-      ? "pc " + picked + " never released before an edge in " + levels.length + " cycles"
-      : hit.map(({ r, e }) => "pc " + picked + " released at cycle " + r.cycle + ", next edge at cycle " + e.cycle
+      ? at(picked) + " never released before an edge in " + levels.length + " cycles"
+      : hit.map(({ r, e }) => at(picked) + " released at cycle " + r.cycle + ", next edge at cycle " + e.cycle
         + (e.lo >= 0 ? ", window " + e.lo + " to " + e.hi + ", " + (e.ok ? "inside" : "OUTSIDE") : ", no window")).join("\n");
   };
   $("simulate").onclick = simulate;
@@ -429,7 +435,8 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       const [edited, what] = done;
       const { c, m } = judge(edited);
       const pre = document.createElement("pre");
-      pre.textContent = c.detail || "(no message)";
+      const lines = Array.from(pe.sourceLines(edited));
+      pre.textContent = linesFor(c.detail, lines) || "(no message)";
       const message = document.createElement("td");
       message.append(pre);
       button.onclick = () => { $("source").value = edited; run(); };
@@ -439,7 +446,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       note.textContent = what;
       first.append(button, note);
       tr.append(first, cell(c.verdict, verdictClass(c.verdict)), message,
-        cell(m.error || m.summary));
+        cell(m.error || linesFor(m.summary, lines)));
       return tr;
     }));
   };

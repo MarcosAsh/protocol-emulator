@@ -12,9 +12,10 @@ const uart = pe.examples.find(([name]) => name === "uart_tx")[1];
 const delayed = (n) => uart.replace("out pins, 1", "out pins, 1 [" + n + "]");
 const trial = (n) => pe.tryLoad(delayed(n), null, false, 0, false);
 assert.equal(trial(12).accepted, true);
-assert.equal(pe.check(delayed(13), null, false, 0, false).verdict, "refused by the analyser");
+assert.equal(pe.check(delayed(13), null, false, 0, false).verdict, "refused by the timing check");
+assert.match(pe.check(delayed(13), null, false, 0, false).detail, /^line 12: /);
 assert.equal(trial(13).accepted, false);
-assert.match(trial(13).message, /instruction 8\b/);
+assert.match(trial(13).message, /line 12 \(instruction 8\)/);
 assert.equal(pe.tryLoad("bogus", null, false, 0, false).accepted, false);
 
 const { firmware, diagrams } = JSON.parse(fs.readFileSync(corpus, "utf8"));

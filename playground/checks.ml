@@ -31,11 +31,23 @@ let accepted timed chip : Report.t =
        | Refused _ | No_certificate _ -> "accepted by the kernel, refused by the chip")
   ; detail =
       Analyser.Verdict.to_string (Timed_program.verdict timed)
-      ^ "\nkernel: accepted, so no deadline is missed by the step lemma\n"
+      ^ "\nkernel: accepted, so no deadline is missed\n"
       ^ Chip_verdict.to_string chip
   ; listing = listing program (Timed_program.words timed)
   ; rows = Analyser.to_string ~side_set_count:program.side_set_count rows
   }
+;;
+
+let fault_lines faults =
+  List.map faults ~f:(fun (fault : Timed_program.Fault.t) ->
+    [%string "line %{fault.line#Int}: %{fault.reason}"])
+  |> String.concat ~sep:"\n"
+;;
+
+let source_lines source =
+  match Asm.assemble_with_lines source with
+  | Ok (_, lines) -> lines
+  | Error _ -> []
 ;;
 
 let check ?period ?period_floor ~single_capture_edge ~config source : Report.t =
@@ -52,12 +64,7 @@ let check ?period ?period_floor ~single_capture_edge ~config source : Report.t =
        Timed_program.check ?period ?period_floor ~single_capture_edge ~config source
      with
      | Error { faults = _ :: _ as faults; verdict = _; error = _ } ->
-       { (refused "assembler" e) with
-         detail =
-           List.map faults ~f:(fun (fault : Timed_program.Fault.t) ->
-             [%string "line %{fault.line#Int}: %{fault.reason}"])
-           |> String.concat ~sep:"\n"
-       }
+       { (refused "assembler" e) with detail = fault_lines faults }
      | Error _ | Ok _ -> refused "assembler" e)
   | Ok program ->
     let rows =
@@ -81,13 +88,20 @@ let check ?period ?period_floor ~single_capture_edge ~config source : Report.t =
     (match
        Timed_program.check ?period ?period_floor ~single_capture_edge ~config source
      with
-     | Error { faults = _; verdict = None; error } ->
-       { (refused "analyser" error) with listing = report.listing; rows = report.rows }
-     | Error { faults = _; verdict = Some verdict; error } ->
+     | Error { faults; verdict = None; error } ->
+       let refusal = refused "timing check" error in
+       { refusal with
+         detail = (if List.is_empty faults then refusal.detail else fault_lines faults)
+       ; listing = report.listing
+       ; rows = report.rows
+       }
+     | Error { faults; verdict = Some verdict; error } ->
        { report with
          verdict = "refused by the kernel"
        ; detail =
-           Analyser.Verdict.to_string verdict
+           fault_lines faults
+           ^ "\n"
+           ^ Analyser.Verdict.to_string verdict
            ^ ", but the kernel rejects the analyser's rows\n"
            ^ Error.to_string_hum error
        }

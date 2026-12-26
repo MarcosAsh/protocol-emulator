@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="190" viewBox="0 0 800 190" font-family="-apple-system, Helvetica, Arial, sans-serif">
+  <rect width="800" height="190" fill="#ffffff"/>
+  <g font-size="13" fill="#1f2933" text-anchor="middle">
+    <text x="50" y="80" font-weight="600">OUT0</text>
+    <line x1="90" y1="36" x2="90" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="90" y="134" font-size="11" fill="#52606d">0</text>
+    <line x1="174" y1="36" x2="174" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="174" y="134" font-size="11" fill="#52606d">12</text>
+    <line x1="258" y1="36" x2="258" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="258" y="134" font-size="11" fill="#52606d">24</text>
+    <line x1="342" y1="36" x2="342" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="342" y="134" font-size="11" fill="#52606d">36</text>
+    <line x1="426" y1="36" x2="426" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="426" y="134" font-size="11" fill="#52606d">48</text>
+    <line x1="510" y1="36" x2="510" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="510" y="134" font-size="11" fill="#52606d">60</text>
+    <line x1="594" y1="36" x2="594" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="594" y="134" font-size="11" fill="#52606d">72</text>
+    <line x1="678" y1="36" x2="678" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="678" y="134" font-size="11" fill="#52606d">84</text>
+    <line x1="762" y1="36" x2="762" y2="116" stroke="#cbd2d9" stroke-dasharray="3 3"/>
+    <text x="762" y="134" font-size="11" fill="#52606d">96</text>
+    <path d="M74 100 H90 V50 H174 V100 H426 V50 H678 V100 H778" fill="none" stroke="#4a6fa5" stroke-width="2"/>
+    <text x="258" y="24" font-weight="600">sending a 0</text>
+    <text x="594" y="24" font-weight="600">sending a 1</text>
+    <text x="132" y="80" font-size="12">12 high</text>
+    <text x="300" y="80" font-size="12">36 low</text>
+    <text x="552" y="80" font-size="12">36 high</text>
+    <text x="720" y="80" font-size="12">12 low</text>
+    <text x="426" y="164" font-size="11" fill="#52606d">cycles. The dashed lines are one period apart, 12 cycles</text>
+  </g>
+</svg>

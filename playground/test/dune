@@ -7,6 +7,8 @@
   (pps ppx_jane))
  (inline_tests
   (deps
+   ../gap_adding_x.asm
+   ../../test/assemble/pwm.asm
    (glob_files ../tables/*.table))
   (flags
    (-source-tree-root .))))

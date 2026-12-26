@@ -14,9 +14,9 @@ module Report : sig
 end
 
 (** Same as [generate.exe assemble -listing] and [-rows] with [config] and the assumption
-    flags. A refusal names whichever of the assembler, analyser or kernel refused. What
-    the kernel accepts still goes through the chip's load check, whose refusal the verdict
-    names too. *)
+    flags. A refusal names whichever of the assembler, timing check (the analyser) or
+    kernel refused, and the source lines at fault. What the kernel accepts still goes
+    through the chip's load check, whose refusal the verdict names too. *)
 val check
   :  ?period:int
   -> ?period_floor:int
@@ -24,6 +24,9 @@ val check
   -> config:Program_config.t
   -> string
   -> Report.t
+
+(** The source line of each instruction by pc, from 1, or none if it doesn't assemble. *)
+val source_lines : string -> int list
 
 (** [check]'s report on what the kernel accepted, with the chip's verdict on it. *)
 val accepted : Timed_program.t -> Chip_verdict.t -> Report.t

@@ -45,13 +45,20 @@ let () =
         | Ok (Accepted _ as chip) -> true, Chip_verdict.to_string chip
         | Ok (No_certificate _ as chip) -> false, Chip_verdict.to_string chip
         | Ok (Refused { rejection = { pc; reason }; _ }) ->
-          ( false
-          , sprintf "Start blocked at instruction %d. The “%s” check failed." pc reason )
+          let where =
+            match List.nth (Checks.source_lines source) pc with
+            | Some line -> sprintf "line %d (instruction %d)" line pc
+            | None -> sprintf "instruction %d" pc
+          in
+          false, sprintf "Start blocked at %s. The “%s” check failed." where reason
       in
       Js.Unsafe.obj
         [| "accepted", Js.Unsafe.inject (Js.bool accepted)
          ; "message", Js.Unsafe.inject (Js.string message)
         |])
+  in
+  let source_lines source =
+    Checks.source_lines (Js.to_string source) |> Array.of_list |> Js.array
   in
   (* like [check], but takes the whole configuration as a sexp, as for library firmware *)
   let check_configured source config period period_floor single_capture_edge =
@@ -242,6 +249,7 @@ let () =
     (Js.Unsafe.obj
        [| "check", Js.Unsafe.inject (Js.wrap_callback check)
         ; "tryLoad", Js.Unsafe.inject (Js.wrap_callback try_load)
+        ; "sourceLines", Js.Unsafe.inject (Js.wrap_callback source_lines)
         ; "checkConfigured", Js.Unsafe.inject (Js.wrap_callback check_configured)
         ; ( "examples"
           , Js.Unsafe.inject

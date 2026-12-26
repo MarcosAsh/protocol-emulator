@@ -1,26 +1,37 @@
 # Getting started
 
-## Try it
+This chip speaks wired protocols, like UART or I2C, from small programs you load into it. It
+won't start a program if it can't prove the timing.
 
-No install: the [playground](https://marcosash.github.io/protocol-emulator/playground/) runs
-the kernel and a model of the chip's own check in your browser. Paste firmware and it accepts
-or refuses it, and says why.
+## Pick a program
 
-With no hardware, the [remote lab](https://marcosash.github.io/protocol-emulator/playground/lab.html)
-can run a program on my board.
+Look in the [library](protocols.md) first, as your protocol may already have a program. For a
+UART or a pulse code at your own speed, open the playground's
+[Datasheet tab](https://marcosash.github.io/protocol-emulator/playground/#datasheet), type in
+the timing and it writes the program. The MIDI example there is a UART, so for another baud
+rate you only change its `rate` line.
+
+If neither has what you need, [write your own](#your-own-program). They all get to the chip the
+same way:
+
+1. You write or generate the program, as text.
+2. The assembler checks its timing on your PC and writes two files, the program's words and a
+   certificate. The certificate is a table of timing bounds.
+3. A host, such as a Raspberry Pi Pico, [sends both over SPI](#load-it).
+4. The chip checks one against the other, then starts.
+
+With no hardware, the [playground](https://marcosash.github.io/protocol-emulator/playground/)
+runs the checks and a model of the chip in your browser, and the
+[remote lab](https://marcosash.github.io/protocol-emulator/playground/lab.html) can run a
+program on my board.
 
 ## Your own program
 
-You don't need OCaml. On Ubuntu 24.04 or newer, with `libgmp10` installed, download
-the assembler from the [v0.6.1 release](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.1):
+You can do this in the browser, on Windows too. Here's a small protocol that isn't in the
+library. Each bit takes 48 cycles, and the line is high for 12 of them to send a 0 or 36 to
+send a 1.
 
-```
-curl -LO https://github.com/MarcosAsh/protocol-emulator/releases/download/v0.6.1/generate-linux-x86_64
-chmod +x generate-linux-x86_64
-```
-
-Here's a small protocol that isn't in the library. Each bit takes 48 cycles, and the line is
-high for 12 of them to send a 0 or 36 to send a 1. Save it as `pwm.asm`:
+![OUT0 is high for 12 cycles and low for 36 to send a 0, and high for 36 and low for 12 to send a 1](pwm.svg)
 
 ```
     set p, 12              ; deadlines are 12 cycles apart
@@ -51,16 +62,51 @@ next:
     jmp idle
 ```
 
-`run` checks the program, then runs it on the cycle model and prints the first 32 edges of
-each pin:
+### In the browser
+
+Open the [playground](https://marcosash.github.io/protocol-emulator/playground/), pick `pwm`
+from the Example menu and press Check. It says "accepted", and the waveform below shows the
+byte `0xa5` going out, lowest bit first.
+
+Now change `set pins, 1` to `set pins, 1 [10]`, which adds ten cycles after it, and press Check
+again. The timing check refuses it:
 
 ```
-./generate-linux-x86_64 run -tx 0xA5 -cycles 700 pwm.asm
+line 14: this deadline wait can be reached 3 cycles late (slack -3)
+line 20: this deadline wait can be reached 3 cycles late (slack -3)
 ```
 
-In a copy, change `set pins, 1` to `set pins, 1 [10]` and the program is refused, with the two
-waits that would be late. The timing check doesn't know what your protocol should look like, so read the
-edges too.
+The timing check doesn't know what your protocol should look like, so read the waveform too.
+
+### On Linux
+
+This is how you get the files the chip loads. You don't need OCaml. On Ubuntu 24.04 or newer,
+with `libgmp10` installed, download the assembler from the
+[v0.6.1 release](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.1):
+
+```
+curl -LO https://github.com/MarcosAsh/protocol-emulator/releases/download/v0.6.1/generate-linux-x86_64
+chmod +x generate-linux-x86_64
+```
+
+Save the program as `pwm.asm`. `run` checks it, then runs it on the cycle model and prints the
+first 32 edges of each pin:
+
+```
+$ ./generate-linux-x86_64 run -tx 0xA5 -cycles 700 pwm.asm
+22 words, 7 deadline waits, worst slack 7
+...
+OUT0  starts low, rise 18, fall 54 +36, rise 66 +12, fall 78 +12, rise 114 +36,
+      fall 150 +36, rise 162 +12, fall 174 +12, rise 210 +36, fall 222 +12, rise 258 +36,
+      fall 294 +36, rise 306 +12, fall 318 +12, rise 354 +36, fall 390 +36
+
+rx: empty
+faults: none
+```
+
+Each `+` is the cycles since the edge before, so the first bit is 36 high and 12 low, a 1. If
+you add the `[10]` here, the refusal gives each wait's address in memory, 11 and 16. Addresses
+count from 0 and skip labels.
 
 The chip needs the program and its certificate:
 
@@ -164,7 +210,7 @@ period, so the assembler says where and exits 1.
 $ dune exec -- bin/generate.exe assemble -listing test/uart_tx.asm
 ...
 15 words, 3 deadline waits, worst slack 12
-kernel: accepted, so no deadline is missed by the step lemma
+kernel: accepted, so no deadline is missed
 chip: its load check accepts the 15-word certificate
 $ sed 's/out pins, 1/out pins, 1 [13]/' test/uart_tx.asm > late.asm
 $ dune exec -- bin/generate.exe assemble late.asm

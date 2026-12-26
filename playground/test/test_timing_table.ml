@@ -28,7 +28,7 @@ let%expect_test "the page's examples" =
     certified
     unit: 20 cycles, 416.7 ns at 48 MHz, the period 20 times 1
     37 words, 9 deadline waits, worst slack 10
-    kernel: accepted, so no deadline is missed by the step lemma
+    kernel: accepted, so no deadline is missed
     chip: its load check accepts the 54-word certificate
     model: two frames run on the engine's model, read back as sent, each run as the limits say
     certificate, 54 words: 0008 0006 0200 0001 0000 0480 4001 0008 0580 8001 0008 0a00 c001 0008 0d01 0001 000c 0e81 4001 0010 0f01 8001 0a10 1101 8001 040c ffff efff fff0 ffff f1ff fff3 ffff f4ff fff6 ffff f0ff fff1 ffff efff fff1 ffff efff fff2 0014 0014 0000 0017 ffff ffff 0000 0002 0000 001f
@@ -43,7 +43,7 @@ let%expect_test "the page's examples" =
     certified
     unit: 1536 cycles, 32.000 us at 48 MHz, the period 1536 times 1
     27 words, 7 deadline waits, worst slack 1529
-    kernel: accepted, so no deadline is missed by the step lemma
+    kernel: accepted, so no deadline is missed
     chip: its load check accepts the 39-word certificate
     model: two frames run on the engine's model, read back as sent, each run as the limits say
     certificate, 39 words: 0005 0004 0200 0001 0000 0480 4001 0008 0600 8001 0608 0980 c001 0a10 0a81 0001 0a14 fffa 03ff fa07 fffa 03ff fa04 fffa 04ff fa04 fffa 06ff fa06 0600 0600 0000 0002 0000 0007 0000 0001 ffff ffff

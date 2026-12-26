@@ -829,14 +829,25 @@ def check_transcripts(doc, text):
     printed = {line for f in (ROOT / "test/assemble").glob("*.expected")
                for line in f.read_text().splitlines()}
     for block in FENCE.findall(text):
-        if "bin/generate.exe assemble" not in block:
+        if not re.search(r"bin/generate.exe assemble|\$ \./generate-linux-x86_64 run", block):
             continue
         for line in block.splitlines():
             if m := re.match(r"\$ sed '([^']*)'", line):
                 if f'"{m[1]}"' not in read("test/assemble/dune"):
                     yield m[1], f"no rule in test/assemble/dune makes the edit {m[1]}"
+            elif m := re.match(r"\$ \./generate-linux-x86_64 (run .*)", line):
+                if f"generate.exe}} {m[1]})" not in " ".join(read("test/assemble/dune").replace("%{dep:pwm.asm}", "pwm.asm").split()):
+                    yield m[1], f"no rule in test/assemble/dune runs {m[1]!r}"
             elif not line.startswith("$ ") and line != "..." and line not in printed:
                 yield line, f"no test in test/assemble/ prints {line.strip()!r}"
+
+
+def check_own_program(doc, text):
+    """The program on the page must be the playground's `pwm` example."""
+    if doc != "docs/getting-started.md":
+        return
+    if read("test/assemble/pwm.asm").strip("\n") not in [b.strip("\n") for b in FENCE.findall(text)]:
+        yield "its own program is not test/assemble/pwm.asm"
 
 
 def check_glance(doc, text):
@@ -882,7 +893,8 @@ def check_glance(doc, text):
 
 
 CHECKS = [check_paths, check_make, check_jobs, check_commits, check_counts,
-          check_kernel_lines, check_decoded, check_transcripts, check_glance]
+          check_kernel_lines, check_decoded, check_transcripts, check_own_program,
+          check_glance]
 ONLINE_CHECKS = [check_runs, check_gds, check_mutation, check_board, check_links,
                  check_demo_time]
 
@@ -946,6 +958,12 @@ TEETH = [
     ("the wires", first(r"(\d+) wires", bump), None),
     ("a missing row", first(r"(\| Clock \|[^\n]*\n)", lambda _: ""), None),
     ("a transcript", first(r"worst slack (\d+)", bump), None, "docs/getting-started.md"),
+    ("a run's word", first(r"-tx 0x(\w+) -cycles", lambda _: "00"), None,
+     "docs/getting-started.md"),
+    ("a run's program", first(r"-cycles 700( pwm\.asm)", lambda _: ""), None,
+     "docs/getting-started.md"),
+    ("a run's edges", first(r"rise 18, fall (\d+)", bump), None, "docs/getting-started.md"),
+    ("the example's delay", first(r"set p, (\d+)", bump), None, "docs/getting-started.md"),
     ("a transcript's edit", first(r"\$ sed '([^']*)'", bump), None,
      "docs/getting-started.md"),
     ("the slack", first(r"([+-][\d.]+) ns at the slow corner", bump), "metrics"),

@@ -4,5 +4,5 @@
   3  20c0  wait t+
   4  8008  mov pins, !pins
 5 words, 1 deadline wait, worst slack 0
-kernel: accepted, so no deadline is missed by the step lemma
+kernel: accepted, so no deadline is missed
 chip: its load check accepts the 10-word certificate

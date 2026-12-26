@@ -583,9 +583,7 @@ let timing_check =
         with
         | Ok timed ->
           print_verdict (Timed_program.verdict timed);
-          fprintf
-            verdicts
-            "kernel: accepted, so no deadline is missed by the step lemma\n";
+          fprintf verdicts "kernel: accepted, so no deadline is missed\n";
           print_chip (Chip_verdict.of_timed timed);
           Ok (Timed_program.rows timed)
         | Error { faults = _; verdict; error } ->

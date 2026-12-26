@@ -322,3 +322,15 @@
  (alias runtest)
  (action
   (diff three_engines.expected three_engines.gen)))
+
+; the example in docs/getting-started.md
+
+(rule
+ (with-outputs-to
+  pwm_run.gen
+  (run %{exe:../../bin/generate.exe} run -tx 0xA5 -cycles 700 %{dep:pwm.asm})))
+
+(rule
+ (alias runtest)
+ (action
+  (diff pwm_run.expected pwm_run.gen)))

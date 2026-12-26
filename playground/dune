@@ -18,6 +18,8 @@
   (progn
    (echo "let all =\n  [ \"uart_tx\", {|")
    (cat %{dep:../test/uart_tx.asm})
+   (echo "|}\n  ; \"pwm\", {|")
+   (cat %{dep:../test/assemble/pwm.asm})
    (echo "|}\n  ; \"uart_rx_wire\", {|")
    (cat %{dep:../test/uart_rx_wire.asm})
    (echo "|}\n  ; \"i2c_master_marked\", {|")
