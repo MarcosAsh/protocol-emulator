@@ -4,6 +4,12 @@ This is a small chip that bit-bangs protocols from firmware, and it won't start 
 whose timing it can't prove. It's written in Hardcaml for Jane Street's protocol emulator
 ASIC competition and built on IHP CMOS5L through Tiny Tapeout, in 8 x 4 tiles at 48 MHz.
 
+<p class="start">
+  <a href="playground/">Try the playground</a>
+  <a href="getting-started.html">Write your own program</a>
+  <a href="writeup.pdf">Read the write-up</a>
+</p>
+
 <figure class="die-clip">
   <video controls muted loop playsinline poster="_static/die.jpg" width="1272" height="532" aria-label="The chip's layout, its wires lighting up as they switch">
     <source src="_static/die.mp4" type="video/mp4">
@@ -28,8 +34,7 @@ could answer it. [See all 14](flexibility.md).
   <a href="https://youtu.be/0gLVKmCeBdY"><img src="_static/video.jpg" width="800" height="450" alt="Video thumbnail: One tick too late"></a>
   <div>
     <p><a href="https://youtu.be/0gLVKmCeBdY">Watch the demo on YouTube (7 min)</a></p>
-    <p><a href="writeup.pdf">Read the write-up (PDF, 14 pages)</a></p>
-    <p><a href="getting-started.html">Write your own firmware</a></p>
+    <p>How the chip refuses late firmware, then runs protocols on the FPGA.</p>
   </div>
 </div>
 
@@ -118,7 +123,7 @@ Start with [Getting started](getting-started.md), or paste firmware into the pla
 - The 8 x 4 chip's RTL runs on an Icepi Zero FPGA, where `test/board/` holds 42 recorded
   runs. Nothing has run on silicon yet ([Hardware](hardware.md)).
 - You can send a job to that board yourself by opening an issue
-  ([Run it on the board](lab.md)).
+  ([How the remote lab works](lab.md)).
 
 ## Elsewhere on the site
 
@@ -141,6 +146,17 @@ getting-started
 
 ```{toctree}
 :hidden:
+:caption: Try it
+:maxdepth: 1
+
+Playground <playground/index>
+playground/board
+playground/lab
+die/index
+```
+
+```{toctree}
+:hidden:
 :caption: Design
 :maxdepth: 1
 
@@ -148,18 +164,7 @@ architecture
 datasheet
 comparison
 protocols
-```
-
-```{toctree}
-:hidden:
-:caption: Try it
-:maxdepth: 1
-
-Playground <playground/index>
-playground/board
-playground/lab
-lab
-die/index
+hardware
 ```
 
 ```{toctree}
@@ -172,12 +177,4 @@ flexibility
 results/index
 corpus/index
 ai-use
-```
-
-```{toctree}
-:hidden:
-:caption: Hardware
-:maxdepth: 1
-
-hardware
 ```

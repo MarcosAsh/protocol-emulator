@@ -19,8 +19,8 @@
 @keyframes camel { to { left: 100vw; } }
 
 .uart-demo {
-  margin: 1.4rem 0 1rem;
-  padding: 1rem 1.25rem;
+  margin: 2.5rem 0;
+  padding: 1.5rem 1.75rem;
   background: var(--pst-color-surface);
   border-left: 0.2rem solid var(--pst-color-primary);
   border-radius: 0.25rem;
@@ -46,10 +46,16 @@
 .uart-pair b { color: var(--warn); }
 .uart-pair span { font-size: 0.93rem; }
 .uart-demo small { display: block; margin-top: 0.8rem; color: var(--pst-color-text-muted); }
-.bd-article .die-clip { margin: 1.4rem 0; }
+.start { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.75rem 0; }
+.start a { padding: 0.5rem 1.1rem; border: 1px solid var(--pst-color-link); border-radius: 0.25rem; text-decoration: none; }
+.start a:first-child { background: var(--pst-color-link); color: var(--pst-color-background); }
+.start a:hover { text-decoration: underline; }
+.bd-article .die-clip { margin: 2.5rem 0; }
+.bd-article h2 { margin-top: 3.5rem; }
 .die-clip video { display: block; width: 100%; height: auto; border-radius: 0.25rem; background: #05070b; }
 .die-clip figcaption { margin-top: 0.5rem; font-size: 0.93rem; color: var(--pst-color-text-muted); }
-.watch { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; margin: 1.4rem 0; }
+.watch { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; margin: 2.5rem 0; }
+.watch > div { flex: 1 1 14rem; }
 .watch img { width: 20rem; max-width: 100%; height: auto; border-radius: 0.25rem; }
 .watch p { margin: 0.4rem 0; }
 

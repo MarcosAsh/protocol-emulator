@@ -13,6 +13,9 @@ html[data-theme="dark"] {
   --warn: #e0b050; --model: #9aa6ee; --at: #3b3313;
 }
 
+#load-trial .go { margin-bottom: 0.75rem; }
+.tool ~ footer { margin: 2.5rem 0 1.5rem; font-size: 0.9rem; color: var(--muted); }
+
 /* tools have no contents list, so they use its width */
 .bd-main:has(.tool) .bd-sidebar-secondary { display: none; }
 .bd-main .bd-content .bd-article-container:has(.tool) { max-width: 82rem; }
@@ -21,11 +24,12 @@ html[data-theme="dark"] {
   font-size: 0.95rem;
   [hidden] { display: none !important; }
   .muted { color: var(--muted); }
-  p.muted { max-width: 52rem; }
-  h2 { font-size: 1.4rem; margin: 2rem 0 0.6rem; }
-  h3 { font-size: 1rem; }
+  p.muted { max-width: 46rem; }
+  .lead { font-size: 1.1rem; max-width: 46rem; margin: 0 0 1.75rem; }
+  h2 { font-size: 1.4rem; margin: 3.5rem 0 0.75rem; }
+  h3 { font-size: 1rem; margin-top: 1.25rem; }
   textarea, pre {
-    font: 0.85rem/1.5 var(--mono); width: 100%; margin: 0 0 12px; padding: 10px 14px;
+    font: 0.85rem/1.5 var(--mono); width: 100%; margin: 0 0 1rem; padding: 14px 18px;
     background: var(--code); color: var(--fg); border: 1px solid var(--line); border-radius: 0.25rem;
   }
   textarea { resize: vertical; white-space: pre; overflow-x: auto; }
@@ -46,15 +50,19 @@ html[data-theme="dark"] {
   button:is(.go, .primary) { color: var(--bg); background: var(--link); border-color: var(--link); }
   button:is(.go, .primary):hover { filter: brightness(0.9); }
   :is(textarea, input, select, button, summary, canvas):focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
-  details { margin: 12px 0; }
+  details { margin: 1rem 0; }
+  .fold { border-top: 1px solid var(--line); margin: 0; padding: 0.9rem 0; }
+  .fold:last-of-type { border-bottom: 1px solid var(--line); }
+  .fold > :not(summary) { margin-top: 0.9rem; }
   summary { cursor: pointer; font-weight: 600; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 0 0 1.25rem; }
+  summary + .controls { margin-top: 1rem; }
   .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); margin: 0; }
-  .tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin: 0 0 1.2rem; overflow-x: auto; }
+  .tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin: 0 0 2rem; overflow-x: auto; }
   .tabs a { color: var(--muted); text-decoration: none; padding: 8px 0; border-bottom: 2px solid transparent; }
   .tabs a:hover { color: var(--link); }
   .tabs a[aria-current] { color: var(--link); border-bottom-color: var(--link); }
-  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem; align-items: start; }
   .split pre, #mutation pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .wave { overflow-x: auto; background: var(--code); color: var(--fg); padding: 8px 4px; margin: 0 0 12px; border-radius: 0.25rem; }
   .wave svg { display: block; }
@@ -73,7 +81,7 @@ html[data-theme="dark"] {
 @media (max-width: 60rem) { .tool .split { grid-template-columns: 1fr; } }
 
 .tool.playground {
-  #uart-delay { background: var(--code); border-radius: 0.25rem; padding: 10px 14px; gap: 8px; }
+  #uart-delay { background: var(--code); border-radius: 0.25rem; padding: 14px 18px; gap: 10px; margin-bottom: 2rem; }
   #uart-delay button[aria-pressed="true"] { border-color: var(--link); box-shadow: inset 0 -2px var(--link); }
   #source { height: 26rem; }
   #pio-source { height: 18rem; }
@@ -84,7 +92,7 @@ html[data-theme="dark"] {
   #table-examples { list-style: none; padding: 0; }
   #table-examples li { margin: 6px 0; }
   #mutation { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-  #waits { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  #waits { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.75rem 0 1rem; }
   #waits button { font: 0.8rem var(--mono); color: var(--fg); padding: 4px 10px; }
   #waits button[aria-pressed="true"] { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
   #dares pre { max-height: 9rem; overflow: auto; margin: 0; padding: 6px 8px; }
@@ -98,13 +106,31 @@ html[data-theme="dark"] {
   .win-ok { fill: var(--ok); }
   .win-bad { fill: var(--bad); }
 }
-#cat { padding: 0; border: 0; background: none; vertical-align: middle; margin-left: 8px; }
-#cat img { display: block; }
-#cat[aria-expanded="true"] img { transform: rotate(-15deg); }
+.mood { display: flex; align-items: center; gap: 14px; min-height: 3.4rem; margin-bottom: 1rem; }
+.mood p { margin: 0; }
+.tool #cat { padding: 0; border: 0; background: none; color: var(--mark); }
+#cat svg { display: block; }
+#cat[aria-expanded="true"] svg { transform: rotate(-8deg); }
+#cat :is(.shut, .happy, .gasp) { display: none; }
+#cat:is([data-mood="asleep"], [data-mood="purring"]) .open { display: none; }
+#cat[data-mood="asleep"] .shut, #cat[data-mood="purring"] .happy, #cat[data-mood="alarmed"] .gasp { display: inline; }
+#cat[data-mood="alarmed"] .smile { display: none; }
+#cat[data-mood="alarmed"] .pupil { r: 1.1px; }
+@media (prefers-reduced-motion: no-preference) {
+  #cat[data-mood="purring"] .whiskers { animation: purr 0.12s linear 12 alternate; }
+  #cat[data-mood="alarmed"] svg { animation: jump 0.3s ease-out; }
+}
+@keyframes purr { to { transform: translateY(0.2px); } }
+@keyframes jump { 40% { transform: translateY(-9px); } }
 
 .tool.lab {
   #diagram { height: 16rem; }
-  #frames { height: 5rem; }
+  #frames { height: 6.5rem; }
+  #decode-row { margin-bottom: 0.5rem; }
+  #decode { width: 20rem; max-width: 100%; }
+  #heard { font: 600 0.9rem var(--mono); white-space: pre-wrap; }
+  ol { max-width: 46rem; }
+  ol li { margin: 0.5rem 0; }
   :is(#bench, #result-label):empty { display: none; }
   :is(#provenance, #files) td:first-child { color: var(--muted); white-space: nowrap; }
   td code { word-break: break-all; }

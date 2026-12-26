@@ -1,4 +1,4 @@
-# Run it on the board
+# How the remote lab works
 
 Open a GitHub issue with a waveform and the bench runs it. The bench is an Icepi Zero FPGA
 (ECP5) on my desk, running the chip's RTL at 48 MHz. No silicon exists yet. A worker on the

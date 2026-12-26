@@ -10,28 +10,49 @@
 <div class="tool playground">
 <nav class="tabs"><a href="#firmware">Firmware</a><a href="#pio">PIO</a><a href="#diagram">Diagram</a><a href="#datasheet">Datasheet</a><a href="#isa">ISA</a></nav>
 <section id="firmware-tab">
+<p class="lead">Change the program and press Check. The page shows whether the chip would start it and, if not, which line runs late.</p>
 <div class="controls" id="uart-delay" hidden>
-  <span><code id="uart-line"></code> &nbsp;·&nbsp; 16 cycles per bit</span>
-  <button data-delay="0">No delay</button>
+  <span>Try a delay: <code id="uart-line"></code></span>
+  <button data-delay="0">None</button>
   <button data-delay="12">12 cycles</button>
   <button data-delay="13">13 cycles</button>
-  <a href="board.html">Predict the FPGA result</a>
+  <span class="muted">Each bit lasts 16 cycles.</span>
 </div>
-<p class="muted">The assembler, the timing check (the analyser) and the kernel, compiled to
-JavaScript with js_of_ocaml. The kernel checks the analyser's rows one instruction at a time; the
-proofs that its check is sound run in CI, not here. What the kernel accepts then goes
-through a model of the chip's own load check, which can refuse it.</p>
+<div class="split">
+<div>
 <div class="controls">
   <label>Example <select id="example"></select></label>
+  <button id="check" class="go">Check</button>
+</div>
+<textarea id="source" spellcheck="false" aria-label="Firmware"></textarea>
+<details id="settings">
+<summary>Timing settings</summary>
+<div class="controls">
   <label>Period <input id="period" type="number" min="1" placeholder="none"></label>
   <label>Capture pin <input id="capture-pin" type="number" min="0" value="0"></label>
   <label><input id="capture-falling" type="checkbox"> Falling</label>
   <label><input id="single-edge" type="checkbox"> Single capture edge</label>
-  <button id="check" class="go">Check</button>
 </div>
-<div class="split">
-<textarea id="source" spellcheck="false" aria-label="Firmware"></textarea>
+</details>
+</div>
 <div>
+<div class="mood">
+<button id="cat" aria-label="Pet the carrier board cat" aria-expanded="false" aria-controls="cat-hint">
+<svg viewBox="-3.5 -1.5 22 13" width="88" height="52" aria-hidden="true">
+<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.3">
+<polyline points="1.2,7.2 2.4,8.3 4.2,8.85 7.5,9.05 10.8,8.85 12.6,8.3 13.8,7.2 14.4,5.6 14.3,4 13.6,2.6 12.6,0.25 10.2,1.85 7.5,1.55 4.8,1.85 2.4,0.25 1.4,2.6 0.7,4 0.6,5.6 1.2,7.2"/>
+<path class="whiskers" d="M3.4 6.2 L-1.5 5.5 M3.4 6.75 L-1.6 6.85 M3.4 7.3 L-1.3 8.1 M11.6 6.2 L16.5 5.5 M11.6 6.75 L16.6 6.85 M11.6 7.3 L16.3 8.1"/>
+<path class="shut" d="M3.5 4.3 Q4.9 5.5 6.3 4.3 M8.7 4.3 Q10.1 5.5 11.5 4.3"/>
+<path class="happy" d="M3.5 4.8 Q4.9 3.2 6.3 4.8 M8.7 4.8 Q10.1 3.2 11.5 4.8"/>
+<g class="open"><circle cx="4.9" cy="4.3" r="1.5"/><circle cx="10.1" cy="4.3" r="1.5"/></g>
+<path class="smile" d="M6.5 7 Q7 7.8 7.5 7 Q8 7.8 8.5 7"/>
+<circle class="gasp" cx="7.5" cy="7.4" r="0.6"/>
+</g>
+<g fill="currentColor"><path d="M6.95 5.7 H8.05 L7.5 6.3 Z"/><g class="open"><circle class="pupil" cx="4.9" cy="4.3" r="0.6"/><circle class="pupil" cx="10.1" cy="4.3" r="0.6"/></g></g>
+</svg></button>
+<p id="cat-says" class="muted" aria-live="polite"></p>
+</div>
+<p id="cat-hint" hidden>My whiskers double as a logic analyser. Try <code>0x6d,0x65,0x6f,0x77</code> in Host words on uart_tx with no delay, then press Simulate.</p>
 <p id="verdict" role="status"></p>
 <pre id="detail"></pre>
 <div id="load-trial" hidden>
@@ -42,23 +63,28 @@ through a model of the chip's own load check, which can refuse it.</p>
 </div>
 </div>
 <h2>Waveform</h2>
-<p class="muted">The cycle model runs the program even if the load check blocks it. The waveform shows what would happen if it started.</p>
+<p class="muted">What the pins would do, even if the chip refuses the program. Edges should land in the green bands. A red band marks one outside its window.</p>
 <div class="controls">
-  <label>Host words <input id="sim-tx" value="0xa5" size="14" title="WORD[@CYCLE], comma separated"></label>
+  <label>Host words <input id="sim-tx" value="0xa5" size="22" title="WORD[@CYCLE], comma separated"></label>
+  <button id="simulate" class="go">Simulate</button>
+  <label>Zoom <input id="sim-zoom" type="range" min="0" max="40" value="0"></label>
+</div>
+<details>
+<summary>Input pins and run length</summary>
+<div class="controls">
   <label>Input pins <input id="sim-inputs" size="14" placeholder="IN0=1@40" title="PIN=LEVEL[@CYCLE], comma separated"></label>
   <label>Cycles <input id="sim-cycles" type="number" min="1" max="20000" value="1000"></label>
-  <label>Zoom <input id="sim-zoom" type="range" min="0" max="40" value="0"></label>
-  <button id="simulate" class="go">Simulate</button>
 </div>
+</details>
 <p id="sim-error" class="refused"></p>
 <div id="sim-wave" class="wave"></div>
 <p id="postcard" role="status" hidden></p>
-<p class="muted">Green or red band: where the analyser says the edge may land. Triangle: a deadline wait releasing. Click a wait to see its edge.</p>
+<pre id="sim-summary"></pre>
+<p class="muted">Each triangle is a deadline wait releasing. Click a wait to see its edge.</p>
 <div id="waits"></div>
 <pre id="wait-detail"></pre>
-<pre id="sim-summary"></pre>
 <h2>Make it late</h2>
-<p class="muted">Each button edits the firmware above, then runs the real assembler, analyser and kernel, and the model in your browser.</p>
+<p class="muted">Four edits to the program above. Each one runs the real checks and the model in your browser.</p>
 <!-- TODO(owner): a paragraph on what the dare shows -->
 <div class="controls">
   <button id="dare-run" class="go">Run all four on this firmware</button>
@@ -68,11 +94,22 @@ through a model of the chip's own load check, which can refuse it.</p>
   <thead><tr><th>Edit</th><th>Verdict</th><th>Kernel message</th><th>Model</th></tr></thead>
   <tbody id="dare-rows"></tbody>
 </table>
-<h2>Listing</h2>
-<p class="muted">The first column here and in the rows below is the instruction's address. It counts from 0 and skips labels and comments.</p>
+<h2>Details</h2>
+<details class="fold">
+<summary>Listing and analyser rows</summary>
+<p class="muted">The first column is the instruction's address. It counts from 0 and skips labels and comments.</p>
+<h3>Listing</h3>
 <pre id="listing"></pre>
-<h2>Analyser rows</h2>
+<h3>Analyser rows</h3>
 <pre id="rows"></pre>
+</details>
+<details class="fold">
+<summary>What runs in your browser</summary>
+<p>The assembler, the timing check (the analyser) and the kernel, compiled to
+JavaScript with js_of_ocaml. The kernel checks the analyser's rows one instruction at a time. The
+proofs that its check is sound run in CI, not here. What the kernel accepts then goes
+through a model of the chip's own load check, which can refuse it.</p>
+</details>
 </section>
 <section id="pio-tab" hidden>
 <p class="muted">pio_check, compiled to JavaScript: static timing of an RP2040 PIO program
@@ -194,10 +231,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
 <div id="isa-table"></div>
 </section>
 </div>
-<footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a>
-<button id="cat" aria-label="Pet the carrier board cat" aria-expanded="false" aria-controls="cat-hint"><img alt="" width="30" height="30" src="../_static/cat.svg"></button>
-<p id="cat-hint" hidden>My whiskers double as a logic analyser. Try <code>0x6d,0x65,0x6f,0x77</code> in Host words on uart_tx with no delay, then press Simulate.</p>
-</footer>
+<footer class="muted">The assembler, analyser, kernel and model here are the repo's OCaml, compiled with js_of_ocaml. <a href="https://github.com/MarcosAsh/protocol-emulator">Source</a></footer>
 <script src="playground.bc.js"></script>
 <script>
   const pe = protocolEmulator;
@@ -212,6 +246,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     $("capture-pin").value = s.pin || 0;
     $("capture-falling").checked = !!s.falling;
     $("single-edge").checked = !!s.single;
+    $("settings").open = name in SETTINGS;
   };
   const verdictClass = (v) => v === "accepted" ? "accepted" : v === "nothing to check" ? "muted" : "refused";
   const checkArgs = () => {
@@ -239,12 +274,27 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     resetTrial(r.verdict === "refused by the timing check" || r.verdict === "refused by the kernel");
     $("verdict").textContent = r.verdict;
     $("verdict").className = verdictClass(r.verdict);
+    mood(r);
     $("detail").textContent = linesFor(r.detail, lineOf);
     $("listing").textContent = r.listing;
     $("rows").textContent = r.rows;
     simulate();
   };
 
+  const mood = ({ verdict, detail }) => {
+    const slack = /worst slack (\d+)/.exec(detail);
+    const late = Math.max(0, ...Array.from(detail.matchAll(/(\d+) cycles? (?:or more )?late/g), (m) => Number(m[1])));
+    const least = detail.includes("or more late") ? "At least " : "";
+    const cycles = (n) => n + (n === 1 ? " cycle" : " cycles");
+    const [look, says] = verdict !== "accepted" ? /\blate\b/.test(detail) ? ["alarmed", late ? least + cycles(late) + " late!" : "Late!"]
+      : /refused by the (kernel|chip)/.test(verdict) ? ["alarmed", "Hiss."] : ["awake", ""]
+      : !slack ? ["awake", ""]
+      : slack[1] === "0" ? ["purring", "Zero slack. Purrfect timing."]
+      : Number(slack[1]) < 8 ? ["awake", cycles(Number(slack[1])) + " to spare. Watching closely."]
+      : ["asleep", cycles(Number(slack[1])) + " to spare. Time for a nap."];
+    $("cat").dataset.mood = look;
+    $("cat-says").textContent = says;
+  };
   $("cat").onclick = () => {
     const hint = $("cat-hint");
     hint.hidden = !hint.hidden;
@@ -294,6 +344,12 @@ A row no line names is listed as not checked. # starts a comment.</pre>
       releases: chunks(Array.from(r.releases), 2).map(([cycle, pc]) => ({ cycle, pc })),
     };
     $("postcard").textContent = postcard();
+    if ($("postcard").textContent.includes("meow")) {
+      const a = document.createElement("a");
+      a.href = "lab.html?say=meow";
+      a.textContent = "Say it on the real board";
+      $("postcard").append(" ", a);
+    }
     $("postcard").hidden = !$("postcard").textContent;
     $("sim-summary").textContent = r.error ? "" : linesFor(r.summary, lineOf);
     $("waits").replaceChildren(...(r.error ? [] : Array.from(r.waits).map(([pc, text, slack]) => {
@@ -497,6 +553,7 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     $("postcard").hidden = true;
     $("verdict").className = "muted";
     $("verdict").textContent = "Edited. Press Check to update the result.";
+    mood({ verdict: "", detail: "" });
     for (const id of ["detail", "listing", "rows", "sim-error", "sim-summary", "waits"]) {
       $(id).replaceChildren();
     }

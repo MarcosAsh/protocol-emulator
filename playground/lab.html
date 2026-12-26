@@ -10,20 +10,19 @@
 <div class="tool lab">
 <nav class="tabs"><a href="#draw">Draw</a><a href="#result">Result</a></nav>
 <section id="draw-tab">
-<p>Pick an example or write your own job, then check it here. If it passes you can send it to the
-FPGA on my desk. <a href="#how">How this runs</a> has the limits.</p>
+<p class="lead">Draw a waveform and check it here. If it passes, send it to the FPGA on my desk. The answer comes back on GitHub.</p>
+<div class="split">
+<div>
 <div class="controls">
   <label>Job <select id="kind"><option value="diagram">diagram</option><option value="firmware">firmware job file</option></select></label>
   <label>Example <select id="example"></select></label>
-  <label>Decode <input id="decode" value="none" spellcheck="false" style="width:20rem" aria-label="Decode"></label>
   <button id="check" class="go">Check</button>
 </div>
-<p class="muted" id="decode-help">Decode: none, or a sigrok decoder and its options, as uart:baudrate=115200 or spi:clk=OUT2:mosi=OUT0.</p>
-<div class="split">
-<div>
 <textarea id="diagram" spellcheck="false" aria-label="WaveJSON"></textarea>
 <p class="muted" id="frames-help">Frames: a line of bits each, first sent first, as the playground takes them.</p>
 <textarea id="frames" spellcheck="false" aria-label="Frames"></textarea>
+<div class="controls" id="decode-row"><label>Decode <input id="decode" value="none" spellcheck="false" aria-label="Decode"></label></div>
+<p class="muted" id="decode-help">none, or a sigrok decoder and its options, as uart:baudrate=115200 or spi:clk=OUT2:mosi=OUT0.</p>
 </div>
 <div>
 <p id="verdict" class="verdict"></p>
@@ -37,21 +36,20 @@ FPGA on my desk. <a href="#how">How this runs</a> has the limits.</p>
 </div>
 </div>
 </div>
-<h2>Certificate</h2>
-<pre id="certificate"></pre>
-<h2>The model's trace</h2>
+<h2>What it should send</h2>
 <p class="muted">Simulated: the model of the core at 48 MHz, not the bench.</p>
 <div id="draw-wave" class="wave"></div>
-<h2 id="how">How this runs</h2>
-<p>This page checks the job in your browser, in the same code the bench's worker runs. A diagram
-becomes data for a table interpreter that the kernel certified once. Firmware brings its own
-certificate, and it runs only if the kernel accepts the program and the chip's load check accepts
-the certificate.</p>
-<p>A job the bench takes runs on an Icepi Zero FPGA (ECP5) on my desk, with the chip's RTL at 48 MHz. Other jobs run on the model. No silicon exists yet.</p>
-<p>The bench is a home PC. Jobs queue and are answered when it is free. It pauses while I am using it, sometimes for hours. Each person gets 3 bench runs an hour and 10 a day, and 30 jobs an hour. The whole lab takes 30 bench runs an hour.</p>
-<p>A job may drive OUT0 to OUT3. The rest of the pins reach parts that could fight it or keep what it sends. Analyser A captures OUT0 and OUT2, analyser B OUT3, each at 24 MS/s, one pass each. OUT1 goes to the CAN transceiver, which no analyser sees directly.</p>
-<p>The reply says which run it was: captured on the bench, rehearsed on the RTL in cocotb, or simulated on the model.</p>
-<p>Everything stays public in the GitHub issue, refusals included.</p>
+<details class="fold">
+<summary>Certificate</summary>
+<pre id="certificate"></pre>
+</details>
+<h2>After you send it</h2>
+<ol>
+<li>GitHub opens an issue with the job filled in. Submit it. You need an account, and the issue is public.</li>
+<li>The bench looks for new jobs every 10 minutes. It's a home PC and waits while I'm using it, so an answer can take hours.</li>
+<li>The answer is a comment on your issue. Put the issue number in the <a href="#result">Result</a> tab to see the capture next to the model.</li>
+</ol>
+<p>A job may drive OUT0 to OUT3. If the bench can't take it, it runs on the model and the answer says so. No silicon exists yet. <a href="../lab.html">How the remote lab works</a> has the limits.</p>
 </section>
 <section id="result-tab" hidden>
 <div class="controls">
@@ -64,6 +62,7 @@ it to check each against the hashes result.json records.</p>
 <div class="controls"><input id="open" type="file" multiple accept=".json,.txt,.sr,.log"></div>
 <p id="result-verdict" class="verdict"></p>
 <p id="result-label"></p>
+<p id="heard" hidden>=^..^=   meow, heard on a real FPGA.</p>
 <pre id="match"></pre>
 <div id="result-wave" class="wave"></div>
 <h2>Certificate</h2>
@@ -106,6 +105,11 @@ it to check each against the hashes result.json records.</p>
     table.appendChild(tr);
     return v;
   };
+
+  const plainFaults = (certificate) => certificate && certificate.replace(/faults \((\(\w+ (?:true|false)\))+\)/g, (all) => {
+    const seen = Array.from(all.matchAll(/\((\w+) true\)/g), (m) => m[1].replaceAll("_", " "));
+    return seen.length ? "faults: " + seen.join(", ") : "no faults";
+  });
 
   // draws lanes ({ name, first, changes: [[ns, level]], colour }) over [from, to] ns
   const wave = (target, lanes, from, to) => {
@@ -188,7 +192,7 @@ it to check each against the hashes result.json records.</p>
   };
   // a firmware job file is pasted whole, its decode among its keys
   const kind = () => {
-    ["example", "decode", "frames", "frames-help", "decode-help"].forEach((id) => { $(id).hidden = firmware(); });
+    ["example", "decode-row", "frames", "frames-help", "decode-help"].forEach((id) => { $(id).hidden = firmware(); });
     $("diagram").setAttribute("aria-label", firmware() ? "Firmware job file" : "WaveJSON");
     if (firmware()) $("diagram").value = "";
     else load();
@@ -201,7 +205,7 @@ it to check each against the hashes result.json records.</p>
     const result = JSON.parse(files["check.json"]);
     $("verdict").textContent = result.verdict;
     $("verdict").className = "verdict " + (result.verdict === "certified" ? "ok" : "bad");
-    $("certificate").textContent = result.certificate || result.why || "";
+    $("certificate").textContent = plainFaults(result.certificate) || result.why || "";
     if (url) URL.revokeObjectURL(url);
     url = null;
     $("download").hidden = true;
@@ -242,7 +246,7 @@ it to check each against the hashes result.json records.</p>
     };
     $("run").disabled = !link;
     if (link) {
-      $("run-note").textContent = "Opens a GitHub issue with the job filled in. You need a GitHub account to submit it.";
+      $("run-note").textContent = "Opens a GitHub issue with the job filled in. Submit it there and the bench answers on the issue. It can take hours.";
     } else {
       $("run-note").textContent = "This job is too long for a pre-filled link. Copy it and paste it into an empty form.";
       $("copy-job").hidden = false;
@@ -258,6 +262,15 @@ it to check each against the hashes result.json records.</p>
   $("kind").onchange = () => { kind(); if (!firmware()) check(); };
   $("check").onclick = check;
   load();
+  // lab.html?say=TEXT fills in a UART job that sends it
+  const say = new URLSearchParams(location.search).get("say");
+  const uart = pe.diagramExamples.findIndex(([name]) => name === "uart_tx");
+  if (uart >= 0 && /^[ -~]{1,8}$/.test(say || "")) {
+    $("example").value = String(uart);
+    load();
+    $("frames").value = Array.from(say, (c) =>
+      Array.from({ length: 8 }, (_, i) => c.charCodeAt(0) >> i & 1).join("")).join("\n");
+  }
   check();
 
   const show = async (result, others) => {
@@ -270,8 +283,10 @@ it to check each against the hashes result.json records.</p>
       .map(([k, v]) => k + ": " + v).join("\n");
     $("match").textContent = m ? m.verdict + (m.why ? ": " + m.why : "") + "\n"
       + (m.lanes || [m]).map((l) => (l.pin ? l.pin + " " + l.verdict + "\n" : "") + fields(l)).join("\n") : "";
-    $("result-certificate").textContent = result.certificate || (result.check && (result.check.certificate || result.check.why)) || "";
+    $("result-certificate").textContent = plainFaults(result.certificate) || (result.check && (result.check.certificate || result.check.why)) || "";
     $("decode-out").textContent = result.decode || "";
+    const heard = Array.from((result.decode || "").matchAll(/^uart-1: ([0-9A-F]{2})$/gm), (h) => String.fromCharCode(parseInt(h[1], 16))).join("");
+    $("heard").hidden = result.run !== "bench" || !heard.includes("meow");
     $("pico-log").textContent = result.pico_log || "";
     $("result-wave").replaceChildren();
     if (result.simulated && result.simulated.lanes.length) {
