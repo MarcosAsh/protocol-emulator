@@ -10,7 +10,7 @@
 <div class="tool playground">
 <nav class="tabs"><a href="#firmware">Firmware</a><a href="#pio">PIO</a><a href="#diagram">Diagram</a><a href="#datasheet">Datasheet</a><a href="#isa">ISA</a></nav>
 <section id="firmware-tab">
-<p class="lead">Change the program and press Check. The page shows whether the chip would start it and, if not, which line runs late.</p>
+<p class="lead">Change the program and press Check. The page shows whether the chip would start it and, if not, why.</p>
 <div class="controls" id="uart-delay" hidden>
   <span>Try a delay: <code id="uart-line"></code></span>
   <button data-delay="0">None</button>
@@ -286,8 +286,9 @@ A row no line names is listed as not checked. # starts a comment.</pre>
     const late = Math.max(0, ...Array.from(detail.matchAll(/(\d+) cycles? (?:or more )?late/g), (m) => Number(m[1])));
     const least = detail.includes("or more late") ? "At least " : "";
     const cycles = (n) => n + (n === 1 ? " cycle" : " cycles");
-    const [look, says] = verdict !== "accepted" ? /\blate\b/.test(detail) ? ["alarmed", late ? least + cycles(late) + " late!" : "Late!"]
-      : /refused by the (kernel|chip)/.test(verdict) ? ["alarmed", "Hiss."] : ["awake", ""]
+    const [look, says] = verdict === "refused by the timing check" ? ["alarmed", late ? least + cycles(late) + " late!" : /\blate\b/.test(detail) ? "Late!" : "Hiss."]
+      : /refused by the (kernel|chip)/.test(verdict) ? ["alarmed", "Hiss."]
+      : verdict !== "accepted" ? ["awake", ""]
       : !slack ? ["awake", ""]
       : slack[1] === "0" ? ["purring", "Zero slack. Purrfect timing."]
       : Number(slack[1]) < 8 ? ["awake", cycles(Number(slack[1])) + " to spare. Watching closely."]

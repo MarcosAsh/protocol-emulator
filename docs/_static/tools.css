@@ -108,7 +108,7 @@ html[data-theme="dark"] {
 }
 .mood { display: flex; align-items: center; gap: 14px; min-height: 3.4rem; margin-bottom: 1rem; }
 .mood p { margin: 0; }
-.tool #cat { padding: 0; border: 0; background: none; color: var(--mark); }
+.tool #cat { padding: 0; border: 0; background: none; color: var(--warn); }
 #cat svg { display: block; }
 #cat[aria-expanded="true"] svg { transform: rotate(-8deg); }
 #cat :is(.shut, .happy, .gasp) { display: none; }

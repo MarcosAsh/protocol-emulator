@@ -285,7 +285,7 @@ it to check each against the hashes result.json records.</p>
       + (m.lanes || [m]).map((l) => (l.pin ? l.pin + " " + l.verdict + "\n" : "") + fields(l)).join("\n") : "";
     $("result-certificate").textContent = plainFaults(result.certificate) || (result.check && (result.check.certificate || result.check.why)) || "";
     $("decode-out").textContent = result.decode || "";
-    const heard = Array.from((result.decode || "").matchAll(/^uart-1: ([0-9A-F]{2})$/gm), (h) => String.fromCharCode(parseInt(h[1], 16))).join("");
+    const heard = Array.from((result.decode || "").matchAll(/^uart-1: ([0-9A-F]{2}|[!-~])$/gm), (h) => h[1].length === 1 ? h[1] : String.fromCharCode(parseInt(h[1], 16))).join("");
     $("heard").hidden = result.run !== "bench" || !heard.includes("meow");
     $("pico-log").textContent = result.pico_log || "";
     $("result-wave").replaceChildren();
