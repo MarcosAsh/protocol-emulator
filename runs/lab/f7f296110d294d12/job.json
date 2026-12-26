@@ -1,0 +1,1 @@
+{"lab":1,"diagram":"{ \"signal\": [\n    { \"name\": \"dshot\", \"wave\": \"01=00\", \"data\": [\"bit\"] }\n  ],\n  \"head\": { \"text\": \"DShot600: 16 bits of 83 cycles, then a gap\" },\n  \"table\": { \"cycles\": [0, 31, 31, 21, 248], \"repeat\": [1, 3, 16] }\n}","frames":"1000001011000110","decode":"none"}

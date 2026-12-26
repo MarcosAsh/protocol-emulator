@@ -1,0 +1,9 @@
+certified at 48 MHz
+taken, 50 steps
+interpreter: 112 words, 2 deadline waits, worst slack 0, certified once with the data memory free
+chip: its load check accepts the 87-word certificate
+host words: 0x82c6
+model: 7953 cycles at 48 MHz, faults ((underflow false)(overflow false)(missed_deadline false)(decode false)(assumption false))
+lane dshot: OUT0, Pico B GP1 via 1k, analyser A D4
+the table holds OUT1 to OUT5 low
+bench: takes it, analyser A D4, the engine stopped after 2 ms

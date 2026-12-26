@@ -1,0 +1,380 @@
+{
+ "lab": 1,
+ "received": "2026-12-26T18:16:25Z",
+ "started": "2026-12-26T18:32:53Z",
+ "commit": "c06a2219af0e0010a2031ef306450f701c323faf",
+ "verdict": "certified",
+ "run": "bench",
+ "check": {
+  "verdict": "certified",
+  "clock_hz": 48000000,
+  "certificate": "certified at 48 MHz\ntaken, 50 steps\ninterpreter: 112 words, 2 deadline waits, worst slack 0, certified once with the data memory free\nchip: its load check accepts the 87-word certificate\nhost words: 0x82c6\nmodel: 7953 cycles at 48 MHz, faults ((underflow false)(overflow false)(missed_deadline false)(decode false)(assumption false))\nlane dshot: OUT0, Pico B GP1 via 1k, analyser A D4\nthe table holds OUT1 to OUT5 low\nbench: takes it, analyser A D4, the engine stopped after 2 ms\n",
+  "lanes": [
+   {
+    "name": "dshot",
+    "pin": "OUT0",
+    "net": "Pico B GP1 via 1k",
+    "channel": "analyser A D4"
+   }
+  ],
+  "host_words": [
+   33478
+  ],
+  "cycles": 7953,
+  "faults": 0,
+  "bench": {
+   "takes": true,
+   "probes": [
+    {
+     "lane": "dshot",
+     "pin": "OUT0",
+     "analyser": "A",
+     "channel": "D4"
+    }
+   ],
+   "analysers": [
+    "A"
+   ],
+   "run_ms": 2,
+   "decode": null
+  }
+ },
+ "id": "f7f296110d294d12",
+ "job_sha256": "f7f296110d294d12888cd9395a449183133c09b506207fade85c9448537a38b8",
+ "label": "captured on the bench by the analysers on the pins it drives",
+ "why": null,
+ "simulated": {
+  "clock_hz": 48000000,
+  "cycles": 7953,
+  "lanes": [
+   {
+    "name": "dshot",
+    "pin": "OUT0",
+    "edges": [
+     [
+      0,
+      0
+     ],
+     [
+      52,
+      1
+     ],
+     [
+      114,
+      0
+     ],
+     [
+      135,
+      1
+     ],
+     [
+      166,
+      0
+     ],
+     [
+      218,
+      1
+     ],
+     [
+      249,
+      0
+     ],
+     [
+      301,
+      1
+     ],
+     [
+      332,
+      0
+     ],
+     [
+      384,
+      1
+     ],
+     [
+      415,
+      0
+     ],
+     [
+      467,
+      1
+     ],
+     [
+      498,
+      0
+     ],
+     [
+      550,
+      1
+     ],
+     [
+      612,
+      0
+     ],
+     [
+      633,
+      1
+     ],
+     [
+      664,
+      0
+     ],
+     [
+      716,
+      1
+     ],
+     [
+      778,
+      0
+     ],
+     [
+      799,
+      1
+     ],
+     [
+      861,
+      0
+     ],
+     [
+      882,
+      1
+     ],
+     [
+      913,
+      0
+     ],
+     [
+      965,
+      1
+     ],
+     [
+      996,
+      0
+     ],
+     [
+      1048,
+      1
+     ],
+     [
+      1079,
+      0
+     ],
+     [
+      1131,
+      1
+     ],
+     [
+      1193,
+      0
+     ],
+     [
+      1214,
+      1
+     ],
+     [
+      1276,
+      0
+     ],
+     [
+      1297,
+      1
+     ],
+     [
+      1328,
+      0
+     ]
+    ]
+   }
+  ],
+  "input": null,
+  "faults": 0
+ },
+ "certificate": "certified at 48 MHz\ntaken, 50 steps\ninterpreter: 112 words, 2 deadline waits, worst slack 0, certified once with the data memory free\nchip: its load check accepts the 87-word certificate\nhost words: 0x82c6\nmodel: 7953 cycles at 48 MHz, faults ((underflow false)(overflow false)(missed_deadline false)(decode false)(assumption false))\nlane dshot: OUT0, Pico B GP1 via 1k, analyser A D4\nthe table holds OUT1 to OUT5 low\nbench: takes it, analyser A D4, the engine stopped after 2 ms\n",
+ "interpreter_sha256": "ee4a8eefaf7368f58a2d4543d031603bbcc3e865706c8e9b69bc998370d28e28",
+ "firmware_sha256": "420e94781c4bfe73ddad6bc1d5ab16c767a627cb50d72850b0fbe34f2c4bd229",
+ "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
+ "pico_log": "ran 2 ms, faults 0x0, the model's 0x0\nPASS\n",
+ "captures": {
+  "lab_a.sr": "813d6db3832abde5b87c5c25296cd48df3476ef2364b8de9e55c977bf4175ff0"
+ },
+ "captured": [
+  {
+   "rate": 24000000.0,
+   "pin": "OUT0",
+   "analyser": "A",
+   "channel": "D4",
+   "first": 0,
+   "capture": "lab_a.sr",
+   "capture_sha256": "813d6db3832abde5b87c5c25296cd48df3476ef2364b8de9e55c977bf4175ff0",
+   "changes": [
+    [
+     1373595458.3,
+     1
+    ],
+    [
+     1373596750.0,
+     0
+    ],
+    [
+     1373597166.7,
+     1
+    ],
+    [
+     1373597833.3,
+     0
+    ],
+    [
+     1373598916.7,
+     1
+    ],
+    [
+     1373599541.7,
+     0
+    ],
+    [
+     1373600625.0,
+     1
+    ],
+    [
+     1373601291.7,
+     0
+    ],
+    [
+     1373602375.0,
+     1
+    ],
+    [
+     1373603000.0,
+     0
+    ],
+    [
+     1373604083.3,
+     1
+    ],
+    [
+     1373604750.0,
+     0
+    ],
+    [
+     1373605833.3,
+     1
+    ],
+    [
+     1373607125.0,
+     0
+    ],
+    [
+     1373607541.7,
+     1
+    ],
+    [
+     1373608208.3,
+     0
+    ],
+    [
+     1373609291.7,
+     1
+    ],
+    [
+     1373610583.3,
+     0
+    ],
+    [
+     1373611000.0,
+     1
+    ],
+    [
+     1373612333.3,
+     0
+    ],
+    [
+     1373612750.0,
+     1
+    ],
+    [
+     1373613416.7,
+     0
+    ],
+    [
+     1373614458.3,
+     1
+    ],
+    [
+     1373615125.0,
+     0
+    ],
+    [
+     1373616208.3,
+     1
+    ],
+    [
+     1373616875.0,
+     0
+    ],
+    [
+     1373617916.7,
+     1
+    ],
+    [
+     1373619250.0,
+     0
+    ],
+    [
+     1373619666.7,
+     1
+    ],
+    [
+     1373620958.3,
+     0
+    ],
+    [
+     1373621416.7,
+     1
+    ],
+    [
+     1373622041.7,
+     0
+    ]
+   ]
+  }
+ ],
+ "match": {
+  "verdict": "matches the model",
+  "lanes": [
+   {
+    "model_changes": 32,
+    "lined_up": 32,
+    "worst_ns": 41.7,
+    "tolerance": "two samples (83.3 ns) and 200 ppm an interval",
+    "verdict": "matches the model",
+    "start": 0,
+    "extra": 0,
+    "pin": "OUT0"
+   }
+  ]
+ },
+ "finished": "2026-12-26T18:33:17Z",
+ "files": {
+  "certificate.txt": "0434a7df956500d1b333e5e2289ec75449b6d6136781ccdd8b8324f59d188b56",
+  "check.json": "2fe1e13e47ac4687c93db845b037fc8f3aff15fd1c2a7fd96b5c64862cf02da2",
+  "check.txt": "dfe8348f8809bbae3813cae56dfe9e3f2f4ff3ac054762ffbd59334918ca7562",
+  "firmware.json": "420e94781c4bfe73ddad6bc1d5ab16c767a627cb50d72850b0fbe34f2c4bd229",
+  "job.json": "f7f296110d294d12888cd9395a449183133c09b506207fade85c9448537a38b8",
+  "lab_a.log": "6b7a27829986c83b528b06a979511c1c8e60f02baf07d670a6e2a510121dc77c",
+  "lab_a.sr": "813d6db3832abde5b87c5c25296cd48df3476ef2364b8de9e55c977bf4175ff0",
+  "run.txt": "ada1f8ee405fd1bde80626f1fa31ddbb22520cc81292afb29cd50b14af97ae90",
+  "scan.txt": "2a7013abb610042948d9af059afa1edfc3b23a0e3b2edf842e9a53bd35762086",
+  "simulated.json": "0ba4676373508653c3167d0dac9011fb63cd0ecf7e7f53b5003a258f81dc1534"
+ },
+ "public": [
+  "certificate.txt",
+  "check.json",
+  "check.txt",
+  "firmware.json",
+  "job.json",
+  "lab_a.log",
+  "lab_a.sr",
+  "result.json",
+  "simulated.json"
+ ]
+}
