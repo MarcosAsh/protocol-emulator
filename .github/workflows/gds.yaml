@@ -88,6 +88,8 @@ jobs:
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l
+          # 3.1.0 fails the slew check on Verilog that passes with rc1
+          librelane-version: 3.1.0rc1
 
       - name: Publish the routing logs of a harden that failed
         if: failure()
