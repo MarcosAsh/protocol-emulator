@@ -103,7 +103,7 @@ The \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-
 
 That build is older than four RTL fixes. On 24 December I ran the 14 again on the RTL that went into the final layout, with the same firmware. This time 13 passed. LIN sent its header as before. Wiegand needed a second launch, because the first stopped before any capture when a file for the second Pico was missing. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
 
-I originally counted nine protocols with timing bounds. I included the caliper and left out NEC infrared, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
+I originally counted nine protocols with timing bounds, with the caliper in and NEC infrared out, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
 
 \figflex
 
@@ -150,7 +150,7 @@ The host sends the words and a compact certificate over SPI. The chip reads the 
 
 Each engine has a 16-bit data path, a 9-bit program counter over its own 512-word program memory, and registers \texttt{x}, \texttt{y} and \texttt{p}. Shift registers move bits to and from the pins, with a 15-word FIFO each way to the host. The host talks SPI on four pins. The firmware sees 5 inputs, 7 outputs and 8 bidirectional pins, plus 8 internal wires between the engines.
 
-Each engine has its own program memory. The engines read a shared data memory on alternate cycles. All three are IHP 512\,$\times$\,16 SRAM macros. I used the ExtendPowerStripes step from Tiny Tapeout's SRAM example. The only change I made to the macro's LEF was to open its Metal4 obstruction under each power stripe. The power pins are where IHP put them.
+The engines also share a data memory, which they read on alternate cycles. All three memories are IHP 512\,$\times$\,16 SRAM macros. I used the ExtendPowerStripes step from Tiny Tapeout's SRAM example. The only change I made to the macro's LEF was to open its Metal4 obstruction under each power stripe. The power pins are where IHP put them.
 
 Two receivers beside the engines write checked frames straight to data memory. One receives full speed USB packets. The other receives 10BASE-T frames and needs an external line receiver and a 40 or 50 MHz clock.
 
@@ -276,7 +276,7 @@ I ran the chip's own check on 3,735 delay variants of 8 firmwares. All 3,711 it 
 
 \section*{What the checks caught}
 
-When the equivalence check failed on the 8\,$\times$\,4 design, I thought it had timed out. Synthesis had changed the behaviour of the circuit. I turned off one arithmetic optimisation and the hardened netlist matched the RTL again. Without that check I would have submitted the wrong chip.
+When the equivalence check failed on the 8\,$\times$\,4 design, I thought it had timed out. It turned out synthesis had changed the behaviour of the circuit. I turned off one arithmetic optimisation and the hardened netlist matched the RTL again. Without that check I would have submitted the wrong chip.
 
 A mutant exposed a showahead FIFO that held one word too many. In an empty receive FIFO, a proof found a stale word left over from power-up. The analyser's soundness check caught a timing error of 65,536 cycles in the certificate for an \texttt{add t, x} after a spent \texttt{jmp x-{}-}. One link simulation passed with zero frames. A self-check I trusted passed 1,000 randomised trials despite eight holes in it.
 
@@ -320,7 +320,7 @@ I saved logic analyser captures for 39 of the 42 runs. The UART trace in Figure~
 
 I used Claude Code extensively. Agents wrote most of the Hardcaml, the firmware, the kernel and analyser, the proof harnesses, the tests, the bench scripts and the CI. I set the direction, approved hardware changes, built and ran the bench, and settled disagreements between spec readers. I also used Codex to review the evidence, write the LIN responder and PPP test, revise this write-up and work on the website and video.
 
-I wanted evidence I could check myself. Before I call a hardware change done, the tests and proofs have to pass. I also need a hardened layout with positive slack, a gate-level simulation and a board run. I count a solver's answer only when an independent checker accepts its proof. For a review finding I want a reproducer that fails on the code.
+I wanted evidence I could check myself. Before I call a hardware change done, the tests and proofs have to pass, and so do a gate-level simulation and a board run. The hardened layout needs positive slack too. I count a solver's answer only when an independent checker accepts its proof. For a review finding I want a reproducer that fails on the code.
 
 I asked agents to write DShot600, SENT and CEC firmware straight from the specs. Of the eight drafts, the assembler refused one and the kernel refused three. All four were SENT. I also asked agents to challenge my claims. Every serious problem they confirmed was in code I'd tested but hadn't proved.
 
@@ -329,7 +329,7 @@ Some checks shared an author with the code they checked. One agent wrote both th
 \section*{What it does not do}
 
 \begin{itemize}
-\item I have no silicon yet. The proofs count core cycles at the tile boundary. The pads, their delay and the Tiny Tapeout mux are still uncharacterised.
+\item I have no silicon yet. The proofs count core cycles at the tile boundary. The pads and their delay are still uncharacterised, and so is the Tiny Tapeout mux.
 \item A slow host can still cause FIFO underflow or overflow. The deadline theorem doesn't rule either out. Both raise a fault and release the pins.
 \item I rely on Yosys, SymbiYosys and the solvers, the translation from Hardcaml gates to clauses, IHP's SRAM model, the PDK's cell models, the flow's timing analysis, and the steps from the checked netlist to the GDS.
 \item I have tests for what the bits mean, but no proof. For all but five transmitters, I rely on sigrok's decoders and my own models to check that the pins carry the right host words.
