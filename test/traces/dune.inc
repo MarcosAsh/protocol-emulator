@@ -269,3 +269,13 @@
  (alias runtest)
  (action
   (diff bridge.trace bridge.trace.gen)))
+
+(rule
+ (with-stdout-to
+  usb_fs.trace.gen
+  (run ./write_trace.exe usb_fs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff usb_fs.trace usb_fs.trace.gen)))

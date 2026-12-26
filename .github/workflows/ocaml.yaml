@@ -413,7 +413,8 @@ jobs:
 
   # judges the pin traces with sigrok's protocol decoders, which we didn't write. Each
   # trace runs at the chip's clock and as a 24 MHz analyser samples it, with its teeth,
-  # and once through the bench's path. The test job's runtest checks the traces are current.
+  # and once through the bench's path. test/captures runs at its own rate only, as sigrok
+  # can't read it at 24 MHz. The test job's runtest checks the traces are current.
   decode:
     runs-on: ubuntu-24.04
     steps:
@@ -432,7 +433,7 @@ jobs:
       - name: Decode
         run: |
           sigrok-cli -V | head -1
-          python3 demo/decode.py test/traces/*.trace test/traces/sigrok/*.trace
+          python3 demo/decode.py test/traces/*.trace test/traces/sigrok/*.trace test/captures/*.trace
           python3 demo/decode.py --rate 24 --seed 1 test/traces/*.trace test/traces/sigrok/*.trace
           for trace in test/traces/uart_tx.trace test/traces/sigrok/can.trace test/traces/sigrok/ws2812.trace; do
             python3 demo/decode.py --rate 24 --seed 2 --write-capture bench.sr $trace
