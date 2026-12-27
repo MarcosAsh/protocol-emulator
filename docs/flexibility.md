@@ -31,7 +31,7 @@ DMX512's exact bit width or TDM audio's clock period.
 
 "Assumed" means the source only gives nominal values and I
 [read them as minimums](#which-timing-limits-came-from-the-spec). The last column is
-[the same firmware on the final RTL](#the-14-again-on-the-final-rtl).
+[the same firmware on 24 December](#the-14-again-in-december).
 
 Those protocols are public, so I also ran [24 exchanges](#twenty-four-invented-exchanges) that
 an AI model invented for the test. All 24 passed.
@@ -223,13 +223,14 @@ That bitstream is older than four RTL fixes made on 19 November:
 | S/PDIF | Wikipedia rev. 1378032122 | certified | PASS | 49.0 min |
 | USB Power Delivery | USB PD R3.2 V1.2 | certified | PASS | 52.3 min |
 
-### The 14 again on the final RTL
+### The 14 again in December
 
-On 24 December I ran the six drawn and eight held-out protocols on commit `bf8e2072`, the one
-the final layout was built from (bitstream sha256 f133f16390f8e9f5). The firmware was byte for
-byte what I ran in November. I wrote
+On 24 December I ran the six drawn and eight held-out protocols on commit `bf8e2072`
+(bitstream sha256 f133f16390f8e9f5). The firmware was byte for byte what I ran in November. I
+wrote
 [the rules](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/board_rerun/RULES.txt)
-before the first run.
+before the first run. The chip has had five fixes since, so these runs don't cover them. Four
+are in the USB and Ethernet receivers, and one is in how the host reads edge stamps.
 
 Thirteen passed. LIN sent the same header and still had nothing to answer it. Wiegand's first
 launch stopped before any capture, because the bench's fresh checkout was missing a file for
