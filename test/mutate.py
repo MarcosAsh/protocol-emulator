@@ -30,7 +30,8 @@ ASSUME = Path(__file__).with_name("mutation_assume.txt")
 COPIED = ["src", "test", "bin", "ppx", "python", "pio", "formal/Makefile", "dune-project", ".ocamlformat",
           "demo/paths.py", "demo/outline.py", "demo/draw.py", "demo/kernel_vs_board.py",
           "demo/glitch_map.py", "demo/clock_sweep.py", "demo/margins.py", "demo/sigrok.py", "demo/corpus_draw.py",
-          "demo/corpus_decoders.tsv", "demo/extract.py", "pages/die/die.bin", "test/paths/cells.json",
+          "demo/corpus_decoders.tsv", "demo/extract.py", "demo/usb_fs_check.py", "demo/usb_fs_chip.py",
+          "pages/die/die.bin", "test/paths/cells.json",
           "test/python/corpus_beacon_33000000.json", "src/protocol_emulator.v", "icepi/Makefile"]
 # json that the tests read; SKIPPED drops it from the test/ copy above
 COPIED_JSON = ["test/diagrams", "test/lab", "test/board"]
