@@ -4,7 +4,7 @@ I ran 14 protocols the chip wasn't built for on one frozen FPGA build. A public 
 drew six and I'd sealed the other eight by hash a month before. All 14 passed the deadline
 check, and on the board 11 passed the first time.
 
-| Protocol | Picked by | Timing limits | Board, November | Final RTL, 24 December |
+| Protocol | Picked by | Timing limits | Board, November | Newer RTL, 24 December |
 |---|---|---|---|---|
 | Microwire | beacon | from the spec | PASS | PASS |
 | XY2-100 | beacon | from the spec | PASS | PASS |
