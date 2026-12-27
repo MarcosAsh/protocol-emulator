@@ -1,0 +1,20 @@
+name: lab label
+
+# The bench only takes issues with the lab label, and the form doesn't always set it.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    if: startsWith(github.event.issue.title, 'lab:') && contains(github.event.issue.body, '```json')
+    runs-on: ubuntu-24.04
+    steps:
+      - run: gh issue edit "$ISSUE" --add-label lab
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
