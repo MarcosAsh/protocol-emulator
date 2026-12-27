@@ -1,0 +1,405 @@
+{
+ "lab": 1,
+ "received": "2026-12-27T18:46:55Z",
+ "started": "2026-12-27T19:53:23Z",
+ "commit": "ac6e1ac151bef9baf0bb9b4dfbd9f7c579bbc7f3",
+ "verdict": "certified",
+ "run": "bench",
+ "check": {
+  "verdict": "certified",
+  "clock_hz": 48000000,
+  "certificate": "firmware: 32 words\n32 words, 0 deadline waits\nkernel: accepted, so no deadline is missed by the step lemma\nchip: its load check accepts the job's 5-word certificate\npins it can drive: OUT0 OUT2\nit reads pins: no\nhost words: \nmodel: 500 cycles at 48 MHz, faults ((underflow false)(overflow false)(missed_deadline false)(decode false)(assumption false))\nlane OUT0: OUT0, Pico B GP1 via 1k, analyser A D4\nlane OUT2: OUT2, SWCLK, 220R to the RP2040 target, analyser A D6\nbench: takes it, analyser A D4 and analyser A D6, the engine stopped after 2 ms\n",
+  "lanes": [
+   {
+    "name": "OUT0",
+    "pin": "OUT0",
+    "net": "Pico B GP1 via 1k",
+    "channel": "analyser A D4"
+   },
+   {
+    "name": "OUT2",
+    "pin": "OUT2",
+    "net": "SWCLK, 220R to the RP2040 target",
+    "channel": "analyser A D6"
+   }
+  ],
+  "host_words": [],
+  "cycles": 500,
+  "faults": 0,
+  "bench": {
+   "takes": true,
+   "probes": [
+    {
+     "lane": "OUT0",
+     "pin": "OUT0",
+     "analyser": "A",
+     "channel": "D4"
+    },
+    {
+     "lane": "OUT2",
+     "pin": "OUT2",
+     "analyser": "A",
+     "channel": "D6"
+    }
+   ],
+   "analysers": [
+    "A"
+   ],
+   "run_ms": 2,
+   "decode": null
+  }
+ },
+ "id": "7cdad94633af082d",
+ "job_sha256": "7cdad94633af082d17805e3f3e620b4098ce7b1abbea084d8936e74b6e18530a",
+ "label": "captured on the bench by the analysers on the pins it drives",
+ "why": null,
+ "simulated": {
+  "clock_hz": 48000000,
+  "cycles": 500,
+  "lanes": [
+   {
+    "name": "OUT0",
+    "pin": "OUT0",
+    "edges": [
+     [
+      0,
+      0
+     ],
+     [
+      24,
+      1
+     ],
+     [
+      60,
+      0
+     ],
+     [
+      72,
+      1
+     ],
+     [
+      84,
+      0
+     ],
+     [
+      108,
+      1
+     ],
+     [
+      120,
+      0
+     ],
+     [
+      156,
+      1
+     ],
+     [
+      192,
+      0
+     ],
+     [
+      204,
+      1
+     ],
+     [
+      216,
+      0
+     ],
+     [
+      240,
+      1
+     ],
+     [
+      252,
+      0
+     ],
+     [
+      264,
+      1
+     ],
+     [
+      324,
+      0
+     ],
+     [
+      336,
+      1
+     ],
+     [
+      348,
+      0
+     ]
+    ]
+   },
+   {
+    "name": "OUT2",
+    "pin": "OUT2",
+    "edges": [
+     [
+      0,
+      0
+     ],
+     [
+      12,
+      1
+     ],
+     [
+      36,
+      0
+     ],
+     [
+      48,
+      1
+     ],
+     [
+      96,
+      0
+     ],
+     [
+      132,
+      1
+     ],
+     [
+      144,
+      0
+     ],
+     [
+      168,
+      1
+     ],
+     [
+      180,
+      0
+     ],
+     [
+      228,
+      1
+     ],
+     [
+      276,
+      0
+     ],
+     [
+      288,
+      1
+     ],
+     [
+      300,
+      0
+     ],
+     [
+      312,
+      1
+     ],
+     [
+      360,
+      0
+     ]
+    ]
+   }
+  ],
+  "input": null,
+  "faults": 0
+ },
+ "certificate": "firmware: 32 words\n32 words, 0 deadline waits\nkernel: accepted, so no deadline is missed by the step lemma\nchip: its load check accepts the job's 5-word certificate\npins it can drive: OUT0 OUT2\nit reads pins: no\nhost words: \nmodel: 500 cycles at 48 MHz, faults ((underflow false)(overflow false)(missed_deadline false)(decode false)(assumption false))\nlane OUT0: OUT0, Pico B GP1 via 1k, analyser A D4\nlane OUT2: OUT2, SWCLK, 220R to the RP2040 target, analyser A D6\nbench: takes it, analyser A D4 and analyser A D6, the engine stopped after 2 ms\n",
+ "interpreter_sha256": "3cb0c4421df340c89621337a610c54d5d89ae9a9a045a97f7a1ff871203bd441",
+ "firmware_sha256": "912eadadc93c1ba2dfecc704974b858f014aa6d034f6a7043a34d3bd2ce81213",
+ "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+ "pico_log": "ran 2 ms, faults 0x0, the model's 0x0\nPASS\n",
+ "captures": {
+  "lab_a.sr": "b78f83d840c6f4b35c3ebfd3dbc308b1fab11bae5ba789fe00c2a0a2b1582b41"
+ },
+ "captured": [
+  {
+   "rate": 24000000.0,
+   "pin": "OUT0",
+   "analyser": "A",
+   "channel": "D4",
+   "first": 0,
+   "capture": "lab_a.sr",
+   "capture_sha256": "b78f83d840c6f4b35c3ebfd3dbc308b1fab11bae5ba789fe00c2a0a2b1582b41",
+   "changes": [
+    [
+     1369837875.0,
+     1
+    ],
+    [
+     1369838625.0,
+     0
+    ],
+    [
+     1369838875.0,
+     1
+    ],
+    [
+     1369839125.0,
+     0
+    ],
+    [
+     1369839625.0,
+     1
+    ],
+    [
+     1369839875.0,
+     0
+    ],
+    [
+     1369840625.0,
+     1
+    ],
+    [
+     1369841375.0,
+     0
+    ],
+    [
+     1369841625.0,
+     1
+    ],
+    [
+     1369841875.0,
+     0
+    ],
+    [
+     1369842375.0,
+     1
+    ],
+    [
+     1369842625.0,
+     0
+    ],
+    [
+     1369842875.0,
+     1
+    ],
+    [
+     1369844125.0,
+     0
+    ],
+    [
+     1369844375.0,
+     1
+    ],
+    [
+     1369844625.0,
+     0
+    ]
+   ]
+  },
+  {
+   "rate": 24000000.0,
+   "pin": "OUT2",
+   "analyser": "A",
+   "channel": "D6",
+   "first": 0,
+   "capture": "lab_a.sr",
+   "capture_sha256": "b78f83d840c6f4b35c3ebfd3dbc308b1fab11bae5ba789fe00c2a0a2b1582b41",
+   "changes": [
+    [
+     1369837625.0,
+     1
+    ],
+    [
+     1369838125.0,
+     0
+    ],
+    [
+     1369838375.0,
+     1
+    ],
+    [
+     1369839375.0,
+     0
+    ],
+    [
+     1369840125.0,
+     1
+    ],
+    [
+     1369840375.0,
+     0
+    ],
+    [
+     1369840875.0,
+     1
+    ],
+    [
+     1369841125.0,
+     0
+    ],
+    [
+     1369842125.0,
+     1
+    ],
+    [
+     1369843125.0,
+     0
+    ],
+    [
+     1369843375.0,
+     1
+    ],
+    [
+     1369843625.0,
+     0
+    ],
+    [
+     1369843875.0,
+     1
+    ],
+    [
+     1369844875.0,
+     0
+    ]
+   ]
+  }
+ ],
+ "match": {
+  "verdict": "matches the model",
+  "lanes": [
+   {
+    "model_changes": 16,
+    "lined_up": 16,
+    "worst_ns": 0.0,
+    "tolerance": "two samples (83.3 ns) and 200 ppm an interval",
+    "verdict": "matches the model",
+    "start": 0,
+    "extra": 0,
+    "pin": "OUT0"
+   },
+   {
+    "model_changes": 14,
+    "lined_up": 14,
+    "worst_ns": 0.0,
+    "tolerance": "two samples (83.3 ns) and 200 ppm an interval",
+    "verdict": "matches the model",
+    "start": 0,
+    "extra": 0,
+    "pin": "OUT2"
+   }
+  ]
+ },
+ "finished": "2026-12-27T19:53:47Z",
+ "files": {
+  "certificate.txt": "23d008b772f78b6407df50fbec09318f535394ccbdceb025d0a64a2725e3b48b",
+  "check.json": "67361fa7cb08dedaa1890735aa9601dedaf17629311b7063815e87acf544bb13",
+  "check.txt": "dfe8348f8809bbae3813cae56dfe9e3f2f4ff3ac054762ffbd59334918ca7562",
+  "firmware.json": "912eadadc93c1ba2dfecc704974b858f014aa6d034f6a7043a34d3bd2ce81213",
+  "job.json": "7cdad94633af082d17805e3f3e620b4098ce7b1abbea084d8936e74b6e18530a",
+  "lab_a.log": "6b7a27829986c83b528b06a979511c1c8e60f02baf07d670a6e2a510121dc77c",
+  "lab_a.sr": "b78f83d840c6f4b35c3ebfd3dbc308b1fab11bae5ba789fe00c2a0a2b1582b41",
+  "run.txt": "8601b23158d161d1b374d9216b0e62c6902a27db68928f47b81993b0c08b7346",
+  "scan.txt": "2a7013abb610042948d9af059afa1edfc3b23a0e3b2edf842e9a53bd35762086",
+  "simulated.json": "44cd9bfb1aa6a99b89a9c2a33b455f9ebc53e610fab863e6aba6cff3fd622c00"
+ },
+ "public": [
+  "certificate.txt",
+  "check.json",
+  "check.txt",
+  "firmware.json",
+  "job.json",
+  "lab_a.log",
+  "lab_a.sr",
+  "result.json",
+  "simulated.json"
+ ]
+}

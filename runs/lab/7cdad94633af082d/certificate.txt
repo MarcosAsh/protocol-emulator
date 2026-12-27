@@ -1,0 +1,11 @@
+firmware: 32 words
+32 words, 0 deadline waits
+kernel: accepted, so no deadline is missed by the step lemma
+chip: its load check accepts the job's 5-word certificate
+pins it can drive: OUT0 OUT2
+it reads pins: no
+host words: 
+model: 500 cycles at 48 MHz, faults ((underflow false)(overflow false)(missed_deadline false)(decode false)(assumption false))
+lane OUT0: OUT0, Pico B GP1 via 1k, analyser A D4
+lane OUT2: OUT2, SWCLK, 220R to the RP2040 target, analyser A D6
+bench: takes it, analyser A D4 and analyser A D6, the engine stopped after 2 ms
