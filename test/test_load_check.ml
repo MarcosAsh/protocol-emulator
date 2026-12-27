@@ -121,7 +121,7 @@ let%expect_test "every firmware against the chip's walk" =
     xy2_100                       35     26  accepted
     lfast                         64     15  accepted
     tdm_audio                    117     80  accepted
-    usb_fs_device                251    132  accepted
+    usb_fs_device                264    101  accepted
     dali                          34     35  accepted
     lin                           60     48  accepted
     spdif                        108     85  accepted
