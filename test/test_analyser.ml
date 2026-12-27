@@ -701,7 +701,7 @@ let%expect_test "every firmware stays inside its analysis under random stimulus"
      (violations ()))
     ("usb tx" (issues 4466) (reached 38/67) (side_edges 0) (violations ()))
     ("usb rx" (issues 7083) (reached 73/92) (side_edges 0) (violations ()))
-    ("usb device" (issues 5809) (reached 271/470) (side_edges 0) (violations ()))
+    ("usb device" (issues 4291) (reached 32/388) (side_edges 0) (violations ()))
     ("edge meter" (issues 6016) (reached 12/12) (side_edges 0) (violations ()))
     ("edge logger" (issues 16848) (reached 8/8) (side_edges 0) (violations ()))
     ("start hold" (issues 13680) (reached 9/9) (side_edges 0) (violations ()))
@@ -1036,44 +1036,31 @@ let%expect_test "usb device" =
   List.iter interesting ~f:print_endline;
   [%expect
     {|
-    ("List.length report" 466)
+    ("List.length report" 387)
       0  pull                         phase ?..?
       1  mov p, osr                   phase ?..?
-      2  set pins, 2                  phase ?..?  edge ?..?  jitter ?  gap 31 from 428, 87..? from 371, 107..? from 360, 270..? from 348, 97..? from 199, ?..? from 1
-      3  set pindirs, 4               phase ?..?  edge ?..?  jitter ?  gap 1
-      4  mov isr, null                phase ?..?
-      5  set y, 0                     phase ?..?
-      6  in y, 3                      phase ?..?
-      7  set y, 0                     phase ?..?
-      8  in y, 3                      phase ?..?
-      9  set y, 0                     phase ?..?
-     10  in y, 5                      phase ?..?
-     11  set y, 8                     phase ?..?
-     12  in y, 5                      phase ?..?
-     13  mov osr, isr                 phase ?..?
-     14  mov isr, null                phase ?..?
-     15  stuff_reset                  phase ?..?
-     16  capture_arm                  phase ?..?
-     17  wait 1 pin 12                phase ?..?
-     18  mov t, capture               phase ?..?
-    109  set pins, 6                  phase -27  edge -26  gap 163..?
-    111  set pins, 2                  phase -27  edge -26  gap 163..?
-    113  set pins, 6                  phase -25  edge -24  gap 165..?
-    115  set pins, 2                  phase -25  edge -24  gap 165..?
-    363  mov t, capture               phase ?..?
-    379  set pins, 6                  phase -31  edge -30  gap 168..?
-    380  set pindirs, 7               phase -30  edge -29  gap 1
-    384  mov pins, !pins              phase -28  edge -27  gap 31..35
-    411  set pins, 2                  phase -31  edge -30  gap 168..?
-    412  set pindirs, 7               phase -30  edge -29  gap 1
-    417  mov pins, !pins              phase -28  edge -27  gap 31..?
-    422  set pins, 4                  phase -28  edge -27  gap 26..?
-    426  set pins, 6                  phase -28  edge -27  gap 64
-    439  mov pins, !pins              phase -28  edge -27  gap 24..?
-    444  mov pins, !pins              phase -28  edge -27  gap 24..?
-    451  mov pins, !pins              phase -28  edge -27  gap 16..?
-    456  mov pins, !pins              phase -28  edge -27  gap 16..?
-    468  mov pins, !pins              phase -28  edge -27  gap 32..?
+      2  set pins, 2                  phase ?..?  edge ?..?  jitter ?  gap 33 from 347, 56..? from 285, 51..? from 281, 189..? from 277, 128..? from 245, 59..? from 157, 18..? from 108, 44..? from 90, ?..? from 1
+      3  stuff_reset                  phase ?..?
+      4  set pindirs, 4               phase ?..?  edge ?..?  jitter ?  gap 59..? from 146, 2..32 from 3
+      5  wait 0 pin 12                phase ?..?
+      6  capture_arm                  phase ?..?
+      7  wait 1 pin 12                phase ?..?
+      8  mov t, capture               phase ?..?
+     36  set pins, 2                  phase -22  edge -21  gap 61..?
+     76  set pins, 6                  phase -18  edge -17  gap 68..?
+    293  set pins, 6                  phase -31  edge -30  gap 124..?
+    294  set pindirs, 7               phase -30  edge -29  gap 1
+    298  mov pins, !pins              phase -28  edge -27  gap 31..35
+    325  set pins, 2                  phase -31  edge -30  gap 123..?
+    326  set pindirs, 7               phase -30  edge -29  gap 1
+    331  mov pins, !pins              phase -28  edge -27  gap 31..?
+    340  set pins, 4                  phase -28  edge -27  gap 25..?
+    344  set pins, 6                  phase -28  edge -27  gap 64
+    358  mov pins, !pins              phase -28  edge -27  gap 24..?
+    363  mov pins, !pins              phase -28  edge -27  gap 24..?
+    370  mov pins, !pins              phase -28  edge -27  gap 17..?
+    375  mov pins, !pins              phase -28  edge -27  gap 17..?
+    386  mov pins, !pins              phase -28  edge -27  gap 32..?
     |}]
 ;;
 
@@ -1545,7 +1532,7 @@ let%expect_test "an analysis widens only what has not settled by max_passes" =
     i2c logger: nothing lost from 2 passes
     usb tx: nothing lost from 11 passes
     usb rx: nothing lost from 0 passes
-    usb device: nothing lost from 8 passes
+    usb device: nothing lost from 49 passes
     edge meter: nothing lost from 1 passes
     edge logger: nothing lost from 0 passes
     start hold: nothing lost from 0 passes

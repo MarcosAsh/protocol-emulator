@@ -85,7 +85,7 @@ let%expect_test "the kernel refuses each row moved by a cycle" =
     (i2c_target_wire (phase 0) (arm 0) (capture 0) (accepted ()))
     (usb_tx (phase 124) (arm 0) (capture 0) (accepted ()))
     (usb_rx (phase 166) (arm 102) (capture 34) (accepted ()))
-    (usb_device (phase 892) (arm 4) (capture 22) (accepted ()))
+    (usb_device (phase 756) (arm 2) (capture 10) (accepted ()))
     (edge_meter (phase 18) (arm 14) (capture 0) (accepted ()))
     (ws2812 (phase 60) (arm 0) (capture 0) (accepted ()))
     (ws2812_standard (phase 60) (arm 0) (capture 0) (accepted ()))

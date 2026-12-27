@@ -103,7 +103,7 @@ let%expect_test "every deadline wait in the library, a cycle late, is refused" =
     i2c_target_wire             0 waits,  0 refused a cycle late,  0 too long,  0 accepted at their slack
     usb_tx                     11 waits, 11 refused a cycle late,  0 too long, 11 accepted at their slack
     usb_rx                      4 waits,  4 refused a cycle late,  0 too long,  4 accepted at their slack
-    usb_device                 54 waits, 54 refused a cycle late,  0 too long, 54 accepted at their slack
+    usb_device                 39 waits, 39 refused a cycle late,  0 too long, 39 accepted at their slack
     edge_meter                  2 waits,  2 refused a cycle late,  0 too long,  2 accepted at their slack
     ws2812                      4 waits,  4 refused a cycle late,  0 too long,  4 accepted at their slack
     ws2812_standard             4 waits,  4 refused a cycle late,  0 too long,  4 accepted at their slack

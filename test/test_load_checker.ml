@@ -268,7 +268,7 @@ let%expect_test "the checker agrees with the model on every firmware" =
     i2c_target_wire              10232  accepted
     usb_tx                       10637  accepted
     usb_rx                       11225  accepted
-    usb_device                   30545  accepted
+    usb_device                   23040  accepted
     edge_meter                    8314  accepted
     ws2812                        9121  accepted
     ws2812_standard               9121  accepted

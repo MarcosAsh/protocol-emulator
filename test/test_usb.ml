@@ -683,7 +683,7 @@ let%expect_test "usb device takes a SETUP in lockstep" =
   print_s [%message "program" ~words:(List.length program : int)];
   [%expect {|
     ("lockstep held" (cycles 10016))
-    (program (words 470))
+    (program (words 388))
     |}]
 ;;
 
@@ -890,14 +890,347 @@ let%expect_test "usb device answers on endpoint 1 and on no other" =
       ((underflow false) (overflow false) (missed_deadline false) (decode false)
        (assumption false))))
     (("Usb_ls.Sniffer.packets sniffer" ((105 6 185) (210)))
-     (reply_after_bit_times ()) (tag (3)) (bytes ()) (t.irq false)
+     (reply_after_bit_times ()) (tag ()) (bytes ()) (t.irq false)
      (t.fault
       ((underflow false) (overflow false) (missed_deadline false) (decode false)
        (assumption false))))
     (("Usb_ls.Sniffer.packets sniffer" ((105 134 132) (210)))
-     (reply_after_bit_times ()) (tag (3)) (bytes ()) (t.irq false)
+     (reply_after_bit_times ()) (tag ()) (bytes ()) (t.irq false)
      (t.fault
       ((underflow false) (overflow false) (missed_deadline false) (decode false)
        (assumption false))))
+    |}]
+;;
+
+(* Both devices at address 0, with the word the live one takes behind each reply. *)
+let devices =
+  [ "usb_device", assemble (Usb.device ~address:0 ~half_period:16), []
+  ; ( "live_device"
+    , assemble (Usb.live_device ~half_period:16)
+    , [ Usb.device_token ~address:0 ~endpoint:0 ] )
+  ]
+;;
+
+(* A device with what it has sent and pushed. The state is a value, so one conversation
+   can go on in many ways. *)
+module Talk = struct
+  type t =
+    { machine : Machine.t
+    ; sniffer : Usb_ls.Sniffer.t
+    ; pushed : int list
+    }
+
+  let host t lines =
+    List.concat_map lines ~f:(fun line -> List.init 32 ~f:(fun _ -> line))
+    |> List.fold ~init:t ~f:(fun t (line : Usb_ls.Line.t) ->
+      let dp, dm =
+        match line with
+        | J -> 0, 1
+        | K -> 1, 0
+        | Se0 -> 0, 0
+      in
+      let inputs = (dp lsl Usb.device_dp_pin) lor (dm lsl Usb.device_dm_pin) in
+      let machine = Machine.step t.machine ~inputs in
+      let machine, pushed =
+        match Machine.read_rx machine with
+        | Some (word, machine) -> machine, word :: t.pushed
+        | None -> machine, t.pushed
+      in
+      (* only what the device drives, on an idle bus *)
+      let dp, dm = usb_bus machine ~host:(fun n -> Bool.to_int (n = Usb.device_dm_pin)) in
+      { machine; sniffer = Usb_ls.Sniffer.step t.sniffer ~dp ~dm; pushed })
+  ;;
+
+  let idle t count = host t (List.init count ~f:(fun _ -> Usb_ls.Line.J))
+  let send t packet ~idle:count = idle (host t (Usb_ls.encode packet)) count
+
+  let start ?(queue = []) program =
+    let machine = Machine.create ~config:Usb.device_config ~program |> ok_exn in
+    let machine =
+      List.fold (32 :: queue) ~init:machine ~f:(fun machine word ->
+        Machine.write_tx machine word |> ok_exn)
+    in
+    idle { machine; sniffer = Usb_ls.Sniffer.create ~bit_period:32; pushed = [] } 8
+  ;;
+
+  let sent t = Usb_ls.Sniffer.packets t.sniffer
+  let pushed t = List.rev t.pushed
+
+  let print t what =
+    print_s
+      [%message
+        what
+          ~sent:(sent t : Int.Hex.t list list)
+          ~pushed:(pushed t : Int.Hex.t list)
+          ~queued:(List.length t.machine.tx_fifo : int)];
+    if not (Machine.Fault.equal t.machine.fault Machine.Fault.none)
+    then print_s [%sexp (t.machine.fault : Machine.Fault.t)]
+  ;;
+end
+
+let setup_token = usb_token ~pid:0x2d ~address:0 ()
+let in_token = usb_token ~pid:0x69 ~address:0 ()
+let reply_queue tail = usb_reply ~pid:Usb.data1 [ 0x12; 1 ] @ tail
+
+(* bit times from the IN's end until that reply is over *)
+let reply_over = 60
+
+(* Every PID byte in each place: the CRCs leave the PID out, so only its check bits can
+   tell a damaged one. *)
+let%expect_test "usb devices take a packet only with the PID's check bits right" =
+  let pids = List.init 256 ~f:Fn.id in
+  List.iter devices ~f:(fun (name, program, tail) ->
+    let idle = Talk.start program in
+    let announced = Talk.send idle setup_token ~idle:3 in
+    let queued = Talk.start ~queue:(reply_queue tail) program in
+    let waiting = Talk.send queued in_token ~idle:reply_over in
+    let answers t = List.length (Talk.sent t) in
+    let acked t = [%equal: int list list] (Talk.sent t) [ [ Usb.ack ] ] in
+    let in_ =
+      List.filter pids ~f:(fun pid ->
+        let t = Talk.send queued (pid :: List.tl_exn in_token) ~idle:reply_over in
+        answers t > 0)
+    in
+    let setup_or_out =
+      List.filter pids ~f:(fun pid ->
+        let t = Talk.send idle (pid :: List.tl_exn in_token) ~idle:3 in
+        acked (Talk.send t (usb_data ~pid:Usb.data1 []) ~idle:24))
+    in
+    let data =
+      List.filter pids ~f:(fun pid ->
+        acked (Talk.send announced (usb_data ~pid []) ~idle:24))
+    in
+    let ack =
+      List.filter pids ~f:(fun pid ->
+        List.mem (Talk.pushed (Talk.send waiting [ pid ] ~idle:24)) 3 ~equal:Int.equal)
+    in
+    print_s
+      [%message
+        name
+          (in_ : Int.Hex.t list)
+          (setup_or_out : Int.Hex.t list)
+          (data : Int.Hex.t list)
+          (ack : Int.Hex.t list)]);
+  [%expect
+    {|
+    (usb_device (in_ (0x69)) (setup_or_out (0x2d 0xe1)) (data (0x4b 0xc3))
+     (ack (0xd2)))
+    (live_device (in_ (0x69)) (setup_or_out (0x2d 0xe1)) (data (0x4b 0xc3))
+     (ack (0xd2)))
+    |}]
+;;
+
+let%expect_test "usb devices leave alone data that no token of theirs announced" =
+  let data = usb_data ~pid:Usb.data0 get_descriptor in
+  let other = usb_token ~pid:0x2d ~address:9 () in
+  (* one line state of the PID is wrong, so nobody can tell whose data comes next *)
+  let damaged = 0x2f :: List.tl_exn other in
+  List.iter devices ~f:(fun (name, program, _) ->
+    List.iter
+      [ "data alone", []
+      ; "after another device's token", [ other ]
+      ; "after a damaged token", [ damaged ]
+      ; "after ours, then another's", [ setup_token; other ]
+      ; "after ours, then an ACK", [ setup_token; [ Usb.ack ] ]
+      ; "after ours, asked twice", [ setup_token; setup_token ]
+      ]
+      ~f:(fun (what, before) ->
+        let t =
+          List.fold before ~init:(Talk.start program) ~f:(fun t packet ->
+            Talk.send t packet ~idle:3)
+        in
+        Talk.print (Talk.send t data ~idle:24) [%string "%{name}, %{what}"]));
+  [%expect
+    {|
+    ("usb_device, data alone" (sent ()) (pushed ()) (queued 0))
+    ("usb_device, after another device's token" (sent ()) (pushed ()) (queued 0))
+    ("usb_device, after a damaged token" (sent ()) (pushed ()) (queued 0))
+    ("usb_device, after ours, then another's" (sent ()) (pushed ()) (queued 0))
+    ("usb_device, after ours, then an ACK" (sent ()) (pushed ()) (queued 0))
+    ("usb_device, after ours, asked twice" (sent ((0xd2)))
+     (pushed (0x1 0x160 0x80 0x0 0x200 0xbb29 0x0)) (queued 0))
+    ("live_device, data alone" (sent ()) (pushed ()) (queued 0))
+    ("live_device, after another device's token" (sent ()) (pushed ())
+     (queued 0))
+    ("live_device, after a damaged token" (sent ()) (pushed ()) (queued 0))
+    ("live_device, after ours, then another's" (sent ()) (pushed ()) (queued 0))
+    ("live_device, after ours, then an ACK" (sent ()) (pushed ()) (queued 0))
+    ("live_device, after ours, asked twice" (sent ((0xd2)))
+     (pushed (0x1 0x160 0x80 0x0 0x200 0xbb29 0x0)) (queued 0))
+    |}]
+;;
+
+let%expect_test "usb devices take only the ACK of their own data" =
+  let ack = Usb_ls.encode [ Usb.ack ] in
+  List.iter devices ~f:(fun (name, program, tail) ->
+    let queued = Talk.start ~queue:(reply_queue tail) program in
+    let other = Talk.send queued (usb_token ~pid:0x69 ~address:9 ()) ~idle:reply_over in
+    Talk.print
+      (Talk.send other [ Usb.ack ] ~idle:24)
+      [%string "%{name}, the ACK of another device's data"];
+    let waiting = Talk.send queued in_token ~idle:reply_over in
+    (* the ACK with each of its line states replaced by each other one *)
+    let tags =
+      List.concat_mapi ack ~f:(fun at state ->
+        List.filter
+          Usb_ls.Line.[ J; K; Se0 ]
+          ~f:(fun line -> not (Usb_ls.Line.equal line state))
+        |> List.map ~f:(fun line ->
+          let damaged = List.mapi ack ~f:(fun i l -> if i = at then line else l) in
+          Talk.pushed (Talk.idle (Talk.host waiting damaged) 24)))
+      |> List.map ~f:[%sexp_of: int list]
+      |> List.map ~f:Sexp.to_string
+      |> List.sort_and_group ~compare:String.compare
+      |> List.map ~f:(fun same -> List.hd_exn same, List.length same)
+    in
+    print_s [%message name ~tags_after_a_damaged_ack:(tags : (string * int) list)]);
+  [%expect
+    {|
+    ("usb_device, the ACK of another device's data" (sent ()) (pushed ())
+     (queued 3))
+    (usb_device (tags_after_a_damaged_ack (("(4)" 38))))
+    ("live_device, the ACK of another device's data" (sent ()) (pushed ())
+     (queued 4))
+    (live_device (tags_after_a_damaged_ack (("(4)" 38))))
+    |}]
+;;
+
+let%expect_test "usb devices say when the host did not ACK their data" =
+  List.iter devices ~f:(fun (name, program, tail) ->
+    let waiting =
+      Talk.send (Talk.start ~queue:(reply_queue tail) program) in_token ~idle:reply_over
+    in
+    Talk.print (Talk.send waiting in_token ~idle:24) [%string "%{name}, asked again"];
+    let next = Talk.send waiting setup_token ~idle:3 in
+    Talk.print
+      (Talk.send next (usb_data ~pid:Usb.data0 get_descriptor) ~idle:24)
+      [%string "%{name}, a SETUP instead"]);
+  [%expect
+    {|
+    ("usb_device, asked again" (sent ((0x4b 0x12 0x1 0x33 0x2f) (0x5a)))
+     (pushed (0x4)) (queued 0))
+    ("usb_device, a SETUP instead" (sent ((0x4b 0x12 0x1 0x33 0x2f) (0xd2)))
+     (pushed (0x4 0x1 0x160 0x80 0x0 0x200 0xbb29 0x0)) (queued 0))
+    ("live_device, asked again" (sent ((0x4b 0x12 0x1 0x33 0x2f) (0x5a)))
+     (pushed (0x4)) (queued 0))
+    ("live_device, a SETUP instead" (sent ((0x4b 0x12 0x1 0x33 0x2f) (0xd2)))
+     (pushed (0x4 0x1 0x160 0x80 0x0 0x200 0xbb29 0x0)) (queued 0))
+    |}]
+;;
+
+(* The line state flipped moves a stuffed bit, so a bit more reaches the CRC-16, which
+   still comes out right. *)
+let%expect_test "usb devices refuse data that is not whole bytes" =
+  let flip lines at =
+    List.mapi lines ~f:(fun i (line : Usb_ls.Line.t) ->
+      if i <> at
+      then line
+      else (
+        match line with
+        | J -> K
+        | K -> J
+        | Se0 -> Se0))
+  in
+  List.iter devices ~f:(fun (name, program, _) ->
+    let announced = Talk.send (Talk.start program) setup_token ~idle:3 in
+    List.iter
+      [ [ 0x7e; 0xff ], 24; [ 0x52; 0x74; 0x3d; 0xff; 0x7b ], 43 ]
+      ~f:(fun (payload, at) ->
+        let lines = Usb_ls.encode (usb_data ~pid:Usb.data0 payload) in
+        Talk.print (Talk.idle (Talk.host announced lines) 24) [%string "%{name}, as sent"];
+        let t = Talk.idle (Talk.host announced (flip lines at)) 24 in
+        Talk.print t [%string "%{name}, line state %{at#Int} flipped"]));
+  [%expect
+    {|
+    ("usb_device, as sent" (sent ((0xd2))) (pushed (0x1 0x7eff 0xf9f5 0x0))
+     (queued 0))
+    ("usb_device, line state 24 flipped" (sent ())
+     (pushed (0x1 0x7f7d 0xfcfa 0x1)) (queued 0))
+    ("usb_device, as sent" (sent ((0xd2)))
+     (pushed (0x1 0x4a2e 0xbcff 0xde97 0x3b)) (queued 0))
+    ("usb_device, line state 43 flipped" (sent ())
+     (pushed (0x1 0x4a2e 0xbce5 0xef4b 0x13b)) (queued 0))
+    ("live_device, as sent" (sent ((0xd2))) (pushed (0x1 0x7eff 0xf9f5 0x0))
+     (queued 0))
+    ("live_device, line state 24 flipped" (sent ())
+     (pushed (0x1 0x7f7d 0xfcfa 0x4ffe)) (queued 0))
+    ("live_device, as sent" (sent ((0xd2)))
+     (pushed (0x1 0x4a2e 0xbcff 0xde97 0x0)) (queued 0))
+    ("live_device, line state 43 flipped" (sent ())
+     (pushed (0x1 0x4a2e 0xbce5 0xef4b 0x4ffe)) (queued 0))
+    |}]
+;;
+
+(* Two packets in three have a line state changed. The random pins of [test_analyser]
+   never get past SYNC. *)
+let%expect_test "usb devices stay inside their analysis on damaged packets" =
+  let random = Splittable_random.of_int 1 in
+  let pick choices =
+    List.nth_exn
+      choices
+      (Splittable_random.int random ~lo:0 ~hi:(List.length choices - 1))
+  in
+  let packets =
+    [ setup_token
+    ; in_token
+    ; usb_token ~endpoint:1 ~pid:0x69 ~address:0 ()
+    ; usb_token ~pid:0xe1 ~address:0 ()
+    ; usb_token ~pid:0x69 ~address:9 ()
+    ; usb_data ~pid:Usb.data0 [ 0xff; 0x7e; 0xff ]
+    ; usb_data ~pid:Usb.data1 [ 0xff; 0xff ]
+    ; [ Usb.ack ]
+    ]
+  in
+  let lines =
+    List.init 600 ~f:(fun _ ->
+      let packet = Usb_ls.encode (pick packets) in
+      let at = Splittable_random.int random ~lo:0 ~hi:((2 * List.length packet) - 1) in
+      List.mapi packet ~f:(fun i line ->
+        if i = at then pick Usb_ls.Line.[ J; K; Se0 ] else line)
+      @ List.init (pick [ 3; reply_over ]) ~f:(fun _ -> Usb_ls.Line.J))
+    |> List.concat
+    |> Array.of_list
+  in
+  let inputs n =
+    match lines.(n / 32) with
+    | J -> 1 lsl Usb.device_dm_pin
+    | K -> 1 lsl Usb.device_dp_pin
+    | Se0 -> 0
+  in
+  List.iter devices ~f:(fun (name, words, tail) ->
+    let replies =
+      [ usb_reply ~pid:Usb.data1 [ 0xff; 0xff; 0xff ] @ tail
+      ; usb_reply ~endpoint:1 ~pid:Usb.data0 [] @ tail
+      ]
+    in
+    (* The rx fifo never fills, and a reply comes now and then. *)
+    let host n (m : Machine.t) =
+      let m = Option.value_map (Machine.read_rx m) ~default:m ~f:snd in
+      if n % 9000 = 8999 && List.is_empty m.tx_fifo
+      then
+        List.fold
+          (List.nth_exn replies (n / 9000 % 2))
+          ~init:m
+          ~f:(fun m word -> Machine.write_tx m word |> ok_exn)
+      else m
+    in
+    let { Soundness.issues; reached; violations; _ } =
+      Soundness.check
+        ~period:32
+        ~single_capture_edge:true
+        ~preload:[ 32 ]
+        ~config:Usb.device_config
+        [ { cycles = 32 * Array.length lines; inputs; host } ]
+        words
+    in
+    let reached = [%string "%{reached#Int}/%{List.length words#Int}"] in
+    let violations = List.take violations 3 in
+    print_s
+      [%message
+        name (issues : int) (reached : string) (violations : (int * int * int * int) list)]);
+  [%expect
+    {|
+    (usb_device (issues 133070) (reached 368/388) (violations ()))
+    (live_device (issues 130887) (reached 377/397) (violations ()))
     |}]
 ;;
