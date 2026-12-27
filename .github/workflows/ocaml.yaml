@@ -481,6 +481,9 @@ jobs:
       - name: Lab worker, against stand-ins for the bench's tools
         run: python3 test/test_lab_worker.py
 
+      - name: Rate sweep's judge, on right and wrong captures
+        run: python3 demo/sweep_rates.py --self-check
+
       - name: Lab decoders, each with every option, through sigrok
         run: python3 test/test_lab_decoders.py
 
