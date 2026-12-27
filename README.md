@@ -22,7 +22,7 @@ before.
 Eleven passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same
 firmware, once the test gave sigrok a clean start. LIN sent its header with nothing on the bench
 to answer it, and the second engine [answered it later](docs/flexibility.md#a-lin-reply-on-the-same-fpga).
-On 24 December I ran the same firmware on the final RTL and got 13 passes and the LIN header.
+On 24 December I ran the same firmware on newer RTL and got 13 passes and the LIN header.
 
 Eight of the 14 have timing limits that constrain the test. [Flexibility](docs/flexibility.md)
 has a table with each result.
@@ -90,7 +90,7 @@ late.asm: 3 of 3 deadline waits may be missed
 | Clock | 48 MHz | `info.yaml` |
 | Cores | 2 cores, 3 IHP 512 x 16 SRAM macros: a program memory each and a data memory they share | `src/protocol_emulator.v` |
 | Pins | 4 for the host's SPI, 5 in, 7 out, 8 bidirectional, and 8 wires between the cores | `info.yaml`, `src/isa.ml` |
-| Hardened | 48,924 standard cells at 66.7% utilisation, setup slack +1.869 ns at the slow corner, hold slack +0.060 ns, precheck clean | gds run [51371701243](https://github.com/MarcosAsh/protocol-emulator/actions/runs/51371701243) |
+| Hardened | 48,649 standard cells at 66.6% utilisation, setup slack +1.584 ns at the slow corner, hold slack +0.067 ns, precheck clean | gds run [52019619315](https://github.com/MarcosAsh/protocol-emulator/actions/runs/52019619315) |
 | Firmware | 72 library firmwares the kernel accepts. Twelve of them have no deadline to check | `test/test_kernel.ml` |
 | Proved | a program the kernel accepts never misses a deadline on each core's RTL, under the assumptions in [Verification](docs/verification.md#what-is-not-proved) | `formal/phase_table.sby`, `formal/phase_table_affine.sby` |
 | Board | the 8 x 4 RTL on an Icepi Zero (ECP5 FPGA), 42 recorded runs: 34 PASS, 6 learning runs, LIN in part and one FAIL, which is pico-examples' pio_i2c holding START too short. Each is listed under [On the board](docs/verification.md#on-the-board). No silicon yet | `test/board/` |

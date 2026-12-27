@@ -159,14 +159,15 @@ The one-engine proofs use a data memory of their own, not the chip's shared one.
   TLC5620 and AVR programming (`demo/decode.py`, the `decode` job)
 - USB enumeration, which the board does in `python/usb_board.py`
 - the gate-level netlist with the router's delays at the slow, typical and fast corners
-  (the `gl_sdf` job, 54 runs, all green in gds run 51371701243)
+  (the `gl_sdf` job, 54 runs, all green in gds run 52019619315)
 - that no one-field variant of the library the kernel accepts misses a deadline in a run:
   62,195 accepted and none late (`test/split/split.ml`, the `split` jobs, run
   47144989737, 2026-12-03)
 - the edge stamps, and the line code tables but for USB's bit stuffing of streams up to 96
   bits (`formal/line_stuff.sby`, bounded)
-- the USB full speed receiver's traces, against my model only. sigrok can decode full
-  speed, but the `decode` job has no full speed trace yet
+- the USB full speed receiver, on a capture of a real host setting up a CP2102 serial
+  adapter. All 417 packets land with the bytes sigrok reads. Daniel M'Bouyou wrote this test
+  and the full speed trace the `decode` job checks
 
 ### On the board
 
@@ -218,3 +219,6 @@ analyser's soundness check 3, AI review 3, proofs 2, the analyser 1 and a mutant
 them were a showahead `Fifo` holding one word over its capacity (mutant, a67aa23), a stale
 power-up word at an empty rx fifo's head (proof, ae5e91d) and an `add t, x` after a spent
 `jmp x--` certified 65536 cycles wrong (soundness check, 99d55ee).
+
+Daniel M'Bouyou found a bug in the USB receiver in December. It could accept a packet of the
+wrong length. The fix is 5422831, and the proof now covers it.

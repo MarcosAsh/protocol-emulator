@@ -9,13 +9,13 @@ bench measures it there. What passed on the board is on
 To harden, clone TinyTapeout/tt-support-tools, branch `main`, into `tt/`. Install the
 LibreLane that `tt-gds-action@ttihp27a` installs (3.1.0rc1 for the run below), then run
 `tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l` and
-`--harden --pdk ihp-sg13cmos5l`. Gds run 51371701243, on
-this Verilog, signs off with setup slack +1.869 ns at the slow corner, at 66.7%
+`--harden --pdk ihp-sg13cmos5l`. Gds run 52019619315, on
+this Verilog, signs off with setup slack +1.584 ns at the slow corner, at 66.6%
 utilisation. That slack is against the harden's 20 ns clock, and the chip runs at 48 MHz,
-a 20.83 ns period. Hold slack is +0.060 ns at the fast corner, on top of 0.25 ns of clock
+a 20.83 ns period. Hold slack is +0.067 ns at the fast corner, on top of 0.25 ns of clock
 uncertainty and a 5% derate. No pin misses a slew or capacitance limit at any corner. The picture is
 this harden's die by RTL module. `demo/die.py` draws it
-from its `GDS_logs` artifact. 4,294 of 4,301 flops map by RTL line and net name. Each gate goes
+from its `GDS_logs` artifact. 4,303 of 4,310 flops map by RTL line and net name. Each gate goes
 with the nearest flop it feeds, which gets 96.3% of gates right on the RTL synthesised a
 module at a time (`--check`).
 
@@ -65,7 +65,7 @@ decoders the bench uses.
 [Release v0.6.1](https://github.com/MarcosAsh/protocol-emulator/releases/tag/v0.6.1) has
 `generate-linux-x86_64`, the Icepi Zero bitstream, and the chip's GDS and render.
 [Evidence 2026-12-24](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-12-24)
-keeps the final layout, with its timing and precheck reports.
+keeps the layout from 23 December, with its timing and precheck reports.
 [Evidence 2026-11-03](https://github.com/MarcosAsh/protocol-emulator/releases/tag/evidence-2026-11-03)
 holds the
 [board runs](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-11-03/board-evidence-2026-11-03.tar.gz)

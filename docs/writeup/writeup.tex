@@ -47,7 +47,7 @@ There are two cores, each with a deadline register, and \texttt{wait t+} release
 \noindent\demo{12}{ok}{Accepted with zero cycles to spare}\hfill
 \demo{13}{bad}{Three waits can run late}\par
 
-To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six, and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header, with a reply in a separate run (Figure~\ref{fig:lin}). All 14 have since run again on the final RTL.
+To try protocols it wasn't built for, I froze one FPGA build. A public random beacon drew six, and eight more had been sealed by hash for a month. Of those 14, 11 passed the first time and two more on a rerun with the same firmware. LIN was the odd one out. I only caught its header, with a reply in a separate run (Figure~\ref{fig:lin}). All 14 ran again in December on newer RTL.
 
 An AI model could have seen all of those in training, so I had Codex invent \href{https://github.com/MarcosAsh/protocol-emulator/blob/main/docs/flexibility.md\#twenty-four-invented-exchanges}{\underline{24 timed exchanges}}. It knew the wire and its limits but nothing about the chip. Fresh Claude agents wrote the firmware with the chip's docs and a simulator. All 24 passed their first scored run on the frozen build. I ran both models and set those limits, so it isn't an outside test.
 
@@ -60,9 +60,9 @@ There's no silicon yet, so every board result is from the FPGA.
 \section*{Results before fabrication}
 
 \begin{itemize}
-\item On the final RTL 13 of the 14 protocols pass on the board. LIN sends its header.
+\item On 24 December 13 of the 14 protocols passed on the board. LIN sent its header.
 \item Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
-\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on the final RTL.
+\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on newer RTL.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz.
 \end{itemize}
@@ -101,7 +101,7 @@ Eight more were held out. On 2026-10-02 I committed the hash of a salted list of
 
 The \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{LIN reply}} in Figure~\ref{fig:lin} came on 15 December from the same FPGA build. I kept it separate from the 14 results in Figure~\ref{fig:flex}.
 
-That build is older than four RTL fixes. On 24 December I ran the 14 again on the RTL that went into the final layout, with the same firmware. This time 13 passed. LIN sent its header as before. Wiegand needed a second launch, because the first stopped before any capture when a file for the second Pico was missing. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
+That build is older than four RTL fixes. On 24 December I ran the 14 again on that day's RTL, with the same firmware. The chip has had five fixes since, four in the USB and Ethernet receivers and one in how the host reads edge stamps. This time 13 passed. LIN sent its header as before. Wiegand needed a second launch, because the first stopped before any capture when a file for the second Pico was missing. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
 
 I originally counted nine protocols with timing bounds, with the caliper in and NEC infrared out, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
 
@@ -243,8 +243,8 @@ Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ether
 \midrule
 \textbf{What I tested} & \textbf{What passed} \\
 \midrule
-RTL simulations and recorded traces & 80 passes (53 tests and 27 replays). \\[4pt]
-Gate-level simulations of the layout in Figure~\ref{fig:die} & 75 passes, plus 180 with routed delays across slow, typical and fast corners. \\[4pt]
+RTL simulations and recorded traces & 81 passes (53 tests and 28 replays). \\[4pt]
+Gate-level simulations of the layout in Figure~\ref{fig:die} & 76 passes, plus 183 with routed delays across slow, typical and fast corners. \\[4pt]
 Deliberate changes to the design & The tests detected 126 of 128 valid mutants. The other two were equivalent. \\[4pt]
 42 original runs on the Icepi Zero & 34 passes, a partial LIN run, 6 learning runs and a failure in the Pico's PIO example. \\
 \bottomrule
@@ -353,7 +353,7 @@ After the link simulation passed without sending a frame, I started asking what 
 \link{Results page, read from the CI job logs}{https://marcosash.github.io/protocol-emulator/results/}
 \link{Playground, the kernel in your browser}{https://marcosash.github.io/protocol-emulator/playground/}
 \link{The die, to look round}{https://marcosash.github.io/protocol-emulator/die/}
-\link{The harden these numbers come from, gds run 51371701243}{https://github.com/MarcosAsh/protocol-emulator/actions/runs/51371701243}
+\link{The harden these numbers come from, gds run 52019619315}{https://github.com/MarcosAsh/protocol-emulator/actions/runs/52019619315}
 \link{The carrier board}{https://github.com/MarcosAsh/protocol-emulator-bench}
 \link{Run firmware on my board from a GitHub issue}{https://github.com/MarcosAsh/protocol-emulator/issues/new?template=lab.yml}
 \end{itemize}
