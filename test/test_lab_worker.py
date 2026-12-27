@@ -63,9 +63,10 @@ done
 }
 
 
-def raw(example="uart_tx", analyser="A", stretch=0):
+def raw(example="uart_tx", analyser="A", stretch=0, late=0):
     """An analyser's samples at 24 MS/s of the example's lanes it probes: idle, two glitches
-    on the first, then the model's changes, with the fifth interval stretch samples longer."""
+    on the first, then the model's changes, with the fifth interval stretch samples longer
+    and the second lane late samples behind."""
     simulated = json.loads((EXAMPLES / example / "simulated.json").read_text())
     probes = json.loads((EXAMPLES / example / "check.json").read_text())["bench"]["probes"]
     lanes = {lane["pin"]: lane["edges"] for lane in simulated["lanes"]}
@@ -75,7 +76,7 @@ def raw(example="uart_tx", analyser="A", stretch=0):
         bit = 1 << int(probe["channel"][1:])
         edges = lanes[probe["pin"]]
         changes = ([(1000, 1), (1003, 0)] if n == 0 else []) + [
-            (lead + c // 2 + (stretch if i >= 5 else 0), level)
+            (lead + c // 2 + (stretch if i >= 5 else 0) + (late if n == 1 else 0), level)
             for i, (c, level) in enumerate(edges[1:])] + [(length, 0)]
         level, at = edges[0][1], 0
         for t, new in changes:
@@ -195,6 +196,15 @@ class Worker(unittest.TestCase):
         (r,) = self.results_of()
         self.assertEqual(r["match"]["verdict"], "differs")
         self.assertTrue(r["match"]["why"].startswith("OUT3: "), r["match"])
+
+    def test_a_lane_late_against_another_on_its_analyser_differs(self):
+        (self.tmp / "raw.bin").write_bytes(raw("four_lanes", "A", late=6))
+        (self.tmp / "raw_b.bin").write_bytes(raw("four_lanes", "B"))
+        self.queue.submit(job("four_lanes"), "judge")
+        self.work()
+        (r,) = self.results_of()
+        self.assertEqual(r["match"]["verdict"], "differs")
+        self.assertEqual(r["match"]["why"], "OUT2: 250.0 ns late against OUT0")
 
     def test_a_refusal_never_reaches_the_bench(self):
         self.queue.submit(job("ws2812_slow"), "judge")
@@ -373,6 +383,65 @@ class Compare(unittest.TestCase):
         model = [(0.0, 1), (10_000.0, 0)]
         capture = [(0.0, 1), (10_000.0 + 2 * 1e9 / 24e6 + 3, 0)]
         self.assertEqual(lab.compare(model, capture, 24e6, 0, 0)["verdict"], "differs")
+
+    def test_a_clock_that_runs_slow_differs(self):
+        model = [(250.0 * i, i % 2) for i in range(100)]
+        capture = [(t * 1.01, level) for t, level in model]
+        self.assertEqual(lab.compare(model, capture, 24e6, 0, 0)["verdict"], "differs")
+
+    # a Data/Strobe burst, one change a 250 ns bit between them
+    DATA = [(500.0, 1), (1250.0, 0), (1500.0, 1)]
+    STROBE = [(250.0, 1), (750.0, 0), (1000.0, 1)]
+
+    def together(self, data, strobe):
+        lanes = [("OUT0", self.DATA, data, 0, 0), ("OUT2", self.STROBE, strobe, 0, 0)]
+        return lab.compare_together(lanes, 24e6)
+
+    def test_lanes_of_a_capture_share_an_alignment(self):
+        six = 6 * 1e9 / 24e6
+        for data, strobe, verdict in ((0, 0, True), (six, six, True), (1e6, 1e6, True),
+                                      (0, 40, True), (0, six, False), (six, 0, False)):
+            m = self.together([(t + data, v) for t, v in self.DATA],
+                              [(t + strobe, v) for t, v in self.STROBE])
+            self.assertEqual(all(x["verdict"] == "matches the model" for x in m), verdict,
+                             (data, strobe, m))
+        self.assertEqual(m[1]["why"], "250.0 ns early against OUT0")
+
+    def test_lanes_against_each_other(self):
+        # each lane's model and capture, in 24 MS/s samples
+        for why, lanes, verdict in (
+                ("a repeat, 50 ppm fast", (([1, 120001], [1, 119995]),
+                                           ([120001, 120004], [119995, 119998, 120001, 120004])),
+                 True),
+                ("two samples apart", (([6, 12], [13, 19]), ([6, 18], [15, 27])), True),
+                ("a pulse too many before", (([6, 30], [6, 30]),
+                                             ([18, 21, 24, 27], [12, 15, 18, 21, 24, 27])),
+                 False),
+                ("a pulse too many after", (([6, 30], [6, 30]), ([9, 12], [9, 12, 18, 21])),
+                 False),
+                ("a pulse too many in a long capture", (([6, 12, 30, 36, 120006, 120012],) * 2,
+                                                        ([30, 36], [18, 24, 30, 36])), False),
+                ("drift after a long gap", (([6, 12, 30006, 30012], [6, 12, 30006, 30014]),
+                                            ([30018, 30024], [30022, 30030])), False),
+                ("a glitch before the start", (([6, 30], [106, 130]), ([9, 12], [3, 5, 109, 112])),
+                 True),
+                ("drift from lane to lane", (([6, 12], [6, 14]), ([18, 24], [22, 30])), False)):
+            def trace(samples):
+                return [(t * 1e9 / 24e6, (i + 1) % 2) for i, t in enumerate(samples)]
+            m = lab.compare_together([("OUT%d" % n, trace(model), trace(capture), 0, 0)
+                                      for n, (model, capture) in enumerate(lanes)], 24e6)
+            self.assertEqual(all(x["verdict"] == "matches the model" for x in m), verdict,
+                             (why, m))
+
+    def test_a_repeat_aligns_every_lane_on_the_same_one(self):
+        # the strobe misses the first burst
+        data = [(t + r, v) for r in (0, 9000, 18000) for t, v in
+                self.DATA + [(2000.0, 0)]]
+        strobe = [(t + r, v) for r in (9000, 18000) for t, v in
+                  self.STROBE + [(2000.0, 0)]]
+        m = self.together(data, strobe)
+        self.assertEqual([(x["verdict"], x["start"]) for x in m],
+                         [("matches the model", 4), ("matches the model", 0)])
 
     def test_a_still_lane_is_held_to_its_level(self):
         for first, verdict in ((0, "matches the model"), (1, "differs"), (None, "differs")):

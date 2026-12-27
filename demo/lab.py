@@ -8,7 +8,9 @@ import argparse
 import datetime
 import fcntl
 import hashlib
+import itertools
 import json
+import math
 import os
 import re
 import shutil
@@ -53,6 +55,8 @@ DECODE_A = re.compile(r"([a-z0-9_]+)=[a-z0-9_:-]+")
 # the decoders written here (demo/decoders), searched before sigrok's own
 DECODER_DIR = HERE / "decoders"
 DECODE_LIMIT = 16_384
+# Remote_lab's max_edges less the starting level
+MAX_CHANGES = 2047
 # stripped from a published result: local paths, Pico A's serial, the USB tree
 PRIVATE = {"run.txt", "make.txt", "scan.txt"}
 ANALYSERS = ("A", "B")
@@ -320,10 +324,31 @@ def captured(sr, channel):
     return rate, first, [(int(a) * 1e9 / rate, int(level)) for a, level in zip(at, levels)]
 
 
+def drift(changes, sample):
+    """Yields each (model ns, captured ns) change's worst (ns past the tolerance, ns late,
+    against which) over all before it. The tolerance is two samples and 200 ppm of the time
+    between them (the two crystals), with 1 ps for rounding."""
+    early = late = None
+    for i, (t, at) in enumerate(changes):
+        off, ppm = at - t, 2e-4 * t
+        early = min(early or (off - ppm, i, off), (off - ppm, i, off))
+        late = max(late or (off + ppm, i, off), (off + ppm, i, off))
+        yield max((off - ppm - early[0] - 2 * sample - 1e-3, off - early[2], early[1]),
+                  (late[0] - off - ppm - 2 * sample - 1e-3, off - late[2], late[1]))
+
+
+def line_up(model, capture, start, sample):
+    """Returns how many model changes line up from start and the worst interval's error."""
+    pairs = [(m[0], c[0]) for m, c in itertools.takewhile(
+        lambda mc: mc[0][1] == mc[1][1], zip(model, capture[start:start + len(model)]))]
+    lined = sum(1 for _ in itertools.takewhile(lambda d: d[0] <= 0, drift(pairs, sample)))
+    offs = [at - t for t, at in pairs[:lined]]
+    return lined, max((abs(b - a) for a, b in zip(offs, offs[1:])), default=0.0)
+
+
 def compare(model, capture, rate, level, first):
-    """Compares the capture with the model's changes. It aligns on whichever of the
-    capture's first 64 changes lines up the most model changes, where each interval must be
-    within two samples and 200 ppm (the two crystals' difference)."""
+    """Compares the capture with the model's changes, aligned on whichever of the capture's
+    first 64 changes lines up the most of them."""
     if not model:
         why = "the model's lane never changes"
         if capture:
@@ -336,25 +361,14 @@ def compare(model, capture, rate, level, first):
                 level, "has no samples" if first is None else "stays %d" % first))
         return {"verdict": verdict, "why": why, "changes": len(capture)}
     sample = 1e9 / rate
-    best = (-1, None, 0.0)
-    for start in range(min(64, len(capture))):
-        if capture[start][1] != model[0][1]:
-            continue
-        lined, worst = 1, 0.0
-        for i in range(1, len(model)):
-            if start + i >= len(capture) or capture[start + i][1] != model[i][1]:
-                break
-            want = model[i][0] - model[i - 1][0]
-            got = capture[start + i][0] - capture[start + i - 1][0]
-            if abs(got - want) > 2 * sample + 2e-4 * want:
-                break
-            lined, worst = i + 1, max(worst, abs(got - want))
-        if lined > best[0]:
-            best = (lined, start, worst)
-        if lined == len(model):
+    lined, start, worst = 0, None, 0.0
+    for s in range(min(64, len(capture))):
+        n, w = line_up(model, capture, s, sample)
+        if n > lined:
+            lined, start, worst = n, s, w
+        if n == len(model):
             break
-    lined, start, worst = best
-    out = {"model_changes": len(model), "lined_up": max(lined, 0), "worst_ns": round(worst, 1),
+    out = {"model_changes": len(model), "lined_up": lined, "worst_ns": round(worst, 1),
            "tolerance": "two samples (%.1f ns) and 200 ppm an interval" % (2 * sample)}
     if lined == len(model):
         out.update(verdict="matches the model", start=start,
@@ -363,13 +377,83 @@ def compare(model, capture, rate, level, first):
         out.update(verdict="differs", why="no change on the capture to the model's first level")
     else:
         i = lined
-        want = model[i][0] - model[i - 1][0]
-        got = (capture[start + i][0] - capture[start + i - 1][0]
-               if start + i < len(capture) else None)
-        out.update(verdict="differs", start=start,
-                   why="change %d: the model %.1f ns after the last, the capture %s" % (
-                       i, want, "has no more" if got is None else "%.1f ns" % got))
+        why = "change %d: the model %.1f ns after the last, the capture " % (
+            i, model[i][0] - model[i - 1][0])
+        if start + i >= len(capture):
+            why += "has no more"
+        else:
+            why += "%.1f ns" % (capture[start + i][0] - capture[start + i - 1][0])
+            why += " (%.1f and %.1f ns after the first)" % (
+                model[i][0] - model[0][0], capture[start + i][0] - capture[start][0])
+        out.update(verdict="differs", start=start, why=why)
     return out
+
+
+def misfit(lanes, starts, sample):
+    """Returns the worst (ns past the tolerance, lane, why) between lanes, each (pin, model,
+    capture). An extra change between the first and last matched ones is infinitely far past."""
+    merged = sorted((t, capture[start + i][0], n)
+                    for n, ((_, model, capture), start) in enumerate(zip(lanes, starts))
+                    for i, (t, _) in enumerate(model))
+    begin = min(at for _, at, _ in merged) + 2 * sample + 1e-3
+    end = max(at for _, at, _ in merged) - 2 * sample - 1e-3
+    for n, ((_, model, capture), start) in enumerate(zip(lanes, starts)):
+        after = start + len(model)
+        # the lane goes on after a model's trace cut at MAX_CHANGES
+        if ((start and capture[start - 1][0] > begin)
+                or (len(model) < MAX_CHANGES and after < len(capture)
+                    and capture[after][0] < end)):
+            return math.inf, n, "a change the model doesn't have, while the other lanes run"
+    (over, late, against), n = max(
+        zip(drift([m[:2] for m in merged], sample), (m[2] for m in merged)))
+    other = merged[against][2]
+    if other > n:
+        n, other, late = other, n, -late
+    return over, n, "%.1f ns %s against %s" % (
+        abs(late), "late" if late > 0 else "early", lanes[other][0])
+
+
+def compare_together(lanes, rate):
+    """Compares one capture's lanes, each (pin, model, capture, level, first), on their own
+    and then against each other, since they share a clock."""
+    matches = [dict(compare(*lane[1:3], rate, *lane[3:]), pin=lane[0]) for lane in lanes]
+    moving = [n for n, lane in enumerate(lanes) if lane[1]]
+    if len(moving) < 2 or any(m["verdict"] != "matches the model" for m in matches):
+        return matches
+    sample = 1e9 / rate
+    traces = [lanes[n][:3] for n in moving]
+    # a repeating pattern fits in several places, so look for one that suits every lane
+    fits = [[s for s in range(min(64, len(capture)))
+             if line_up(model, capture, s, sample)[0] == len(model)]
+            for _, model, capture in traces]
+
+    def beside(first, n):
+        """Returns lane n's start that goes best with the first lane's."""
+        (_, model0, capture0), (_, model, capture) = traces[0], traces[n]
+        gap = model[0][0] - model0[0][0]
+
+        def off(start):
+            return abs(capture[start][0] - capture0[first][0] - gap)
+
+        near = [s for s in fits[n] if off(s) <= 2 * sample + 2e-4 * abs(gap) + 1e-3]
+        if len(near) < 2:
+            return min(fits[n], key=off)
+        return min(near, key=lambda s: misfit([traces[0], traces[n]], [first, s], sample)[0])
+
+    tries = []
+    for first in fits[0]:
+        starts = [first] + [beside(first, n) for n in range(1, len(traces))]
+        tries.append((misfit(traces, starts, sample), starts))
+        if tries[-1][0][0] <= 0:
+            break
+    (over, late, why), starts = min(tries)
+    for n, start in zip(moving, starts):
+        _, model, capture = lanes[n][:3]
+        matches[n].update(start=start, extra=len(capture) - start - len(model),
+                          worst_ns=round(line_up(model, capture, start, sample)[1], 1))
+    if over > 0:
+        matches[moving[late]].update(verdict="differs", why=why)
+    return matches
 
 
 class Worker:
@@ -497,27 +581,37 @@ class Worker:
         bench = result["check"]["bench"]
         lanes = {lane["pin"]: lane for lane in simulated["lanes"]}
         result["captures"] = {}
-        result["captured"], matches = [], []
+        result["captured"], matches = [], {}
+        lanes_of = {}
         for probe in bench["probes"]:
-            sr = folder / capture_name(probe["analyser"])
+            lanes_of.setdefault(probe["analyser"], []).append(probe)
+        for analyser, probes in lanes_of.items():
+            sr = folder / capture_name(analyser)
             if not sr.exists():
-                matches.append({"verdict": "differs", "why": "no capture", "pin": probe["pin"]})
+                for probe in probes:
+                    matches[probe["pin"]] = {"verdict": "differs", "why": "no capture",
+                                             "pin": probe["pin"]}
                 continue
             result["captures"][sr.name] = ledger.sha256(sr)
-            rate, first, capture = captured(sr, probe["channel"])
-            edges = lanes[probe["pin"]]["edges"]
-            model = changes(edges, 1e9 / simulated["clock_hz"])
-            match = dict(compare(model, capture, rate, edges[0][1], first), pin=probe["pin"])
-            matches.append(match)
-            start = match.get("start") or 0
-            result["captured"].append({
-                "rate": rate, "pin": probe["pin"], "analyser": probe["analyser"],
-                "channel": probe["channel"], "first": first, "capture": sr.name,
-                "capture_sha256": result["captures"][sr.name],
-                # from the change that lines up with the model, at most its count plus a few
-                "changes": [[round(t, 1), level] for t, level in
-                            capture[start:start + len(model) + 64]],
-            })
+            traces = []
+            for probe in probes:
+                rate, first, capture = captured(sr, probe["channel"])
+                edges = lanes[probe["pin"]]["edges"]
+                model = changes(edges, 1e9 / simulated["clock_hz"])
+                traces.append((probe["pin"], model, capture, edges[0][1], first))
+            compared = compare_together(traces, rate)
+            for probe, (pin, model, capture, _, first), match in zip(probes, traces, compared):
+                matches[pin] = match
+                start = match.get("start") or 0
+                result["captured"].append({
+                    "rate": rate, "pin": pin, "analyser": analyser,
+                    "channel": probe["channel"], "first": first, "capture": sr.name,
+                    "capture_sha256": result["captures"][sr.name],
+                    # from the change that lines up with the model, at most its count plus a few
+                    "changes": [[round(t, 1), level] for t, level in
+                                capture[start:start + len(model) + 64]],
+                })
+        matches = [matches[probe["pin"]] for probe in bench["probes"]]
         differs = [m for m in matches if m["verdict"] != "matches the model"]
         result["match"] = {
             "verdict": "differs" if differs or not matches else "matches the model",
