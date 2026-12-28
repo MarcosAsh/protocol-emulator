@@ -1,4 +1,5 @@
 # The site at marcosash.github.io/protocol-emulator, built by pages.yaml.
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -41,5 +42,33 @@ def lin_traces(app, error):
         subprocess.run([sys.executable, plot, app.outdir], check=True)
 
 
+# an icon in the theme's fontawesome.js: "name":[width,height,[aliases],"code",path]
+ICON = re.compile(r'"?([\w-]+)"?:\[\d+,\d+,\[([^\]]*)\],"[0-9a-f]+",(?:"[^"]*"|\[[^\]]*\])\],?')
+
+
+def trim_icons(app, error):
+    """Drops the icons no page or script uses, most of a 1.5 MB script."""
+    if error is not None or app.builder.name != "html":
+        return
+    out = Path(app.outdir)
+    bundle = out / "_static/scripts/fontawesome.js"
+    used = set()
+    for path in [*out.rglob("*.html"), *out.rglob("*.js")]:
+        if path != bundle:
+            used.update(re.findall(r"\bfa-([\w-]+)", path.read_text(encoding="utf-8")))
+    kept = set()
+
+    def keep(icon):
+        names = {icon[1], *re.findall(r'"([\w-]+)"', icon[2])}
+        kept.update(names & used)
+        return icon[0] if names & used else ""
+
+    text = ICON.sub(keep, bundle.read_text(encoding="utf-8"))
+    if "magnifying-glass" not in kept:
+        raise RuntimeError("fontawesome.js has changed its layout, update ICON in docs/conf.py")
+    bundle.write_text(text, encoding="utf-8")
+
+
 def setup(app):
     app.connect("build-finished", lin_traces)
+    app.connect("build-finished", trim_icons)
