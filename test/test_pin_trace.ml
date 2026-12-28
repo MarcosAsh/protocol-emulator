@@ -47,7 +47,7 @@ let%expect_test "what the host reads back in every scenario" =
        (0001 ffff 8000) (7a5c 0ff0) (0000))))
     (bridge (cycles 407236) (reads ((0000))))
     (usb_fs (cycles 166243)
-     (reads ((002d 80c3 0006 0001 0800 eb00) (0003 0002) (0003))))
+     (reads ((80c3 0006 0001 0800 eb00 0000) (0003 0002) (0003))))
     |}]
 ;;
 

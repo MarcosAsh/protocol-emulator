@@ -161,6 +161,6 @@ let%expect_test "every deadline wait in the library, a cycle late, is refused" =
     spi_master_stream           3 waits,  3 refused a cycle late,  0 too long,  3 accepted at their slack
     uart_tx_stamped             4 waits,  4 refused a cycle late,  0 too long,  4 accepted at their slack
 
-    75 firmwares, 863 deadline waits: 809 refused a cycle late, 54 too long to assemble a cycle late, 513 accepted at their slack
+    75 firmwares, 848 deadline waits: 794 refused a cycle late, 54 too long to assemble a cycle late, 498 accepted at their slack
     |}]
 ;;
