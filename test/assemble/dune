@@ -334,3 +334,23 @@
  (alias runtest)
  (action
   (diff pwm_run.expected pwm_run.gen)))
+
+; Check the actual lab trace, then replay short bursts through the receiver.
+(rule
+ (alias runtest)
+ (deps
+  ../spacewire_tx.asm
+  ../spacewire_rx.asm
+  ../../python/spacewire.py
+  ../../python/protocol_emulator.py
+  ../../demo/sigrok.py
+  ../../demo/spacewire_capture.py)
+ (action
+  (progn
+   (run python3 -B %{dep:../test_spacewire.py})
+   (run
+    python3
+    -B
+    %{dep:../test_spacewire.py}
+    --model
+    %{exe:../../bin/generate.exe}))))
