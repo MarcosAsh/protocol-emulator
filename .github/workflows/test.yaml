@@ -3,6 +3,8 @@ name: test
 on:
   push:
     branches: ['**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 jobs:
   # ruff on the Python, pinned so a new ruff can't fail an unchanged tree. ruff.toml
@@ -25,8 +27,9 @@ jobs:
         run: ruff check python/ demo/ test/
 
   # whether a branch's changes reach the cocotb tests (.github/changed.sh). A skip counts
-  # as a pass
+  # as a pass. A pull request only gets the lint, the simulations take hours
   changes:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     outputs:
       rtl: ${{ steps.changed.outputs.rtl }}

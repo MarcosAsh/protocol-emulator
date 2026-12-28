@@ -3,6 +3,8 @@ name: docs
 on:
   push:
     branches: ['**']
+  pull_request:
+    branches: [main]
   # weekly, since a link can die or a newer run can make a cited one stale without a push
   schedule:
     - cron: '0 6 * * 1'

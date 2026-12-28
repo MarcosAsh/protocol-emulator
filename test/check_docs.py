@@ -252,13 +252,14 @@ def branches():
 @cache
 def green_runs(workflow):
     """The green runs of workflow on main or this branch that HEAD descends from, newest
-    first."""
+    first. A pull request's run is no evidence, as it skips the simulations."""
     runs = []
     for branch in branches():
         out = gh("api", f"repos/{REPO}/actions/workflows/{workflow}/runs?status=success"
                         f"&per_page=100&branch={urllib.parse.quote(branch, safe='')}")
         runs += json.loads(out or '{"workflow_runs": []}')["workflow_runs"]
-    return sorted((r for r in runs if not not_ours(r["head_sha"])),
+    return sorted((r for r in runs
+                   if r["event"] != "pull_request" and not not_ours(r["head_sha"])),
                   key=lambda r: r["created_at"], reverse=True)
 
 
