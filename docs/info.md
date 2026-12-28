@@ -112,7 +112,7 @@ words in one frame repeat the access, which streams the fifos and the program wi
 | 3, 4 | now | low and high words of the counter |
 | 5, 6 | capture | low and high words of the last captured time |
 | 7 | tx fifo | write pushes a word for the core. A full fifo loses it |
-| 8 | rx fifo | read pops a word from the core. Reading past the level in status gives garbage |
+| 8 | rx fifo | read pops a word from the core. Reading past the level in status gives garbage and can lose the next word |
 | 9 | program address | |
 | 10 | program word | write increments the address |
 | 11 | select | 0 or 1 (only bit 0 is kept), the core every register but the program and data addresses, 64 to 66, 70 and 72 to 81 reaches. Status bit 15 says the other core has its irq up |
