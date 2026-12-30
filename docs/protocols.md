@@ -56,3 +56,29 @@ deadline wait, so there is no deadline to certify.
 
 The decoders that check the protocols at the RTL's pins, and what is only tested, are on
 [Verification](verification.md#what-is-not-proved).
+
+## SpaceWire Data/Strobe experiment
+
+[spacewire_tx.asm](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/spacewire_tx.asm)
+sends a 4 Mbit/s burst on OUT0 (Data, D4) and OUT2 (Strobe, D6).
+The loop takes 12 cycles per bit at 48 MHz. Autopull fetches samples from RAM.
+
+Generate a [Remote Lab](lab.md) job for 1–202 bytes and check it locally.
+This example sends `5C` followed by EOP. Add `--eep` to send EEP instead.
+
+```sh
+python3 -B python/spacewire.py --job 5c > /tmp/spacewire.job.json
+dune exec -- bin/generate.exe lab /tmp/spacewire.job.json -out /tmp/spacewire-check
+```
+
+Decode either 24 MS/s capture with `python3 -B demo/spacewire_capture.py lab_a.sr`.
+Compare the bytes too, since parity can miss multiple errors.
+
+| Test | Capture | Decoded bytes | Data / Strobe transitions |
+|---|---|---|---|
+| [Inline program, #5](https://github.com/MarcosAsh/protocol-emulator/issues/5#issuecomment-8129080646) | [lab_a.sr](https://github.com/MarcosAsh/protocol-emulator/raw/bench-runs/runs/lab/7cdad94633af082d/lab_a.sr) | 5C, EOP | 16 / 14 |
+| [RAM autopull, #7](https://github.com/MarcosAsh/protocol-emulator/issues/7#issuecomment-8134677309) | [lab_a.sr](https://github.com/MarcosAsh/protocol-emulator/raw/bench-runs/runs/lab/823ebc8723ba1dcf/lab_a.sr) | 00 through 1F, EOP | 140 / 200 |
+
+The lab tests transmission only. In the model, `dune build @test/assemble/runtest`
+replays bursts through [spacewire_rx.asm](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/spacewire_rx.asm).
+The receiver assumes matched clocks. This experiment omits link startup and control.
