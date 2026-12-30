@@ -155,7 +155,7 @@ class Host:
         for reg, words in check_writes(base, loaded, single_edge, floor):
             self.write(reg, words)
         # up to a turn's wait (131072 cycles with two engines) and the longest walk
-        # (usb_device, 30545 cycles) are under 1100 reads at the fastest SCK
+        # (usb_device, 23040 cycles) are under 1100 reads at the fastest SCK
         for _ in range(polls):
             status = self.read(CHECK_STATUS)[0]
             if not status & 1:

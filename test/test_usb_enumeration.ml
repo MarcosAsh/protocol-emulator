@@ -238,6 +238,24 @@ let%expect_test "a bus reset with a report still queued" =
     |}]
 ;;
 
+let%expect_test "a report whose ACK is lost comes again" =
+  let t = create ~descriptors ~latency:3000 () in
+  report t [ 2; 1; 0; 0 ];
+  List.iter [ true; false; false ] ~f:(fun lose_ack ->
+    let rec poll tries =
+      match interrupt_in ~lose_ack t ~endpoint:1 with
+      | None when tries > 0 -> poll (tries - 1)
+      | payload -> payload
+    in
+    print_s [%message (lose_ack : bool) (poll 20 : int list option)]);
+  [%expect
+    {|
+    ((lose_ack true) ("poll 20" ((2 1 0 0))))
+    ((lose_ack false) ("poll 20" ((2 1 0 0))))
+    ((lose_ack false) ("poll 20" ()))
+    |}]
+;;
+
 (* A shorter enumeration ending in an endpoint 1 report, for the replay tests below. *)
 let conversation () =
   let t = create ~reset_cycles:4000 ~descriptors ~latency:3000 () in
@@ -343,9 +361,9 @@ let%expect_test "the enumeration stays inside the analysis of the device" =
           (violations : (int * int * int * int) list)]);
   [%expect
     {|
-    (load (address 0) (issues 18) (reached 18/470) (violations ()))
-    (load (address 0) (issues 3073) (reached 312/470) (violations ()))
-    (load (address 0) (issues 2070) (reached 294/470) (violations ()))
-    (load (address 7) (issues 19335) (reached 353/470) (violations ()))
+    (load (address 0) (issues 8) (reached 8/388) (violations ()))
+    (load (address 0) (issues 2889) (reached 300/388) (violations ()))
+    (load (address 0) (issues 1942) (reached 283/388) (violations ()))
+    (load (address 7) (issues 18319) (reached 340/388) (violations ()))
     |}]
 ;;

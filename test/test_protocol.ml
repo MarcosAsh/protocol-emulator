@@ -228,7 +228,7 @@ let%expect_test "every protocol from its file to the decoded trace" =
     certificates
     usb_tx: 67 words, 11 deadline waits, worst slack 16, the kernel accepts it, assuming period 32
     usb_rx: 92 words, 4 deadline waits, worst slack 5, the kernel accepts it, assuming period 32, one edge before capture, no wrap
-    usb_device: 470 words, 54 deadline waits, worst slack 6, the kernel accepts it, assuming period 32, one edge before capture, no wrap
+    usb_device: 388 words, 39 deadline waits, worst slack 6, the kernel accepts it, assuming period 32, one edge before capture, no wrap
 
     limits
 
@@ -688,7 +688,7 @@ let%expect_test "every protocol from its file to the decoded trace" =
     === usb_fs
 
     certificates
-    usb_fs_device: 251 words, 5 deadline waits, worst slack 0, the kernel accepts it, assuming no wrap
+    usb_fs_device: 264 words, 4 deadline waits, worst slack 0, the kernel accepts it, assuming no wrap
 
     limits
 

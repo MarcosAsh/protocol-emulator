@@ -1508,7 +1508,7 @@ let%expect_test "a bound on the jitter of every pin edge, in firmware the kernel
     (i2c_target_wire "no edge has a deadline" (untimed (2 33 36 62 68 76)))
     (usb_tx (pc 11) (jitter_bound 0) (untimed (2)))
     (usb_rx "writes no pins")
-    (usb_device (pc 109) (jitter_bound 0) (untimed (2 3)))
+    (usb_device (pc 36) (jitter_bound 0) (untimed (2 4)))
     (edge_meter (pc 6) (jitter_bound 0) (untimed (1)))
     (ws2812 (pc 1) (jitter_bound 0) (untimed ()))
     (ws2812_standard (pc 1) (jitter_bound 0) (untimed ()))
@@ -1566,10 +1566,10 @@ let%expect_test "a bound on the jitter of every pin edge, in firmware the kernel
        37 38 39 41 43 45 46 47 49 50 51 52 53 55 57 59 60 61 63 64 65 66 67 69 71
        73 74 75 77 78 79 80 81 83 85 87 88 89 91 92 93 94 95 97 99 101 102 103
        105 106 107 108 109 111 113 115)))
-    (usb_fs_device (pc 222) (jitter_bound 6)
+    (usb_fs_device (pc 108) (jitter_bound 4)
      (untimed
-      (0 1 41 43 44 45 48 49 52 54 57 61 63 66 67 70 74 77 79 82 85 86 88 90 93
-       94 109 111 112 113 191 193 194 195 225 227 228 229)))
+      (0 1 44 46 47 48 51 52 54 56 59 63 65 68 69 72 76 79 81 84 87 88 90 92 95
+       96 114 117 118 119 212 215 216 217 243 246 247 248)))
     (dali (pc 12) (jitter_bound 0) (untimed (0)))
     (lin (pc 14) (jitter_bound 0) (untimed (3 4)))
     (spdif (pc 10) (jitter_bound 1) (untimed (0)))

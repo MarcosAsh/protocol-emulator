@@ -31,8 +31,8 @@ let%expect_test "the firmware's verdict and certificate" =
         ~certificate_words:(List.length certificate : int)];
   [%expect
     {|
-    ((analyser (Ok ((words 251) (deadline_waits 5) (worst_slack (0)))))
-     (kernel (Ok ())) (certificate_words 132))
+    ((analyser (Ok ((words 264) (deadline_waits 4) (worst_slack (0)))))
+     (kernel (Ok ())) (certificate_words 101))
     |}]
 ;;
 
@@ -131,6 +131,7 @@ let chunks payload =
 ;;
 
 let zero_length = [ data1 ]
+let address = 0
 
 module Line = Usb_ls.Line
 
@@ -141,6 +142,7 @@ type bus =
   ; mutable sniffer : Usb_ls.Sniffer.t
   ; mutable device_driving : bool
   ; mutable device_line : Line.t
+  ; mutable collided : bool
   }
 
 let line_of ~dp ~dm : Line.t =
@@ -156,19 +158,21 @@ let pins_of : Line.t -> int * int = function
   | Se0 -> 0, 0
 ;;
 
-(* Engine 0 as the device, receiver re-armed on its pins, a host making each control read
-   of [requests] and a board queuing each reply chunk as the last is acknowledged. Runs
-   beside [System] every cycle, given the status pins and each packet's words as the
-   receiver ends it. Prints transactions, turnarounds (bit times) and a split. *)
-let control_reads
-  ?(board_latency = 100)
-  ?(rearm = true)
-  ?(source = Usb_fs.device)
-  ?(quiet = false)
-  requests
-  =
-  let replies = List.concat_map requests ~f:(fun (_, payload) -> chunks payload) in
-  let layout = Usb_fs.Layout.create (zero_length :: replies) in
+(* the USB host's packets and the board's fifo words *)
+type host =
+  { cycles : int -> unit
+  ; push : int list -> unit
+  ; pop : unit -> int list
+  ; send : Line.t list -> unit
+  ; listen : unit -> int list option
+  (** The device's packet if it starts within 16 bit times of the host's EOP. *)
+  ; collided : unit -> bool (** The device drove during the last packet sent. *)
+  }
+
+(* Engine 0 as the device, receiver re-armed on its pins, under what [f] does. Runs beside
+   [System] every cycle, given the status pins and each packet's words as the receiver
+   ends it. Prints the turnarounds (bit times) and a split. *)
+let with_device ?(rearm = true) ?(source = Usb_fs.device) ~(layout : Usb_fs.Layout.t) f =
   let program = Asm.assemble source |> ok_exn in
   let program_words = Asm.Program.words program |> ok_exn in
   let config = Asm.Program.configure program Usb_fs.config in
@@ -187,6 +191,7 @@ let control_reads
          ; sniffer = Usb_ls.Sniffer.create ~bit_period:4
          ; device_driving = false
          ; device_line = J
+         ; collided = false
          }
        in
        let model = ref None in
@@ -244,6 +249,7 @@ let control_reads
          let dir = int o.pin_dir in
          let out = int o.pin_out in
          bus.device_driving <- (dir lsr Usb_fs.dp_pin) land 3 = 3;
+         if bus.device_driving && Option.is_some bus.host then bus.collided <- true;
          bus.device_line
          <- line_of
               ~dp:((out lsr Usb_fs.dp_pin) land 1)
@@ -302,7 +308,6 @@ let control_reads
          done;
          Queue.to_list words
        in
-       let address = 0 in
        let first = Usb_fs.in_token ~address ~endpoint:0 in
        push [ first ];
        i.frame_usb := Bits.vdd;
@@ -327,8 +332,9 @@ let control_reads
        let idle = machine ~program:[] ~config:Program_config.default |> Machine.stop in
        model := Some (System.create [ device; idle ]);
        cycles 40;
-       let send packet =
-         List.iter (Usb_ls.encode packet) ~f:(fun line ->
+       let send (lines : Line.t list) =
+         bus.collided <- false;
+         List.iter lines ~f:(fun line ->
            (match bus.host, line with
             | Some Se0, J -> bus.eop_j <- bus.cycle
             | _ -> ());
@@ -336,8 +342,8 @@ let control_reads
            cycles 4);
          bus.host <- None
        in
-       (* The device's packet if it starts within 16 bit times of the host's EOP, and the
-          cycles from the EOP's J to its SOP. *)
+       let turnarounds = ref [] in
+       (* Its turnaround is the cycles from the EOP's J to its SOP. *)
        let listen () =
          let seen = List.length (Usb_ls.Sniffer.packets bus.sniffer) in
          let sop = ref None in
@@ -352,73 +358,11 @@ let control_reads
            cycle ()
          done;
          cycles 8;
-         Option.map !sop ~f:(fun at ->
-           List.nth (Usb_ls.Sniffer.packets bus.sniffer) seen, at)
-       in
-       let turnarounds = ref [] in
-       let transaction ?(gap = 3) packets =
-         List.iteri packets ~f:(fun n packet ->
-           if n > 0 then cycles (4 * gap);
-           send packet);
-         Option.bind (listen ()) ~f:(fun (reply, at) ->
+         Option.bind !sop ~f:(fun at ->
            turnarounds := at :: !turnarounds;
-           reply)
+           List.nth (Usb_ls.Sniffer.packets bus.sniffer) seen)
        in
-       let pending = Queue.create () in
-       let board () =
-         cycles board_latency;
-         let words = pop () in
-         List.iter words ~f:(fun word ->
-           if word = 3 then Queue.dequeue pending |> Option.iter ~f:push);
-         words
-       in
-       let log = Queue.create () in
-       List.iter requests ~f:(fun (setup, payload) ->
-         let reply =
-           transaction
-             [ Usb.token ~address ~pid:0x2d ~endpoint:0; Usb.data ~pid:data0 setup ]
-         in
-         let words = board () in
-         Queue.enqueue
-           log
-           [%message "SETUP" (reply : Int.Hex.t list option) (words : Int.Hex.t list)];
-         List.iter (chunks payload) ~f:(fun chunk ->
-           Queue.enqueue
-             pending
-             [ Usb_fs.in_token ~address ~endpoint:0; Usb_fs.Layout.address layout chunk ]);
-         Queue.dequeue pending |> Option.iter ~f:push;
-         let rec ins naks =
-           if naks < 2
-           then (
-             match transaction [ Usb.token ~address ~pid:0x69 ~endpoint:0 ] with
-             | Some (pid :: _ as data) when pid = data0 || pid = data1 ->
-               cycles 12;
-               send [ ack ];
-               cycles 40;
-               let words = board () in
-               Queue.enqueue
-                 log
-                 [%message "IN" (data : Int.Hex.t list) (words : Int.Hex.t list)];
-               ins 0
-             | Some [ pid ] when pid = nak ->
-               let words = board () in
-               Queue.enqueue log [%message "IN" "NAK" (words : Int.Hex.t list)];
-               ins (naks + 1)
-             | other -> Queue.enqueue log [%message "IN" (other : int list option)])
-         in
-         ins 0;
-         (* An IN on endpoint 1, for which nothing is queued. *)
-         let reply = transaction [ Usb.token ~address ~pid:0x69 ~endpoint:1 ] in
-         Queue.enqueue log [%message "IN 1" (reply : Int.Hex.t list option)];
-         let reply =
-           transaction
-             [ Usb.token ~address ~pid:0xe1 ~endpoint:0; Usb.data ~pid:data1 [] ]
-         in
-         let words = board () in
-         Queue.enqueue
-           log
-           [%message "OUT" (reply : Int.Hex.t list option) (words : Int.Hex.t list)]);
-       if not quiet then Queue.iter log ~f:print_s;
+       f { cycles; push; pop; send; listen; collided = (fun () -> bus.collided) };
        print_s
          [%message
            ""
@@ -429,6 +373,75 @@ let control_reads
              ~lockstep_parts_at:(!mismatch : int option)
              ~faulted:(int e.faulted : int)
              ~halted:(int e.halted : int)])
+  [@nontail]
+;;
+
+(* A host making each control read of [requests] and a board queuing each reply chunk as
+   the last is acknowledged. Prints the transactions. *)
+let control_reads ?(board_latency = 100) ?rearm ?source ?(quiet = false) requests =
+  let replies = List.concat_map requests ~f:(fun (_, payload) -> chunks payload) in
+  let layout = Usb_fs.Layout.create (zero_length :: replies) in
+  with_device ?rearm ?source ~layout (fun { cycles; push; pop; send; listen; _ } ->
+    let transaction ?(gap = 3) packets =
+      List.iteri packets ~f:(fun n packet ->
+        if n > 0 then cycles (4 * gap);
+        send (Usb_ls.encode packet));
+      listen ()
+    in
+    let pending = Queue.create () in
+    let board () =
+      cycles board_latency;
+      let words = pop () in
+      List.iter words ~f:(fun word ->
+        if word = 3 then Queue.dequeue pending |> Option.iter ~f:push);
+      words
+    in
+    let log = Queue.create () in
+    List.iter requests ~f:(fun (setup, payload) ->
+      let reply =
+        transaction
+          [ Usb.token ~address ~pid:0x2d ~endpoint:0; Usb.data ~pid:data0 setup ]
+      in
+      let words = board () in
+      Queue.enqueue
+        log
+        [%message "SETUP" (reply : Int.Hex.t list option) (words : Int.Hex.t list)];
+      List.iter (chunks payload) ~f:(fun chunk ->
+        Queue.enqueue
+          pending
+          [ Usb_fs.in_token ~address ~endpoint:0; Usb_fs.Layout.address layout chunk ]);
+      Queue.dequeue pending |> Option.iter ~f:push;
+      let rec ins naks =
+        if naks < 2
+        then (
+          match transaction [ Usb.token ~address ~pid:0x69 ~endpoint:0 ] with
+          | Some (pid :: _ as data) when pid = data0 || pid = data1 ->
+            cycles 12;
+            send (Usb_ls.encode [ ack ]);
+            cycles 40;
+            let words = board () in
+            Queue.enqueue
+              log
+              [%message "IN" (data : Int.Hex.t list) (words : Int.Hex.t list)];
+            ins 0
+          | Some [ pid ] when pid = nak ->
+            let words = board () in
+            Queue.enqueue log [%message "IN" "NAK" (words : Int.Hex.t list)];
+            ins (naks + 1)
+          | other -> Queue.enqueue log [%message "IN" (other : int list option)])
+      in
+      ins 0;
+      (* An IN on endpoint 1, for which nothing is queued. *)
+      let reply = transaction [ Usb.token ~address ~pid:0x69 ~endpoint:1 ] in
+      Queue.enqueue log [%message "IN 1" (reply : Int.Hex.t list option)];
+      let reply =
+        transaction [ Usb.token ~address ~pid:0xe1 ~endpoint:0; Usb.data ~pid:data1 [] ]
+      in
+      let words = board () in
+      Queue.enqueue
+        log
+        [%message "OUT" (reply : Int.Hex.t list option) (words : Int.Hex.t list)]);
+    if not quiet then Queue.iter log ~f:print_s)
   [@nontail]
 ;;
 
@@ -468,14 +481,15 @@ let%expect_test "control reads on the chip, in lockstep with the model" =
     |}]
 ;;
 
-(* The device reads a handshake's word the cycle after [finished] shows, with the settle
-   after it taken out. *)
+(* The device reads a handshake's word the cycle after [finished] shows, in place of
+   waiting out a longer packet. *)
 let%expect_test "a word read the cycle after finished is the packet's" =
   let source =
     String.substr_replace_first
       Usb_fs.device
-      ~pattern:"    nop [1]\n    out x, 4"
-      ~with_:"    out x, 4"
+      ~pattern:
+        "    nop [31]\n    nop [15]\n    mov x, pins\n    sub x, 1\n    jmp x--, no_ack\n"
+      ~with_:[%string "    wait 1 pin %{Isa.first_status_pin#Int}\n"]
   in
   assert (not (String.equal source Usb_fs.device));
   control_reads
@@ -498,5 +512,293 @@ let%expect_test "without the re-arm, the device answers nothing" =
     ("IN 1" (reply ()))
     (OUT (reply ()) (words ()))
     ((turnaround_bits ()) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    |}]
+;;
+
+let setup_pid = 0x2d
+let out_pid = 0xe1
+let in_pid = 0x69
+let token ?(endpoint = 0) pid = Usb_ls.encode (Usb.token ~address ~pid ~endpoint)
+
+let request =
+  Usb_ls.encode (Usb.data ~pid:data0 [ 0x80; 0x06; 0x00; 0x01; 0x00; 0x00; 0x40; 0x00 ])
+;;
+
+let status_out = Usb_ls.encode (Usb.data ~pid:data1 [])
+
+(* one bit time of the line with J and K swapped *)
+let flip lines ~at =
+  List.mapi lines ~f:(fun n (line : Line.t) : Line.t ->
+    match line with
+    | J when n = at -> K
+    | K when n = at -> J
+    | line -> line)
+;;
+
+let transact (host @ local) name packets =
+  let collided = ref false in
+  List.iteri packets ~f:(fun n packet ->
+    if n > 0 then host.cycles 12;
+    host.send packet;
+    if host.collided () then collided := true);
+  let reply = host.listen () in
+  host.cycles 160;
+  let talked_over = Option.some_if !collided () in
+  print_s
+    [%message
+      name (reply : Int.Hex.t list option) (talked_over : (unit option[@sexp.option]))]
+;;
+
+let read_fifo (host @ local) =
+  let words = host.pop () in
+  print_s [%message "the board reads" (words : Int.Hex.t list)]
+;;
+
+(* three SETUPs are the fifo's fifteen words *)
+let fill (host @ local) =
+  for _ = 1 to 3 do
+    transact host "SETUP" [ token setup_pid; request ]
+  done
+;;
+
+(* The ACK must wait for good data, or it lands on top of the host's retry. *)
+let%expect_test "a corrupt data packet with the rx fifo full" =
+  let layout = Usb_fs.Layout.create [ zero_length ] in
+  List.iter
+    [ "SETUP", setup_pid, request; "OUT", out_pid, status_out ]
+    ~f:(fun (name, pid, data) ->
+      with_device ~layout (fun host ->
+        fill host;
+        transact host [%string "%{name}, data corrupt"] [ token pid; flip data ~at:20 ];
+        transact host [%string "%{name} again"] [ token pid; data ];
+        read_fifo host;
+        transact host [%string "%{name} again"] [ token pid; data ];
+        read_fifo host));
+  [%expect
+    {|
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    ("SETUP, data corrupt" (reply ()))
+    ("SETUP again" (reply ()))
+    ("the board reads"
+     (words
+      (0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1
+       0x4000 0xdd00)))
+    ("SETUP again" (reply ((0xd2))))
+    ("the board reads" (words (0x80c3 0x6 0x1 0x4000 0xdd00)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    ("OUT, data corrupt" (reply ()))
+    ("OUT again" (reply ((0x5a))))
+    ("the board reads"
+     (words
+      (0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1
+       0x4000 0xdd00)))
+    ("OUT again" (reply ((0xd2))))
+    ("the board reads" (words (0x2)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    |}]
+;;
+
+(* With the fifo full the host sends it again. With room for only part, the ACK is out
+   before that shows and the push overflows. *)
+let%expect_test "a SETUP that does not fit the rx fifo" =
+  let layout = Usb_fs.Layout.create [ zero_length ] in
+  with_device ~layout (fun host ->
+    fill host;
+    transact host "SETUP, no word free" [ token setup_pid; request ];
+    read_fifo host;
+    transact host "SETUP again" [ token setup_pid; request ];
+    read_fifo host);
+  [%expect
+    {|
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    ("SETUP, no word free" (reply ()))
+    ("the board reads"
+     (words
+      (0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1
+       0x4000 0xdd00)))
+    ("SETUP again" (reply ((0xd2))))
+    ("the board reads" (words (0x80c3 0x6 0x1 0x4000 0xdd00)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    |}];
+  with_device ~layout (fun host ->
+    transact host "SETUP" [ token setup_pid; request ];
+    transact host "SETUP" [ token setup_pid; request ];
+    transact host "OUT" [ token out_pid; status_out ];
+    transact host "SETUP, four words free" [ token setup_pid; request ];
+    read_fifo host);
+  [%expect
+    {|
+    (SETUP (reply ((0xd2))))
+    (SETUP (reply ((0xd2))))
+    (OUT (reply ((0xd2))))
+    ("SETUP, four words free" (reply ((0xd2))))
+    ("the board reads"
+     (words
+      (0x80c3 0x6 0x1 0x4000 0xdd00 0x80c3 0x6 0x1 0x4000 0xdd00 0x2 0x80c3 0x6
+       0x1 0x4000)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 1) (halted 1))
+    |}]
+;;
+
+let reply = [ data1; 0x12; 0x01; 0x10; 0x01 ]
+let layout = Usb_fs.Layout.create [ zero_length; reply ]
+
+(* The board's words for a reply on [endpoint]. The device looks at its fifo after a
+   packet, so an IN has to come and go first. *)
+let queue (host @ local) ~endpoint =
+  host.push [ Usb_fs.in_token ~address ~endpoint; Usb_fs.Layout.address layout reply ];
+  host.cycles 40;
+  transact host "IN" [ token in_pid ]
+;;
+
+(* Tag 3 is the host's ACK and 4 anything else. *)
+let%expect_test "what counts as the ACK of a reply" =
+  List.iter
+    [ "ACK", Usb_ls.encode [ ack ]
+    ; "OUT", token out_pid
+    ; "OUT with its PID's first bit flipped", flip (token out_pid) ~at:8
+    ; "ACK with its check bits wrong", Usb_ls.encode [ 0xe2 ]
+    ; "ACK and a byte of 0", Usb_ls.encode [ ack; 0x00 ]
+    ; "ACK and a byte", Usb_ls.encode [ ack; 0x5a ]
+    ]
+    ~f:(fun (name, packet) ->
+      with_device ~layout (fun host ->
+        queue host ~endpoint:0;
+        transact host "IN" [ token in_pid ];
+        transact host name [ packet ];
+        read_fifo host));
+  [%expect
+    {|
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    (ACK (reply ()))
+    ("the board reads" (words (0x3)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    (OUT (reply ()))
+    ("the board reads" (words (0x4)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    ("OUT with its PID's first bit flipped" (reply ()))
+    ("the board reads" (words (0x4)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    ("ACK with its check bits wrong" (reply ()))
+    ("the board reads" (words (0x4)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    ("ACK and a byte of 0" (reply ()))
+    ("the board reads" (words (0x4)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    ("ACK and a byte" (reply ()))
+    ("the board reads" (words (0x4)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    |}]
+;;
+
+(* The token after a reply that got no ACK counts only if its CRC-5 is right. *)
+let%expect_test "a corrupt token in place of the ACK" =
+  let corrupt = flip (token setup_pid) ~at:(List.length (token setup_pid) - 5) in
+  List.iter
+    [ "SETUP", token setup_pid; "SETUP, token corrupt", corrupt ]
+    ~f:(fun (name, token') ->
+      with_device ~layout (fun host ->
+        queue host ~endpoint:0;
+        transact host "IN" [ token in_pid ];
+        transact host name [ token'; request ];
+        read_fifo host;
+        transact host "SETUP again" [ token setup_pid; request ];
+        read_fifo host));
+  [%expect
+    {|
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    (SETUP (reply ((0xd2))))
+    ("the board reads" (words (0x4 0x80c3 0x6 0x1 0x4000 0xdd00)))
+    ("SETUP again" (reply ((0xd2))))
+    ("the board reads" (words (0x80c3 0x6 0x1 0x4000 0xdd00)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    (IN (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    ("SETUP, token corrupt" (reply ()))
+    ("the board reads" (words (0x4)))
+    ("SETUP again" (reply ((0xd2))))
+    ("the board reads" (words (0x80c3 0x6 0x1 0x4000 0xdd00)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    |}]
+;;
+
+(* USB 2.0 8.3.2: a device decodes the whole endpoint and ignores one it does not have.
+   Tried at each phase of the engines' turns at the data memory. *)
+let%expect_test "tokens for the endpoints the device does not have" =
+  with_device ~layout (fun host ->
+    List.iter [ 2; 3; 8 ] ~f:(fun endpoint ->
+      let name pid = [%string "%{pid} on endpoint %{endpoint#Int}"] in
+      transact host (name "IN") [ token ~endpoint in_pid ];
+      transact host (name "SETUP") [ token ~endpoint setup_pid; request ];
+      transact host (name "OUT") [ token ~endpoint out_pid; status_out ])
+    [@nontail];
+    read_fifo host);
+  [%expect
+    {|
+    ("IN on endpoint 2" (reply ()))
+    ("SETUP on endpoint 2" (reply ()))
+    ("OUT on endpoint 2" (reply ()))
+    ("IN on endpoint 3" (reply ()))
+    ("SETUP on endpoint 3" (reply ()))
+    ("OUT on endpoint 3" (reply ()))
+    ("IN on endpoint 8" (reply ()))
+    ("SETUP on endpoint 8" (reply ()))
+    ("OUT on endpoint 8" (reply ()))
+    ("the board reads" (words ()))
+    ((turnaround_bits ()) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    |}];
+  List.iter [ 0; 1 ] ~f:(fun endpoint ->
+    with_device ~layout (fun host ->
+      queue host ~endpoint;
+      for late = 0 to 3 do
+        host.cycles late;
+        let endpoint = endpoint + 2 in
+        transact
+          host
+          [%string "IN on endpoint %{endpoint#Int}"]
+          [ token ~endpoint in_pid ]
+      done;
+      transact host [%string "IN on endpoint %{endpoint#Int}"] [ token ~endpoint in_pid ];
+      transact host "ACK" [ Usb_ls.encode [ ack ] ];
+      read_fifo host));
+  [%expect
+    {|
+    (IN (reply ((0x5a))))
+    ("IN on endpoint 2" (reply ()))
+    ("IN on endpoint 2" (reply ()))
+    ("IN on endpoint 2" (reply ()))
+    ("IN on endpoint 2" (reply ()))
+    ("IN on endpoint 0" (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    (ACK (reply ()))
+    ("the board reads" (words (0x3)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
+    (IN (reply ((0x5a))))
+    ("IN on endpoint 3" (reply ()))
+    ("IN on endpoint 3" (reply ()))
+    ("IN on endpoint 3" (reply ()))
+    ("IN on endpoint 3" (reply ()))
+    ("IN on endpoint 1" (reply ((0x4b 0x12 0x1 0x10 0x1 0x67 0x63))))
+    (ACK (reply ()))
+    ("the board reads" (words (0x3)))
+    ((turnaround_bits (4)) (lockstep_parts_at ()) (faulted 0) (halted 0))
     |}]
 ;;

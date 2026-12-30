@@ -1,14 +1,14 @@
 {
   "demo": "usb_fs_device",
-  "time": "2026-11-11T13:56:57",
+  "time": "2026-12-30T14:03:50",
   "result": "PASS",
-  "commit": "d93077a921d18ff4389a9c9ce0f50deb79dbc32f",
-  "bitstream_sha256": "25d1deeeb29b3c58abdfd1686fbf53da0c311e0c505e36ef2347fad66d09302a",
-  "netlist_sha256": "da296b78be176d677685dd9e2d770b348ecd9eaf1597510cde7e6739356c0cba",
-  "sums_sha256": "723553070686309c3b419d4a923366f0c6d7c8899004d5336a0fe95a5a17f530",
+  "commit": "560b506fe842ebec067accf00d0c4036a7590b86",
+  "bitstream_sha256": "6d632d6c2f9109f8dc2af878e462e5a9b269cbb9d55cffab584b3725abacc36e",
+  "netlist_sha256": "e2d6dc3cce4067c13442b6eca362a84396304bda06cb7dd3edb923db30055a4e",
+  "sums_sha256": "52bd27dfc6d7c5b5e092dd4b9b3941e4ecfc7da2fc7b6a57c1d85268a644ba9a",
   "log": {
     "file": "usb_fs_device.log",
-    "sha256": "56589feeac014a2a965305a1e90c188ec5e19d0bc150b63591840341b5f2974c"
+    "sha256": "e0d6180680eae89875f45e3fc30ef375848d84a60ae8ba95b7b757b89c5235eb"
   },
   "tally": {
     "host": {
@@ -21,7 +21,7 @@
     },
     "descriptor_bytes": 52,
     "report_descriptor_bytes": 21,
-    "address": 10,
+    "address": 20,
     "requests": 10
   },
   "teeth": [
@@ -29,21 +29,21 @@
     "the host seeing a low speed device",
     "the log without its configured line"
   ],
-  "bitstream_source": "the 8x4 line on 2026-11-02 with make -C icepi FS=1 PROBE=1 (icepi/build/v1.3-fs-probe.bit), whose netlist main 32267ee8's Verilog also makes",
+  "bitstream_source": "main 413a1ecd's Verilog by icepi/Makefile's commands, REV=v1.3 FS=1 PROBE=1 (seed 16, 49.53 MHz, under the Makefile's 1.6 MHz margin)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
-    "python/usb_fs_device_firmware.py": "83b7342040a694039322c26a6ae6739e6a87cf11f860b39978317799baca6295"
+    "python/usb_fs_device_firmware.py": "aa766ad771f2abf6a333547cd8b0565e1b7e721aefa015af97a471c3542b0522"
   },
   "host_scripts": {
-    "python/demo_usb_fs_device.py": "1c4e133cbb3b2610a2ceded61b9381011acf58e440361704c8cd04486c956a59",
-    "python/demo_usb_fs.py": "34822d32156e78ef43046935e3af7b7fafab8294a3f003b4a61d73aba68ff7c2",
-    "python/usb_fs_board.py": "0412f55517878c7f2046ed47068e6e1622a6ba7701bc6311d5697623b6834374"
+    "python/demo_usb_fs_device.py": "ad8bd874a9d348ccf8086270da5d263dc82fc6b7add70d7aef8c2955c1077627",
+    "python/demo_usb_fs.py": "0760ef4c52f9728458f4ac46b71360440731aa16bf4ac54bcd0f9761d0290c96",
+    "python/usb_fs_board.py": "51ea676afc965975c074d3545a36d6bb4a6ca592cda561eb5a2451171ac76a68"
   },
   "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, the bench pc as the USB host on the Icepi's first USB-C port, through a hub",
   "scope": "each frame's bytes and the receiver's verdict in one run of usb_fs_device, as Pico A logged them",
   "limits": [
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
-    "the bitstream is named by its sha256, and its netlist's, built from the 8x4 line on 2026-11-02 with make -C icepi FS=1 PROBE=1 (icepi/build/v1.3-fs-probe.bit), whose netlist main 32267ee8's Verilog also makes by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from main 413a1ecd's Verilog by icepi/Makefile's commands, REV=v1.3 FS=1 PROBE=1 (seed 16, 49.53 MHz, under the Makefile's 1.6 MHz margin) by the bench's notes, which CI does not rebuild",
     "the host's side is what one Linux kernel kept in sysfs, read by demo/usb_fs_host.py",
     "no capture of D+ and D-, as the analyser shares the pc's USB controller with the device and stops early when it attaches",
     "the bitstream is the FS=1 build, whose pull-up is on D+, so not the one the other witnesses ran"

@@ -2,11 +2,11 @@ demo: usb_fs_device
 result: PASS
 pico_a_says: PASS
 expected: PASS
-time: 2026-11-11T13:56:57
-commit: d93077a921d18ff4389a9c9ce0f50deb79dbc32f
-bitstream: /home/marcos/runs/dune-land-8x4-bits/icepi/build/v1.3-fs-probe.bit
-bitstream_sha256: 25d1deeeb29b3c58abdfd1686fbf53da0c311e0c505e36ef2347fad66d09302a
-netlist_sha256: da296b78be176d677685dd9e2d770b348ecd9eaf1597510cde7e6739356c0cba
+time: 2026-12-30T14:03:50
+commit: 560b506fe842ebec067accf00d0c4036a7590b86
+bitstream: /home/marcos/video/usb-1230-bit/v1.3-fs-probe.bit
+bitstream_sha256: 6d632d6c2f9109f8dc2af878e462e5a9b269cbb9d55cffab584b3725abacc36e
+netlist_sha256: e2d6dc3cce4067c13442b6eca362a84396304bda06cb7dd3edb923db30055a4e
 pico_a: id:e66548545717552e
 pico_b: e66548545740ad29 micropython
 rate: 24M

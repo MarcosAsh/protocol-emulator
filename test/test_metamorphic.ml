@@ -562,8 +562,8 @@ let%expect_test "a delay before a deadline wait takes exactly its slack" =
   print_tallies field_tally;
   [%expect
     {|
-    ("nops before a wait, library" (programs 63) (variants 610)
-     (kernel_checked 122) (accepted 431) (refused 179) (violations_on_accepted 3)
+    ("nops before a wait, library" (programs 63) (variants 612)
+     (kernel_checked 123) (accepted 433) (refused 179) (violations_on_accepted 3)
      (violations_on_refused 0))
     (avr_isp (change (nops (w.pc 16) (n 1) (slack 16)))
      (broken
@@ -595,7 +595,7 @@ let%expect_test "a delay before a deadline wait takes exactly its slack" =
      (kernel_checked 36) (accepted 124) (refused 55) (violations_on_accepted 0)
      (violations_on_refused 0))
     ("jump over dead code before a wait, library" (programs 63) (variants 181)
-     (kernel_checked 37) (accepted 153) (refused 28) (violations_on_accepted 1)
+     (kernel_checked 37) (accepted 154) (refused 27) (violations_on_accepted 1)
      (violations_on_refused 0))
     (avr_isp (change (jump (w.pc 16) (m 4) (slack 16)))
      (broken
@@ -613,8 +613,8 @@ let%expect_test "a delay before a deadline wait takes exactly its slack" =
     ("jump over dead code before a wait, random" (programs 26) (variants 55)
      (kernel_checked 11) (accepted 45) (refused 10) (violations_on_accepted 0)
      (violations_on_refused 0))
-    ("delay field before a wait, library" (programs 54) (variants 313)
-     (kernel_checked 63) (accepted 233) (refused 80) (violations_on_accepted 0)
+    ("delay field before a wait, library" (programs 55) (variants 324)
+     (kernel_checked 65) (accepted 242) (refused 82) (violations_on_accepted 0)
      (violations_on_refused 0))
     ("delay field before a wait, random" (programs 24) (variants 121)
      (kernel_checked 25) (accepted 87) (refused 34) (violations_on_accepted 0)
@@ -947,8 +947,8 @@ let%expect_test "a deadline wait split at an earlier deadline changes nothing af
   print_tallies split;
   [%expect
     {|
-    ("deadline wait split in two, library" (programs 57) (variants 159)
-     (kernel_checked 32) (accepted 111) (refused 48) (violations_on_accepted 1)
+    ("deadline wait split in two, library" (programs 58) (variants 161)
+     (kernel_checked 33) (accepted 112) (refused 49) (violations_on_accepted 1)
      (violations_on_refused 0))
     (avr_isp (change (split (w.pc 16) (a 2) (slack 16)))
      (broken

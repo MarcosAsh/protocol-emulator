@@ -43,7 +43,7 @@ cover it:
   `src/load_check.ml` (`formal/complete.sby`).
 
 Their covers and weakened copies use a short walk and a 32 cycle turn, because a full turn
-is 65,536 cycles. An accepted walk takes 8,192 to 30,545 cycles, and a refusal can end
+is 65,536 cycles. An accepted walk takes 8,192 to 23,040 cycles, and a refusal can end
 sooner.
 
 ### Isolation and faults
@@ -180,7 +180,7 @@ board, bitstream sha256 012dc5e1b0769f12, and `test/board/` holds 42 witnesses, 
 its bitstream hash. In 12 of the 34 passes the bits decoded but the capture was too coarse to
 settle some of the timing limits, 25 in all. Each `witness.json` marks those `unresolved`:
 
-- the 21 bench demos, self-timing and keyboard included, recorded 2026-11-03 (release
+- 20 bench demos, self-timing included, recorded 2026-11-03 (release
   evidence-2026-11-03). eth_rx ran on a 40 MHz build, sha256 c426327526b6b574
 - the 8 held-out protocols, recorded 2026-11-07, DMX512 and S/PDIF again on 2026-11-18
   (see [Flexibility](flexibility.md))
@@ -192,12 +192,13 @@ settle some of the timing limits, 25 in all. Each `witness.json` marks those `un
   and DTS frames back from a capture of the S/PDIF line
 - `start_hold_pio` and `start_hold_hw`, 2026-11-11: pico-examples' pio_i2c holds every
   START 3.1 us where I2C needs 4.0, and the RP2040's I2C block holds 4.4
-- `usb_fs_device`, 2026-11-11: a Linux host enumerates the chip as a full speed USB
-  device, on the FS=1 build, sha256 25d1deeeb29b3c58
+- `keyboard` and `usb_fs_device`, 2026-12-30, on the final RTL: a Linux host takes what the
+  chip types as a low speed USB keyboard, and enumerates it as a full speed device on the
+  FS=1 build, sha256 6d632d6c2f9109f8
 - 6 protocol-learning runs (`learn_*`), committed 2026-11-03
 
 In a separate test on 20 December, a host circuit on the FPGA sent a request
-2 ms after the status ACK for `SET_ADDRESS`. The recorded keyboard firmware
+2 ms after the status ACK for `SET_ADDRESS`. November's keyboard firmware
 missed it in all 18 trials. With `python/usb_live.py`, the engine switched
 addresses on the ACK and answered all 18. The [recordings and checker](https://github.com/MarcosAsh/protocol-emulator/releases/download/evidence-2026-12-20/icepi-lin-and-usb.zip)
 also cover three enumerations on Linux, where the host waited longer.

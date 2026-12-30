@@ -1,14 +1,14 @@
 {
   "demo": "keyboard",
-  "time": "2026-11-03T08:18:01",
+  "time": "2026-12-30T13:49:58",
   "result": "PASS",
-  "commit": "b938551d48f1bd77a7431558e9eeace139ff0175",
-  "bitstream_sha256": "012dc5e1b0769f12efaf6f47a34d56f5ffd4ed225f891e43e81a25e3518bb009",
-  "netlist_sha256": "28bfa97f1d03607ca9c2f3914f401b1b6990e3ee20542ba3d89d2347e67cff56",
-  "sums_sha256": "22547992914d76ae3571c9930da77e48e81fac347ae2c955785e4ca17e924654",
+  "commit": "560b506fe842ebec067accf00d0c4036a7590b86",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "0f6c4a104f6776686bf25df80e28d2d43191232f2acac9b26b696609ff294e2b",
   "capture": {
     "file": "keyboard.sr",
-    "sha256": "3064c8ac9dda4172a3e340fc121ae66d411fcfbef97ae27c9218d26b4f2cf724",
+    "sha256": "3677584387defea05d4f365b3e39b2e3f9ff9aee546d751046c74d93eb84818e",
     "rate_hz": 2000000,
     "seconds": 30.0,
     "analyser": "A",
@@ -52,15 +52,15 @@
     "the first frame's second edge 12 samples late",
     "keyboard.keys's first key changed"
   ],
-  "bitstream_source": "land-8x4's Verilog, b938551d's (src/ as dd604449's), by icepi/Makefile REV=v1.3 (seed 7, 49.65 MHz) on the pc",
+  "bitstream_source": "the nightly bench's build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
-    "python/usb_device_firmware.py": "784b56f554e5f48822c6089762f15c35c8ac9f7e60805b8e0225890760a7e1d9",
+    "python/usb_device_firmware.py": "b209de2aaa12fdda525cb00b0ef68a045deebc2125dd8621d84ea2d761f3b3f1",
     "test/uart_tx_host_rate.hex": "b0ff359cce682ac2f0eeca87a9c486772ee8501020ca7394066844dd0b0b3701"
   },
   "host_scripts": {
     "python/demo_usb.py": "92c6e5fb155411613acb6956b3994b56cb3b72eb74607e1e64e80178132fb896",
-    "python/usb_board.py": "541ca1cf3a6432bf99cde0197026472d3e865f18aa6d19deb94b528dd24662e0"
+    "python/usb_board.py": "b71eab890666b427cd4b3f2798f6b0b58cf416b80a3f6f76a5a0b64c6efb1095"
   },
   "bench": "an Icepi Zero (ECP5 LFE5U-25F) running the chip at 48 MHz on bench carrier v1.2, Pico A as the host on SPI, the pc as the USB host at low speed, its input devices for the chip grabbed by demo/keys.py, analyser A (fx2lafw) at 2 MS/s",
   "scope": "the bytes on the wire and their timing in one run of keyboard, as the analyser saw them",
@@ -68,7 +68,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, and its netlist's, built from land-8x4's Verilog, b938551d's (src/ as dd604449's), by icepi/Makefile REV=v1.3 (seed 7, 49.65 MHz) on the pc by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from the nightly bench's build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "at 2 MS/s a bit is 17 samples, so a window over one bit is unresolved, not passed",
     "the pc's keys are the kernel's input events, as demo/keys.py read them under its grab"
   ]

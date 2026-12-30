@@ -9,6 +9,7 @@
 import time
 
 import usb_fs_board
+from protocol_emulator import FAULTS
 
 PRODUCT = "Protocol Emulator"
 # usage page 0xFF00, eight bytes in
@@ -64,16 +65,33 @@ def se0_reset(lines, ms, least=2):
     return bus_reset
 
 
-def serve(host, board, bus_reset, say=print, done=lambda: False):
+def serve(host, board, bus_reset, say=print, done=lambda: False, detach=lambda off: None):
     """Run until done(): restart engine 0 after each bus reset and feed it the board's words.
-    `say` gets each request and each change of address or configuration."""
+    `say` gets each request and each change of address or configuration. A fault detaches
+    the board until the chip is reset, which alone clears it. Returns the fault bits seen."""
     address, configured, seen = 0, False, 0
+    found, faulted = 0, False
     while not done():
         if bus_reset():
             usb_fs_board.restart(host, board)
             address, configured, seen = 0, False, 0
             say("bus reset")
-        usb_fs_board.service(host, board)
+        status = usb_fs_board.service(host, board)
+        if status & FAULTS:
+            found |= status & FAULTS
+            if not faulted:
+                faulted = True
+                detach(1)
+                say(f"engine 0 faulted, 0x{status & FAULTS:x}: detached, reset the chip")
+            continue
+        if status & 1:
+            # halted with no fault: the chip was reset, so load it again
+            detach(1)
+            usb_fs_board.load(host, board)
+            address, configured, seen, faulted = 0, False, 0, False
+            detach(0)
+            say("engine 0 is serving again after a chip reset")
+            continue
         while seen < len(board.log):
             request_type, request, value, index, length = board.log[seen]
             say(f"request {request_type:02x} {request:02x} {value:04x} {index:04x} {length}")
@@ -84,10 +102,12 @@ def serve(host, board, bus_reset, say=print, done=lambda: False):
         if board.configured != configured:
             configured = board.configured
             say("configured" if configured else "unconfigured")
+    return found
 
 
 def run(seconds=20, say=print):
-    """Run on the Icepi Zero from Pico A: stay attached for `seconds`, then detach."""
+    """Run on the Icepi Zero from Pico A: stay attached for `seconds`, then detach.
+    Returns the fault bits seen."""
     import pico_board
     from machine import Pin
 
@@ -98,17 +118,20 @@ def run(seconds=20, say=print):
     usb_fs_board.load(host, board)
     say(f"engine 0 is serving, {len(board.memory)} data memory words")
     time.sleep_ms(DETACH_MS)
-    detach(0)
     start = time.ticks_ms()
-    serve(
-        host,
-        board,
-        se0_reset(lambda: dp() | dn() << 1, time.ticks_ms),
-        say,
-        lambda: time.ticks_diff(time.ticks_ms(), start) > 1000 * seconds,
-    )
-    detach(1)
-    say("detached")
+    try:
+        detach(0)
+        return serve(
+            host,
+            board,
+            se0_reset(lambda: dp() | dn() << 1, time.ticks_ms),
+            say,
+            lambda: time.ticks_diff(time.ticks_ms(), start) > 1000 * seconds,
+            detach,
+        )
+    finally:
+        detach(1)
+        say("detached")
 
 
 if __name__ == "__main__":

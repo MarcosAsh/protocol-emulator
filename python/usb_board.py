@@ -21,7 +21,7 @@ MAX_PACKET = 8
 TAG_DATA0 = 1  # a SETUP's eight bytes and their CRC follow, six words
 TAG_DATA1 = 2  # an OUT's data: only status packets are expected, two words
 TAG_ACK = 3  # the host acknowledged what we sent
-TAG_DROPPED = 4  # a reply was queued for the other endpoint and is gone
+TAG_DROPPED = 4  # a reply is gone: queued for the other endpoint, or sent and not ACKed
 
 # status reads in a row that must find the rx fifo empty before its words are fed, and
 # the most words one round pops, so a bus that never goes quiet still gets reset checks
@@ -85,9 +85,11 @@ class Board:
         if self.expect:
             self.words.append(word)
             self.expect -= 1
-            if self.expect == 0 and self.tag == TAG_DATA0:
-                data = [b for w in self.words for b in word_bytes(w)]
-                self._setup(data[:8])
+            if self.expect == 0:
+                self._forget_unsent()
+                if self.tag == TAG_DATA0:
+                    data = [b for w in self.words for b in word_bytes(w)]
+                    self._setup(data[:8])
         elif word == TAG_DATA0:
             self.tag, self.expect, self.words = word, 6, []
         elif word == TAG_DATA1:
@@ -99,7 +101,7 @@ class Board:
             if endpoint == 1:
                 self.dropped = True
             else:
-                # an IN on endpoint 1 found it first: it goes again, behind what the fifo holds
+                # it goes again, behind what the fifo holds
                 in_fifo = len(self.queued) - len(self.replies)
                 self.replies.insert(0, words)
                 self.queued.insert(in_fifo, (0, words))
@@ -109,6 +111,14 @@ class Board:
         words = reply(endpoint, pid, payload)
         self.replies.append(words)
         self.queued.append((endpoint, words))
+
+    def _forget_unsent(self):
+        """A SETUP or a status packet ends the transfer before it. A reply put back as its ACK
+        got lost would otherwise answer the next one."""
+        in_fifo = len(self.queued) - len(self.replies)
+        unsent = [reply for reply in self.queued[in_fifo:] if reply[0] == 1]
+        self.queued[in_fifo:] = unsent
+        self.replies = [words for _, words in unsent]
 
     def _next_chunk(self):
         if self.chunks:
@@ -239,6 +249,8 @@ def service(host, board, fifo_depth=8):
         load(host, address, None if status & 1 else board.loaded)
         board.loaded = address
         board.flushed()
-    elif board.replies and ((status >> 6) & 15) + len(board.replies[0]) <= fifo_depth:
+    # a reply put back waits a round, for the words of a packet that would end its transfer
+    elif (board.replies and TAG_DROPPED not in words
+          and ((status >> 6) & 15) + len(board.replies[0]) <= fifo_depth):
         host.push(board.replies.pop(0))
     return status
