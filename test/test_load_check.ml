@@ -150,6 +150,8 @@ let%expect_test "every firmware against the chip's walk" =
     asm/scl_rise                  12      5  accepted
     asm/scrub                      4      2  accepted
     asm/self_check_wire           69     47  accepted
+    asm/spacewire_rx              14      5  accepted
+    asm/spacewire_tx              21     24  accepted
     asm/uart_rx_wire              19     20  accepted
     asm/uart_tx                   15     15  accepted
     asm/uart_tx_host_rate         17     15  accepted

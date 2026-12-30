@@ -338,6 +338,8 @@ let%expect_test "the checker agrees with the model on every firmware" =
     asm/scl_rise                  8278  accepted
     asm/scrub                     8192  accepted
     asm/self_check_wire           9695  accepted
+    asm/spacewire_rx              8257  accepted
+    asm/spacewire_tx              8748  accepted
     asm/uart_rx_wire              8575  accepted
     asm/uart_tx                   8428  accepted
     asm/uart_tx_host_rate         8434  accepted
