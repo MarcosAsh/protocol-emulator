@@ -320,8 +320,11 @@ async def test_a_fault_detaches_until_a_chip_reset(dut):
 
     server.running = False
     await bus.idle(200)
+    # an OUT's one word, then SETUPs of five, so the third finds four slots free
+    await bus.transaction(token(OUT, 0, 0), data_packet(DATA1, []))
+    await bus.idle(50)
     setup = token(SETUP, 0, 0), data_packet(DATA0, get_descriptor(1, 0, 18))
-    for _ in range(4):
+    for _ in range(3):
         await bus.transaction(*setup)
         await bus.idle(50)
     server.running = True
@@ -337,6 +340,42 @@ async def test_a_fault_detaches_until_a_chip_reset(dut):
     faults = await server.stop()
     dut._log.info(f"board said {server.said}")
     assert faults == OVERFLOW, f"{faults:#x}"
+
+
+@cocotb.test()
+async def test_a_lost_ack_ends_with_its_transfer(dut):
+    """The ACK of a read's last packet is lost and the status OUT follows at once. The packet
+    must not go again as the answer to the next read."""
+    await reset(dut)
+    server = Server(dut)
+    await server.start()
+    bus = server.bus
+    await bus.bus_reset()
+    setup = token(SETUP, 0, 0), data_packet(DATA0, get_descriptor(1, 0, 8))
+    assert await bus.transaction(*setup) == [ACK]
+    for _ in range(400):
+        reply = await bus.transaction(token(IN, 0, 0))
+        if reply != [NAK]:
+            break
+        await bus.idle(20)
+    assert reply[:-2] == [DATA1] + demo_usb_fs.DEVICE[:8], reply
+    assert await bus.transaction(token(OUT, 0, 0), data_packet(DATA1, [])) == [ACK]
+    await bus.idle(1000)
+    configuration = await control(bus, 0, get_descriptor(2, 0, 9))
+    assert configuration == demo_usb_fs.CONFIGURATION[:9], configuration
+
+    # A packet the host did not get goes again. The IN that shows the ACK is missing gets no
+    # answer, which a host retries.
+    assert await bus.transaction(*setup) == [ACK]
+    for _ in range(2):
+        for _ in range(400):
+            reply = await bus.transaction(token(IN, 0, 0))
+            if reply not in (None, [NAK]):
+                break
+            await bus.idle(20)
+        assert reply[:-2] == [DATA1] + demo_usb_fs.DEVICE[:8], reply
+        await bus.idle(20)
+    assert await server.stop() == 0, server.said
 
 
 class AsyncHostRead:

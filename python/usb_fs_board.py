@@ -106,6 +106,8 @@ class Board:
         self.collect = None
         self.chunks = []
         self.inflight = None
+        self.retry = None  # a reply without its ACK, held for one empty poll
+        self.reading = False
         self.out = []
         self.report_toggle = DATA0
         self.next_report = 0
@@ -115,6 +117,18 @@ class Board:
         words = [in_token(self.address, endpoint), self.records[bytes(packet)]]
         self.inflight = (endpoint, packet, list(then))
         self.out.append(words + list(then))
+
+    def _end_transfer(self):
+        """A SETUP, or a control read's status OUT, ends the transfer before it. A reply put
+        back as its ACK got lost would otherwise answer the next one."""
+        self.chunks = []
+        if self.retry is not None and self.retry[0] == 0:
+            self.retry = None
+
+    def resend(self):
+        if self.retry is not None:
+            retry, self.retry = self.retry, None
+            self._send(*retry)
 
     def feed(self, word):
         if self.collect is not None:
@@ -128,6 +142,8 @@ class Board:
                 self._setup(b[:8])
         elif word & 0xFF in (DATA0, DATA1):
             self.collect = [word]
+        elif word == TAG_OUT and self.reading:
+            self._end_transfer()
         elif word == TAG_ACKED and self.inflight is not None:
             endpoint, packet, _ = self.inflight
             self.inflight = None
@@ -140,14 +156,15 @@ class Board:
             endpoint, packet, then = self.inflight
             self.inflight = None
             if packet != [STALL]:
-                self._send(endpoint, packet, then)
+                self.retry = (endpoint, packet, then)
         self._report()
 
     def _setup(self, b):
         request_type, request = b[0], b[1]
         value, index, length = b[2] | (b[3] << 8), b[4] | (b[5] << 8), b[6] | (b[7] << 8)
         self.log.append((request_type, request, value, index, length))
-        self.chunks = []
+        self._end_transfer()
+        self.reading = request_type & 0x80 != 0
         if request == 6:  # GET_DESCRIPTOR
             if value >> 8 == REPORT:
                 self.described = True
@@ -169,7 +186,7 @@ class Board:
             self._send(0, data_packet(DATA1, []))
 
     def _report(self):
-        if (self.inflight is None and not self.chunks and self.described
+        if (self.inflight is None and self.retry is None and not self.chunks and self.described
                 and self.next_report < len(self.reports)):
             payload = self.reports[self.next_report]
             self._send(1, data_packet(self.report_toggle, payload))
@@ -209,6 +226,9 @@ def service(host, board, depth=15):
     if level:
         for word in host.pop(level):
             board.feed(word)
+    else:
+        # the status OUT that says the host has the reply comes right behind the lost ACK
+        board.resend()
     queued = (status >> 6) & 15
     while board.out and queued + len(board.out[0]) <= depth:
         words = board.out.pop(0)
