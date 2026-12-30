@@ -1,9 +1,9 @@
-engine 0 is serving, 301 data memory words
+engine 0 is serving, 270 data memory words
 bus reset
 request 80 06 0100 0000 64
 bus reset
-request 00 05 000a 0000 0
-address 10
+request 00 05 0014 0000 0
+address 20
 request 80 06 0100 0000 18
 request 80 06 0200 0000 9
 request 80 06 0200 0000 34
