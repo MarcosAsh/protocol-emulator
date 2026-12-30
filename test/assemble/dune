@@ -336,6 +336,7 @@
   (diff pwm_run.expected pwm_run.gen)))
 
 ; Check the actual lab trace, then replay short bursts through the receiver.
+
 (rule
  (alias runtest)
  (deps
