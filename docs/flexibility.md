@@ -4,7 +4,7 @@ I ran 14 protocols the chip wasn't built for on one frozen FPGA build. A public 
 drew six and I'd sealed the other eight by hash a month before. All 14 passed the deadline
 check, and on the board 11 passed the first time.
 
-| Protocol | Picked by | Timing limits | Board, November | Newer RTL, 24 December |
+| Protocol | Picked by | Timing limits | Board, November | Final RTL, 30 December |
 |---|---|---|---|---|
 | Microwire | beacon | from the spec | PASS | PASS |
 | XY2-100 | beacon | from the spec | PASS | PASS |
@@ -17,7 +17,7 @@ check, and on the board 11 passed the first time.
 | DMX512 | sealed | from the spec | PASS on a rerun | PASS |
 | DALI | sealed | from the spec | PASS | PASS |
 | NEC infrared | sealed | assumed | PASS | PASS |
-| Wiegand | sealed | none | PASS | PASS on a second launch |
+| Wiegand | sealed | none | PASS | PASS |
 | S/PDIF | sealed | from the spec | PASS on a rerun | PASS |
 | USB Power Delivery | sealed | from the spec | PASS | PASS |
 
@@ -31,7 +31,7 @@ DMX512's exact bit width or TDM audio's clock period.
 
 "Assumed" means the source only gives nominal values and I
 [read them as minimums](#which-timing-limits-came-from-the-spec). The last column is
-[the same firmware on 24 December](#the-14-again-in-december).
+[the same firmware on 30 December](#the-14-again-in-december).
 
 Those protocols are public, so I also ran [24 exchanges](#twenty-four-invented-exchanges) that
 an AI model invented for the test. All 24 passed.
@@ -225,18 +225,19 @@ That bitstream is older than four RTL fixes made on 19 November:
 
 ### The 14 again in December
 
-On 24 December I ran the six drawn and eight held-out protocols on commit `bf8e2072`
-(bitstream sha256 f133f16390f8e9f5). The firmware was byte for byte what I ran in November. I
-wrote
+On 30 December I ran the six drawn and eight held-out protocols on the final RTL (commit
+`7cba4d36`, bitstream sha256 f8c7b8ffa040869f). The firmware was byte for byte what I ran in
+November. I wrote
 [the rules](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/board_rerun/RULES.txt)
-before the first run. The chip has had five fixes since, so these runs don't cover them. Four
-are in the USB and Ethernet receivers, and one is in how the host reads edge stamps.
+before the first run.
 
-Thirteen passed. LIN sent the same header and still had nothing to answer it. Wiegand's first
-launch stopped before any capture, because the bench's fresh checkout was missing a file for
-the second Pico
-([its log](https://github.com/MarcosAsh/protocol-emulator/blob/main/test/board_rerun/wiegand_first_launch.txt)).
-I added the file and it passed on the one repeat the rules allowed. The first-time count at the top of this page is November's.
+Thirteen passed, each on its only run. LIN sent the same header and still had nothing to answer
+it. The first-time count at the top of this page is November's.
+
+I'd done the same
+[on 24 December](https://github.com/MarcosAsh/protocol-emulator/tree/413a1ecd/test/board_rerun),
+before the last five fixes to the chip, and also got 13 and the LIN header. Wiegand needed a
+second launch that day because the bench was missing a file.
 
 The recordings are in
 [`test/board_rerun`](https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun),

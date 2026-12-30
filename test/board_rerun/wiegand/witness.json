@@ -1,14 +1,14 @@
 {
   "demo": "wiegand",
-  "time": "2026-12-24T14:18:42",
+  "time": "2026-12-30T14:18:34",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "1e6b42cc8fb7ba229c4c14fe4d8c089db9260134b20a3ee60a1e88e127c44d65",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "e22e733fe086cd54a347f0598a7fa91a1b1d65c7b32b923b64a6c7658acb75ca",
   "capture": {
     "file": "wiegand.sr",
-    "sha256": "ec01b33bb8518366bc7e83bc1d872769ac87afcc4ae3ea7abae9a32bf7ba3a56",
+    "sha256": "61cacdb14f0d53edcbdd486ce5e2513353dbc814087ba1306370b6f35d1e1f6a",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -88,7 +88,7 @@
     "the first pulse moved from DATA0 to DATA1",
     "the first pulse 30 us long"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "WIEGAND": "cecd30af31c4aca9a71822e9134a2d6ceb45fb6c338825e8a2ea76a16354adae"
@@ -102,7 +102,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "the page gives no timing, so the pulse windows are the firmware's and sigrok's, not a spec's",
     "D5's edges carry the SN65HVD230's delay"

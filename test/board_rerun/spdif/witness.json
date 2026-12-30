@@ -1,14 +1,14 @@
 {
   "demo": "spdif",
-  "time": "2026-12-24T14:15:24",
+  "time": "2026-12-30T14:17:22",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "ada303a7b3590ecd4f37bd2394d945b40c829a94a0e4854b78f9894fad942f02",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "577dc3aa1439f8de3fd485d53051a1f0d83275b4d9b50f1904980a9443ea79c2",
   "capture": {
     "file": "spdif.sr",
-    "sha256": "43f03c700702b240378833cac996a0aa44d4c560736126f61bef573ffbaa2ccc",
+    "sha256": "98182f1e7de537c8bf9a60d452633299b5596f18035fc0458c777b7d5398ee74",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -26,7 +26,7 @@
       "limit": ">= 89 ns",
       "sheet": "8 32991/65536 cycles at 48 MHz, the firmware's half slot, to half of it (the page gives no tolerance)",
       "source": "own",
-      "spans": 145,
+      "spans": 264,
       "measured": "125 ns to 250 ns",
       "verdict": "proved"
     },
@@ -35,7 +35,7 @@
       "limit": "<= 266 ns",
       "sheet": "8 32991/65536 cycles at 48 MHz, the firmware's half slot, to half of it (the page gives no tolerance)",
       "source": "own",
-      "spans": 145,
+      "spans": 264,
       "measured": "125 ns to 250 ns",
       "verdict": "proved"
     },
@@ -44,7 +44,7 @@
       "limit": ">= 266 ns",
       "sheet": "8 32991/65536 cycles at 48 MHz, the firmware's half slot, to half of it (the page gives no tolerance)",
       "source": "own",
-      "spans": 797,
+      "spans": 3108,
       "measured": "292 ns to 417 ns",
       "verdict": "proved"
     },
@@ -53,7 +53,7 @@
       "limit": "<= 443 ns",
       "sheet": "8 32991/65536 cycles at 48 MHz, the firmware's half slot, to half of it (the page gives no tolerance)",
       "source": "own",
-      "spans": 797,
+      "spans": 3108,
       "measured": "292 ns to 417 ns",
       "verdict": "proved"
     },
@@ -62,7 +62,7 @@
       "limit": ">= 443 ns",
       "sheet": "8 32991/65536 cycles at 48 MHz, the firmware's half slot, to half of it (the page gives no tolerance)",
       "source": "own",
-      "spans": 45,
+      "spans": 164,
       "measured": "458 ns to 583 ns",
       "verdict": "proved"
     },
@@ -71,7 +71,7 @@
       "limit": "<= 620 ns",
       "sheet": "8 32991/65536 cycles at 48 MHz, the firmware's half slot, to half of it (the page gives no tolerance)",
       "source": "own",
-      "spans": 45,
+      "spans": 164,
       "measured": "458 ns to 583 ns",
       "verdict": "proved"
     },
@@ -81,7 +81,7 @@
       "sheet": "S/PDIF, IEC 60958 type II, Wikipedia, S/PDIF, revision 1378032122 p.1, S/PDIF control word components, byte 3, spec.txt l.222-224",
       "source": "derived",
       "spans": 1,
-      "measured": "4353.28 us to 4355.29 us",
+      "measured": "4353.34 us to 4354.51 us",
       "verdict": "proved"
     },
     {
@@ -90,7 +90,7 @@
       "sheet": "S/PDIF, IEC 60958 type II, Wikipedia, S/PDIF, revision 1378032122 p.1, S/PDIF control word components, byte 3, spec.txt l.222-224",
       "source": "derived",
       "spans": 1,
-      "measured": "4353.28 us to 4355.29 us",
+      "measured": "4353.34 us to 4354.51 us",
       "verdict": "proved"
     },
     {
@@ -98,7 +98,7 @@
       "limit": ">= 5208 ns",
       "sheet": "S/PDIF, IEC 60958 type II, Wikipedia, S/PDIF, revision 1378032122 p.1, text, spec.txt l.180",
       "source": "spec",
-      "spans": 14,
+      "spans": 54,
       "measured": "22623 ns to 22752 ns",
       "verdict": "proved"
     }
@@ -114,7 +114,7 @@
     "the first left sample's bits 4 and 5 cleared",
     "the first half slot cut to a sample"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "SPDIF": "ffa2efe05d8c9ac52bd881492e9a64f05a4b365b97f6ab85c0138495f388868d"
@@ -128,7 +128,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "sigrok's spdif reads nothing past the line's low from reset, so the samples are judged from its decode once the line idles high",
     "sigrok's spdif takes its clock from the first subframe, so a frame of zeros goes first",

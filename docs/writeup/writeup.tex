@@ -60,9 +60,9 @@ There's no silicon yet, so every board result is from the FPGA.
 \section*{Results before fabrication}
 
 \begin{itemize}
-\item On 24 December 13 of the 14 protocols passed on the board. LIN sent its header.
+\item On 30 December 13 of the 14 protocols passed on the board with the final RTL. LIN sent its header.
 \item Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
-\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on newer RTL.
+\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on the final RTL.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz.
 \end{itemize}
@@ -101,7 +101,7 @@ Eight more were held out. On 2026-10-02 I committed the hash of a salted list of
 
 The \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{LIN reply}} in Figure~\ref{fig:lin} came on 15 December from the same FPGA build. I kept it separate from the 14 results in Figure~\ref{fig:flex}.
 
-That build is older than four RTL fixes. On 24 December I ran the 14 again on that day's RTL, with the same firmware. The chip has had five fixes since, four in the USB and Ethernet receivers and one in how the host reads edge stamps. This time 13 passed. LIN sent its header as before. Wiegand needed a second launch, because the first stopped before any capture when a file for the second Pico was missing. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
+That build is older than nine RTL fixes. I ran the 14 again with the same firmware on 24 December, after the first four, and on 30 December, after all nine. Both times 13 passed and LIN sent its header as before. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
 
 I originally counted nine protocols with timing bounds, with the caliper in and NEC infrared out, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
 

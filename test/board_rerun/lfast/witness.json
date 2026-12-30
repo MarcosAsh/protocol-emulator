@@ -1,14 +1,14 @@
 {
   "demo": "lfast",
-  "time": "2026-12-24T14:13:21",
+  "time": "2026-12-30T14:15:19",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "81b764e23814e918b20d735d8ccb108bb1edbac9f584b57158cb54f686fb812e",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "7ddf3f270efd5277e40e227cc73017225c24bc71ec69cdc6ab891ffc1cc146dd",
   "capture": {
     "file": "lfast.sr",
-    "sha256": "56e3b3f693b7a7b7dd0b875ebdd3d1550e0b014c917726cfb5f4ebbbac2a9cb3",
+    "sha256": "3cf5b1eba75a77bc476c28ad4947e506ff28a795d31b58dabc32308c0fa8394a",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -114,7 +114,7 @@
     "the first payload's first bit inverted",
     "the first sync bit 1.8 bits long"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "LFAST": "176173c1ece34fe093b4a10436e1bfba78f3c0a29ef16b715895bd8c44242770"
@@ -128,7 +128,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "drawn at random and written blind from its spec (docs/flexibility.md)",
     "AN5134's one limit is a top rate, so the bit windows are the firmware's own bit to half a bit"
   ]

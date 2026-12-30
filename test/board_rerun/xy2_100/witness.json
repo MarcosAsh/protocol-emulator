@@ -1,14 +1,14 @@
 {
   "demo": "xy2_100",
-  "time": "2026-12-24T14:12:52",
+  "time": "2026-12-30T14:14:50",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "d86056bee069d801c0dab22c651b63612a859e2fbc9364254a6ab2120536285e",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "4c9b1b519e213887811d2a0aaa316622fd13bf8d85dfe2428adc5a267c52960e",
   "capture": {
     "file": "xy2_100.sr",
-    "sha256": "2e397151843863b487f1b7d6a22f9533acf17bac7b779257011f1d056b44e60a",
+    "sha256": "145b138c9230fedf7724be5576b51d565a40aedf11dbb4b4495c9a81254ac132",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "B",
@@ -20,7 +20,7 @@
   },
   "decode": {
     "arguments": "-P xy2-100:clk=D4:sync=D1:data=D3 -A xy2-100=type:parity:position",
-    "sha256": "33426f763da471a26a671e3f812927de2f6feedc9d6797f565d082fd83e85d7d"
+    "sha256": "6855faa5616403b61daa94d33d286ca99f20d7ec181c136f5183edaa18819e04"
   },
   "timing": [
     {
@@ -28,8 +28,8 @@
       "limit": ">= 50 ns",
       "sheet": "Newson rhothor X7 XY2-100 datasheet rev. 0703, p.2",
       "source": "spec",
-      "spans": 488,
-      "measured": "208 ns to 292 ns",
+      "spans": 477,
+      "measured": "167 ns to 292 ns",
       "verdict": "proved"
     },
     {
@@ -37,8 +37,8 @@
       "limit": ">= 100 ns",
       "sheet": "Newson rhothor X7 XY2-100 datasheet rev. 0703, p.2",
       "source": "spec",
-      "spans": 488,
-      "measured": "208 ns to 292 ns",
+      "spans": 478,
+      "measured": "208 ns to 333 ns",
       "verdict": "proved"
     }
   ],
@@ -53,7 +53,7 @@
     "DATA inverted over the first D15",
     "a DATA move put on the SENDCK fall after it"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "XY2_100": "fb3e1028e0f1ae611ec066f6da6c03ca7fc085410b543fe424e8ef00c3753379"
@@ -67,7 +67,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "drawn at random and written blind from its spec (docs/flexibility.md)",
     "tDS and tDH are held on DATA only, as the library holds them"
   ]

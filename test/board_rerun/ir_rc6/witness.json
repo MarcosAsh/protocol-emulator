@@ -1,14 +1,14 @@
 {
   "demo": "ir_rc6",
-  "time": "2026-12-24T14:13:35",
+  "time": "2026-12-30T14:15:33",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "3c6da2bb0057a2cb0bc8e4d702e70009964236a5ea34435339730d90d68dbe13",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "ac16664f0c758eff00e6cea67b434b7dcd11648526f4a76bb751f3386c156140",
   "capture": {
     "file": "ir_rc6.sr",
-    "sha256": "16181770a17b163d013b1da641b9b93e6d708c09dac99a7cf6c629265c926091",
+    "sha256": "d17f738804b7954fea231bb2c975075df0906e22083796bcae242b63951dc817",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -63,7 +63,7 @@
       "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
       "source": "own",
       "spans": 1,
-      "measured": "1333.20 us to 1333.55 us",
+      "measured": "1333.24 us to 1333.59 us",
       "verdict": "proved"
     },
     {
@@ -72,7 +72,7 @@
       "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
       "source": "own",
       "spans": 1,
-      "measured": "1333.20 us to 1333.55 us",
+      "measured": "1333.24 us to 1333.59 us",
       "verdict": "proved"
     },
     {
@@ -135,7 +135,7 @@
       "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
       "source": "own",
       "spans": 1,
-      "measured": "1333.24 us to 1333.59 us",
+      "measured": "1333.20 us to 1333.55 us",
       "verdict": "proved"
     },
     {
@@ -144,7 +144,7 @@
       "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
       "source": "own",
       "spans": 1,
-      "measured": "1333.24 us to 1333.59 us",
+      "measured": "1333.20 us to 1333.55 us",
       "verdict": "proved"
     },
     {
@@ -153,7 +153,7 @@
       "sheet": "SB-Projects' RC-6 page, 444 us a unit, to Ir_rc6.decode's 5% (the page gives no tolerance)",
       "source": "own",
       "spans": 1,
-      "measured": "12059.96 us to 12062.46 us",
+      "measured": "12051.54 us to 12054.04 us",
       "verdict": "proved"
     }
   ],
@@ -168,7 +168,7 @@
     "the first address bit's halves swapped",
     "the first leader mark a unit short"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "IR_RC6": "ccadc74466b71dfde1603c971f568359d388da862ce71086e133555e34b81181"
@@ -182,7 +182,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "drawn at random and written blind from its spec (docs/flexibility.md)",
     "the page gives no tolerance, so the windows are its nominal times to Ir_rc6.decode's 5%"
   ]

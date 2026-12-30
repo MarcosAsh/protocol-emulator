@@ -1,14 +1,14 @@
 {
   "demo": "lin",
-  "time": "2026-12-24T14:16:24",
+  "time": "2026-12-30T14:19:12",
   "result": "PARTIAL",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "887bf6d688099fc8ec586f3d360f6d4cf977aef0bb29c28b4ccdc02ca4cc7132",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "0758fc78cc449d9c1cdc8d8e81f8d6075a46094a1d509dc300b01f7cc74b0064",
   "capture": {
     "file": "lin.sr",
-    "sha256": "6ac4fd7dcdb8a937709a9c19904e360c74082575a52aab2f9ecc13bafd0f20ad",
+    "sha256": "7c0c0528f6f41a0a3d370c621110db0e7e920a6b0fccaee82d26d800967015ba",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -105,7 +105,7 @@
     "half of the PID's bit 0 inverted",
     "the break 30 us short"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "LIN": "820e8be620c6bf312948a80a0b5009a768f75ea0294744fff63e2a6c7da63b91"
@@ -119,7 +119,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "IO5 is open drain, so at the analyser's threshold a low reads a little long and a high as much short",
     "THeader_Maximum adds the PID's ten nominal bits to the break's fall to the PID's, as test/lin.ml does"

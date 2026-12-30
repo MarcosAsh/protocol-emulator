@@ -1,8 +1,10 @@
-Written 2026-12-24 before any run.
-The 14 drawn and held-out protocols on the RTL of gds run 51371701243 (commit bf8e2072),
-bitstream f133f16390f8e9f5 (the nightly bench's own build of that commit).
-Firmware: python/bench_firmware.py at bf8e2072, identical to the November runs for all 14.
+Written 2026-12-30 14:14 before any run.
+The 14 drawn and held-out protocols on the chip's current RTL, that of gds run 52019619315
+(commit 039e3cfa, src/ unchanged since), bitstream f8c7b8ffa040869f (the nightly bench's
+build of 7cba4d36).
+Scripts and firmware from commit 413a1ecd. python/bench_firmware.py is as it was at bf8e2072.
 One run each through demo/ledger.py. The first complete capture counts. ERROR means no
-capture was taken (the analyser stopped early) and may be repeated once, both kept.
-A FAIL stands. Every result is reported. LIN is expected PARTIAL, as nothing answers it.
-This does not replace the November score of 11, then 13, of 14.
+capture was taken (the analyser stopped early, or a file was missing) and may be repeated
+once, both kept. A FAIL stands. Every result is reported. LIN is expected to give its header
+only, as nothing answers it.
+The bench PC is also running Isabelle jobs. This does not replace the November score.

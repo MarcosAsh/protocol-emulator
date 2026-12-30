@@ -1,14 +1,14 @@
 {
   "demo": "swd_blind",
-  "time": "2026-12-24T14:16:38",
+  "time": "2026-12-30T14:19:27",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "8a5e60032f4ce4d999f918b3dd27c349f3058950a42d038d0382e36d9c504d07",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "251a66cd31e1509081424a073fb82c485700ae62ab4cd7ec1e3536b74b709552",
   "capture": {
     "file": "swd_blind.sr",
-    "sha256": "2a8280ed0fec5ee463b42f66be97e1126d54d64280463e0fcb7a49b11990f522",
+    "sha256": "85e48d1482b7a08589c43d38371c194bf7b430f06f4b3965608a52e0523d5c45",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -28,7 +28,7 @@
       "sheet": "24 cycles at 48 MHz, the firmware's half period, to half of it (IHI 0031C gives no times, p.4-94)",
       "source": "own",
       "spans": 320,
-      "measured": "458 ns to 542 ns",
+      "measured": "458 ns to 583 ns",
       "verdict": "proved"
     },
     {
@@ -37,7 +37,7 @@
       "sheet": "24 cycles at 48 MHz, the firmware's half period, to half of it (IHI 0031C gives no times, p.4-94)",
       "source": "own",
       "spans": 319,
-      "measured": "458 ns to 1434768 ns",
+      "measured": "417 ns to 1431560 ns",
       "verdict": "proved"
     },
     {
@@ -70,7 +70,7 @@
     "SWDIO inverted over a bit of the DPIDR",
     "the line reset's rise 10 cycles late"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "SWD_BLIND": "0ad2b40c5a46c142ec482d13ac497f8e0d62d6559a255cb8f168ac7c6b091fb6"
@@ -84,7 +84,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "sigrok misreads the dormant wake and TARGETSEL, so only the DPIDR read is held to the bytes",
     "Trn is SWDIO's direction, which the analyser can't see",
