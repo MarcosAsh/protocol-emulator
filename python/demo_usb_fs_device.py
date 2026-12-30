@@ -12,8 +12,8 @@ SECONDS = 3
 
 
 def run(log):
-    demo_usb_fs.run(SECONDS, log)
-    return "configured" in log.lines
+    faults = demo_usb_fs.run(SECONDS, log)
+    return not faults and "configured" in log.lines
 
 
 if __name__ == "__main__":

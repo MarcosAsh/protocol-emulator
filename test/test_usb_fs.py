@@ -21,10 +21,8 @@ IN, OUT, SETUP = 0x69, 0xE1, 0x2D
 DATA0, DATA1, ACK, NAK, STALL = 0xC3, 0x4B, 0xD2, 0x5A, 0x1E
 # a reset is SE0 for 10 ms, and here a "millisecond" is 500 cycles
 CYCLES_MS = 500
-
-
-class Done(Exception):
-    """Raised to end serve(), which otherwise runs forever."""
+# the status word's overflow fault
+OVERFLOW = 8
 
 
 def crc5(address, endpoint):
@@ -210,40 +208,75 @@ def get_descriptor(kind, index, length, request_type=0x80, language=0):
     return [request_type, 6, index, kind, language & 0xFF, language >> 8, length & 0xFF, length >> 8]
 
 
+class Server:
+    """demo_usb_fs.serve on the chip, as on Pico A. Clear running to hold it between rounds."""
+
+    def __init__(self, dut):
+        self.dut = dut
+        self.bus = Bus(dut)
+        self.pins = Pins(dut)
+        self.said = []
+        self.attached = False
+        self.running = True
+        self.stopping = False
+
+    async def start(self):
+        cocotb.start_soon(self.bus.run())
+
+        @resume
+        async def transfer(data):
+            return await self.pins.transfer(data)
+
+        @resume
+        async def lines():
+            return int(self.dut.uio_in.value) & 3
+
+        @resume
+        async def ms():
+            return len(self.bus.lines) // CYCLES_MS
+
+        @resume
+        async def done():
+            while not self.running:
+                await ClockCycles(self.dut.clk, 100)
+            return self.stopping
+
+        def detach(off):
+            self.attached = not off
+
+        def serve():
+            host = Host(transfer)
+            board = usb_fs_board.Board(demo_usb_fs.DESCRIPTORS)
+            usb_fs_board.load(host, board)
+            detach(0)
+            return demo_usb_fs.serve(host, board, demo_usb_fs.se0_reset(lines, ms),
+                                     self.said.append, done, detach)
+
+        self.task = cocotb.start_soon(bridge(serve)())
+        await self.until(attached=True)
+
+    async def until(self, attached):
+        for _ in range(1000):
+            if self.attached == attached:
+                return
+            await ClockCycles(self.dut.clk, 1000)
+        raise AssertionError(f"never {'attached' if attached else 'detached'}: {self.said}")
+
+    async def stop(self):
+        """Returns the fault bits serve saw."""
+        self.stopping = True
+        return await self.task
+
+
 @cocotb.test()
 async def test_enumeration(dut):
     """Enumerate the way Linux does a full speed HID device. Each answer must be the
     descriptor asked for, an unknown descriptor must stall, and every reply must come
     within 2 to 6.5 bit times."""
     await reset(dut)
-    bus = Bus(dut)
-    cocotb.start_soon(bus.run())
-    pins = Pins(dut)
-    stop, said, served = [False], [], [False]
-
-    @resume
-    async def transfer(data):
-        return await pins.transfer(data)
-
-    @resume
-    async def lines():
-        return int(dut.uio_in.value) & 3
-
-    @resume
-    async def ms():
-        return len(bus.lines) // CYCLES_MS
-
-    def serve():
-        host = Host(transfer)
-        board = usb_fs_board.Board(demo_usb_fs.DESCRIPTORS)
-        usb_fs_board.load(host, board)
-        served[0] = True
-        demo_usb_fs.serve(host, board, demo_usb_fs.se0_reset(lines, ms), said.append,
-                          lambda: stop[0])
-
-    server = cocotb.start_soon(bridge(serve)())
-    while not served[0]:
-        await ClockCycles(dut.clk, 1000)
+    server = Server(dut)
+    await server.start()
+    bus = server.bus
 
     await bus.bus_reset()
     device = await control(bus, 0, get_descriptor(1, 0, 64))
@@ -266,13 +299,44 @@ async def test_enumeration(dut):
     # the device ignores any other address
     assert await bus.transaction(token(IN, 0, 0)) is None
 
-    stop[0] = True
-    await server
-    status = (await AsyncHostRead(pins).status())
-    dut._log.info(f"board said {said}")
+    assert await server.stop() == 0, server.said
+    status = (await AsyncHostRead(server.pins).status())
+    dut._log.info(f"board said {server.said}")
     dut._log.info(f"turnarounds {min(bus.turnarounds)} to {max(bus.turnarounds)} bit times")
     assert 2 <= min(bus.turnarounds) and max(bus.turnarounds) <= 6.5, bus.turnarounds
     assert status & 0x403D == 0, f"engine 0 halted or faulted: {status:#06x}"
+
+
+@cocotb.test()
+async def test_a_fault_detaches_until_a_chip_reset(dut):
+    """SETUPs that nobody reads overflow the rx fifo. The board must leave the bus, then
+    serve again once the chip is reset."""
+    await reset(dut)
+    server = Server(dut)
+    await server.start()
+    bus = server.bus
+    await bus.bus_reset()
+    assert await control(bus, 0, get_descriptor(1, 0, 18)) == demo_usb_fs.DEVICE
+
+    server.running = False
+    await bus.idle(200)
+    setup = token(SETUP, 0, 0), data_packet(DATA0, get_descriptor(1, 0, 18))
+    for _ in range(4):
+        await bus.transaction(*setup)
+        await bus.idle(50)
+    server.running = True
+    await server.until(attached=False)
+    assert await bus.transaction(token(IN, 0, 0)) is None
+
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 1000)
+    dut.rst_n.value = 1
+    await server.until(attached=True)
+    await bus.bus_reset()
+    assert await control(bus, 0, get_descriptor(1, 0, 18)) == demo_usb_fs.DEVICE
+    faults = await server.stop()
+    dut._log.info(f"board said {server.said}")
+    assert faults == OVERFLOW, f"{faults:#x}"
 
 
 class AsyncHostRead:
