@@ -1,14 +1,14 @@
 {
   "demo": "dmx512",
-  "time": "2026-12-24T14:15:09",
+  "time": "2026-12-30T14:17:07",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "225dee71b32eb0ac373eb0c6eee8c73a0173524015c450fd6f242e896591b212",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "a97c4f11fd6912f35b8485b3796d0d6eeaa17e5b5a9c942a25efaa510766e48d",
   "capture": {
     "file": "dmx512.sr",
-    "sha256": "125984d6be65d5cdfd1e7abf74bfcd8bef0bdb6d57f7da8bd598175df52c4962",
+    "sha256": "bfce184347525dd1cd2c34114b2482afe2b87e8bb86c415aaf0267838ff41289",
     "rate_hz": 24000000,
     "seconds": 5.0,
     "analyser": "A",
@@ -108,7 +108,7 @@
       "sheet": "DMX512, Wikipedia, DMX512, oldid 1380777110 page 1, line 313",
       "source": "spec",
       "spans": 2,
-      "measured": "31275.00 us to 34698.39 us",
+      "measured": "31176.92 us to 34801.65 us",
       "verdict": "proved"
     },
     {
@@ -117,7 +117,7 @@
       "sheet": "DMX512, Wikipedia, DMX512, oldid 1380777110 page 1, line 313",
       "source": "spec",
       "spans": 2,
-      "measured": "31275.00 us to 34698.39 us",
+      "measured": "31176.92 us to 34801.65 us",
       "verdict": "proved"
     },
     {
@@ -126,7 +126,7 @@
       "sheet": "DMX512, Wikipedia, DMX512, oldid 1380777110 page 1, line 312",
       "source": "spec",
       "spans": 2,
-      "measured": "31275.00 us to 34698.39 us",
+      "measured": "31176.92 us to 34801.65 us",
       "verdict": "proved"
     }
   ],
@@ -141,7 +141,7 @@
     "half of the first packet's channel 1 bit 0 inverted",
     "the first break 10 us short"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "DMX512": "4e79461e6b26d1c1d2885d4c1074e350339b560f0be07c62ecb991ed16da16d8"
@@ -155,7 +155,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "the page gives 250 kbit/s no tolerance, which a sample either way can't settle, so each low is also held to the firmware's bit within half a bit over nine",
     "sigrok's dmx512 takes any level held 88 us to 1 s for a break, so the line stays low from reset, then at mark, over a second each before the first break"

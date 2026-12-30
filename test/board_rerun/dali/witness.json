@@ -1,14 +1,14 @@
 {
   "demo": "dali",
-  "time": "2026-12-24T14:14:49",
+  "time": "2026-12-30T14:16:47",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "d721ec70b6c91fac56a8b8776fcbeb040e7d7c33c743b0679c84c2136009d315",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "c6e70adbb6da2810bf4dbfef17ef2f536b31e252a8d2933fd40fabc3eb9d7151",
   "capture": {
     "file": "dali.sr",
-    "sha256": "2b37acb25993644f38d11ee3fe56497388119e7c4be4208335a2bdc004b13310",
+    "sha256": "6db74401d293f215a445aef684b32beaf7bba48f20dcf80202ff9f82591799a8",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -63,7 +63,7 @@
       "sheet": "DALI, Wikipedia, Digital Addressable Lighting Interface, oldid 1363488623 p.1, line 178",
       "source": "spec",
       "spans": 2,
-      "measured": "12959.50 us to open",
+      "measured": "12946.62 us to open",
       "verdict": "proved"
     }
   ],
@@ -78,7 +78,7 @@
     "the forward frame's opcode MSB inverted",
     "the forward frame's start bit edge 50 us late"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "DALI": "607b7a79d382840aeece96ff9de2ca40e0ccd7a1026624883520330146075c5c"
@@ -92,7 +92,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "the page gives the rate no tolerance, so the half bits are held to 1200 bit/s within Dali.read's 5%",
     "one forward frame, so forward frames 25 ms apart (line 188) has nothing to hold"

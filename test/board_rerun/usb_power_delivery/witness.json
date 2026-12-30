@@ -1,14 +1,14 @@
 {
   "demo": "usb_power_delivery",
-  "time": "2026-12-24T14:15:38",
+  "time": "2026-12-30T14:17:37",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "01f8fa22e2a995fe7ba60f880f191ccd4874b5bf48d38e5cb10c133a3536d38c",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "e7efa0176a44a849426d1b4b17440ed73c94fb45571eead342141cb82152df9d",
   "capture": {
     "file": "usb_power_delivery.sr",
-    "sha256": "befce6efb0dab526d102e7b5446e18235b14ccd28c3ca9d1a1bbc78112a6d228",
+    "sha256": "05cf0329aaa15c062287ceda3e4e9eb92f5b9be7fd2e29d7fc72d1d6b7d7d7a0",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -81,7 +81,7 @@
       "sheet": "USB PD BMC transmitter, USB Power Delivery Specification r3.2 v1.2, Aug 2026 Table 5.10, p.110",
       "source": "spec",
       "spans": 2,
-      "measured": "659965.08 us to open",
+      "measured": "675878.74 us to open",
       "verdict": "proved"
     }
   ],
@@ -96,7 +96,7 @@
     "a stray half bit in the header",
     "the first half-bit low cut to 0.8 us"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "USB_POWER_DELIVERY": "0386021e76c5b4e755780173af062f219b7d3072725e8ec9803c64ff04e806d3"
@@ -110,7 +110,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "OUT0 has no third state, so tStartDrive, tEndDriveBMC and the slew are not held",
     "the idle lows run to the capture's ends, so tInterFrameGap holds only their least"

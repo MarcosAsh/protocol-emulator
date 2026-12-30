@@ -3,11 +3,11 @@ result: PASS
 pico_a_says: PASS
 traffic: held to the capture
 expected: PASS
-time: 2026-12-24T14:13:06
-commit: bf8e20722546d0b6c671d00efcb78d859287b23f
-bitstream: /home/marcos/runs/rerun14/v1.3.bit
-bitstream_sha256: f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c
-netlist_sha256: -
+time: 2026-12-30T14:15:04
+commit: 413a1ecdf7bc918a21fcbadfb8eec70109a25724
+bitstream: /home/marcos/pe-bench/runs/2026-12-29-2130-7cba4d36/v1.3.bit
+bitstream_sha256: f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa
+netlist_sha256: 945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf
 pico_a: id:e66548545717552e
 pico_b: e66548545740ad29 micropython
 rate: 24M

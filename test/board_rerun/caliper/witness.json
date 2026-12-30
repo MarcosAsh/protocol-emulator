@@ -1,14 +1,14 @@
 {
   "demo": "caliper",
-  "time": "2026-12-24T14:13:06",
+  "time": "2026-12-30T14:15:04",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "f753aed37f6ed57ecb9ecb72a3b4d5e2496cc123aff6e340a2c71be2009d1bfd",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "44951a5607b23081a87b6f8b691e739cc5b0ae7f3ed82a19cc9a179c5a26d650",
   "capture": {
     "file": "caliper.sr",
-    "sha256": "a2b987c4e03bc6282e85521e76a8c39011ff8f560fc6f91e471ce2c1ef9253be",
+    "sha256": "5466d05a6c72362ef6b384223afdbecc16a28c46dbfd3eacb8e017c1ee22f913",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -28,7 +28,7 @@
       "sheet": "ShumaTech, Chinese Scales, page 1, lines 52-54, 90 kHz",
       "source": "spec",
       "spans": 92,
-      "measured": "5583 ns to 5667 ns",
+      "measured": "5583 ns to 5709 ns",
       "verdict": "proved"
     },
     {
@@ -37,7 +37,7 @@
       "sheet": "ShumaTech, Chinese Scales, page 1, lines 52-54, 90 kHz",
       "source": "spec",
       "spans": 96,
-      "measured": "5583 ns to 5709 ns",
+      "measured": "5583 ns to 5667 ns",
       "verdict": "proved"
     },
     {
@@ -46,7 +46,7 @@
       "sheet": "ShumaTech, Chinese Scales, page 1, lines 55-57",
       "source": "spec",
       "spans": 2,
-      "measured": "20123.74 us to 20424.79 us",
+      "measured": "20401.42 us to 20847.13 us",
       "verdict": "proved"
     },
     {
@@ -55,7 +55,7 @@
       "sheet": "ShumaTech, Chinese Scales, page 1, lines 58-60",
       "source": "spec",
       "spans": 2,
-      "measured": "112.45 us to 112.59 us",
+      "measured": "112.45 us to 112.55 us",
       "verdict": "proved"
     },
     {
@@ -64,7 +64,7 @@
       "sheet": "ShumaTech, Chinese Scales, page 1, lines 61-63",
       "source": "spec",
       "spans": 1,
-      "measured": "20123.74 us to 20127.85 us",
+      "measured": "20842.87 us to 20847.13 us",
       "verdict": "proved"
     }
   ],
@@ -79,7 +79,7 @@
     "DATA inverted over the first bit",
     "the first clock low 1 us short"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "CALIPER": "680125c89ef4590730ecfe0aed14640de4036c33c468d13eed01d1d4e91d9e93"
@@ -93,7 +93,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "drawn at random and written blind from its spec (docs/flexibility.md)",
     "the page gives its times as about, which the library holds as least times"
   ]

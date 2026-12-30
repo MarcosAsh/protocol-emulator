@@ -22,7 +22,7 @@ before.
 Eleven passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same
 firmware, once the test gave sigrok a clean start. LIN sent its header with nothing on the bench
 to answer it, and the second engine [answered it later](docs/flexibility.md#a-lin-reply-on-the-same-fpga).
-On 24 December I ran the same firmware on newer RTL and got 13 passes and the LIN header.
+On 30 December I ran the same firmware on the final RTL and got 13 passes and the LIN header.
 
 Eight of the 14 have timing limits that constrain the test. [Flexibility](docs/flexibility.md)
 has a table with each result.

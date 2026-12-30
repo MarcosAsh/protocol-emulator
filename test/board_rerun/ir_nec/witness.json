@@ -1,14 +1,14 @@
 {
   "demo": "ir_nec",
-  "time": "2026-12-24T14:16:09",
+  "time": "2026-12-30T14:18:58",
   "result": "PASS",
-  "commit": "bf8e20722546d0b6c671d00efcb78d859287b23f",
-  "bitstream_sha256": "f133f16390f8e9f5d74f9d432f005064d02e8babcd0853fcd082887b7e10d46c",
-  "netlist_sha256": "-",
-  "sums_sha256": "545b894138b99b39c2b5acf46acfb44c78db5749cfe470518ad0ddd5d30e7774",
+  "commit": "413a1ecdf7bc918a21fcbadfb8eec70109a25724",
+  "bitstream_sha256": "f8c7b8ffa040869f3717b987cd923a63a0216ce5acb2cd4cadd699fab0c98caa",
+  "netlist_sha256": "945e0cb67882899c9b311a54905e03439fc2f1252f6aaf23294daddd017f6ddf",
+  "sums_sha256": "166864c8f3b770b7276189589c13155730deb42f6b934efe1a1b4b9b7598a33a",
   "capture": {
     "file": "ir_nec.sr",
-    "sha256": "cdd95d2eeb7fe18988c34354d6db470b9b1aaf3174ef747782923138de28e796",
+    "sha256": "1edc10216a5b7a0847bd6d39d33f7b6c34b6f20b46ebf309442eefe2451de1eb",
     "rate_hz": 24000000,
     "seconds": 2.0,
     "analyser": "A",
@@ -90,7 +90,7 @@
       "sheet": "NEC infrared remote, SB-Projects, NEC Protocol, updated 17 July 2025 page 1, line 37",
       "source": "spec",
       "spans": 1,
-      "measured": "9028.60 us to 9030.49 us",
+      "measured": "9028.56 us to 9030.44 us",
       "verdict": "proved"
     },
     {
@@ -99,7 +99,7 @@
       "sheet": "NEC infrared remote, SB-Projects, NEC Protocol, updated 17 July 2025 page 1, line 37",
       "source": "spec",
       "spans": 1,
-      "measured": "2259.27 us to 2259.81 us",
+      "measured": "2259.32 us to 2259.85 us",
       "verdict": "proved"
     },
     {
@@ -123,7 +123,7 @@
     "the first command's bits 0 and 1 swapped",
     "the first AGC burst 1 ms short"
   ],
-  "bitstream_source": "the nightly bench's build of bf8e2072, the commit of gds run 51371701243",
+  "bitstream_source": "nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz)",
   "firmware_sha256": "of each python/bench_firmware.py entry as sorted, compact JSON, or of the test/ file, at the run's commit",
   "firmware": {
     "IR_NEC": "fbb7acfdc8c6da2bc5fb6408bfc67deabfe93dfc5f87581e9ed726cb5d91fb7a"
@@ -137,7 +137,7 @@
     "one run of one board, the ECP5 build of the chip's RTL, not the ASIC",
     "the run's files are the bench's own record, tied together by SHA256SUMS, and CI derives the decode and the timing from the capture alone",
     "each edge is known to a sample either way and the analyser's crystal to 100 ppm, and a window the capture cannot settle is unresolved, not passed",
-    "the bitstream is named by its sha256, built from the nightly bench's build of bf8e2072, the commit of gds run 51371701243 by the bench's notes, which CI does not rebuild",
+    "the bitstream is named by its sha256, and its netlist's, built from nightly bench build of 7cba4d36 by icepi/Makefile REV=v1.3 (seed 10, 50.12 MHz) by the bench's notes, which CI does not rebuild",
     "sealed on the held-out list and written blind from its spec (docs/flexibility.md)",
     "the page gives nominal times only, held as least times, as the kernel holds them"
   ]
