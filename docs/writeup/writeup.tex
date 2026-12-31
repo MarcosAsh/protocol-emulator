@@ -154,6 +154,8 @@ The engines also share a data memory, which they read on alternate cycles. All t
 
 Two receivers beside the engines write checked frames straight to data memory. One receives full speed USB packets. The other receives 10BASE-T frames and needs an external line receiver and a 40 or 50 MHz clock.
 
+I ran both sides of a bus at once on wires that don't reach a pad, each core running its own certified program. Engine~0 was the controller and engine~1 the target for SPI modes 0 to 3 and the 100 and 400\,kHz I2C modes (99.2 and 375\,kHz at 48\,MHz). For UART I sent four bytes from engine~0 to engine~1 at each of six rates from 9600 to 230400 baud. CI runs all 12 cases on the RTL and all 12 passed on the FPGA on 19 November.
+
 \figblock
 
 \section*{The instruction set}

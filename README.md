@@ -33,6 +33,16 @@ and its limits but nothing about the chip. Fresh Claude agents wrote the firmwar
 chip's docs and a simulator. All 24 passed their first scored run on the same build. I ran
 both models and set those limits, so it isn't an outside test.
 
+## Both sides of a bus
+
+I ran both cores at once, each with its own certified program. Engine 0 was the controller and
+engine 1 the target. The wires between them don't reach a pad, so no outside part was on the
+bus. The 100 and 400 kHz I2C modes ran at 99.2 and 375 kHz. I also tried SPI modes 0 to 3 and
+UART at six rates from 9600 to 230400 baud. [CI runs all 12 on the
+RTL](test/test_both_roles.ml). All 12 passed [on the FPGA](python/demo_both_roles.py) on 19
+November. In separate tests over the pins, my LIN responder answered a Pico and a Linux PC
+enumerated my USB device.
+
 ## How it works
 
 Two small cores drive the pins from firmware, much like the RP2040's PIO. The difference is
