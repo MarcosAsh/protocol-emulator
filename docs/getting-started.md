@@ -136,6 +136,8 @@ host.start()
 On the Tiny Tapeout demo board that sends 0x55 and 0xA3 as two frames on `uo[1]`. No Tiny
 Tapeout board has run it yet. `make -C test COCOTB_TEST_FILTER=test_uart_over_spi` runs it
 under cocotb.
+You'll need Icarus Verilog and Python 3.11 to 3.13. After `pip install -r test/requirements.txt`,
+the `make` command takes about a minute and a half on my laptop.
 
 For an [Icepi Zero](hardware.md#icepi-zero) with a Raspberry Pi Pico as the host, copy
 `python/pico_board.py`, `python/protocol_emulator.py` and the two hex files to the Pico. The
