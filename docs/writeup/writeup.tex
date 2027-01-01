@@ -42,7 +42,7 @@ A chip that refuses firmware\\it can't prove is on time\par}
 
 This is a small chip that bit-bangs protocols from firmware. If a program fails its timing check, the chip won't start it.
 
-There are two cores, each with a deadline register, and \texttt{wait t+} releases on the exact cycle of the deadline. One bit of my UART takes 16 cycles and the loop needs four, so a delay of 12 just fits. At 13 the check fails.
+There are two cores, engine~0 and engine~1, each with a deadline register, and \texttt{wait t+} releases on the exact cycle of the deadline. One bit of my UART takes 16 cycles and the loop needs four, so a delay of 12 just fits. At 13 the check fails.
 
 \noindent\demo{12}{ok}{Accepted with zero cycles to spare}\hfill
 \demo{13}{bad}{Three waits can run late}\par
@@ -53,7 +53,7 @@ An AI model could have seen all of those in training, so I had Codex invent \hre
 
 I've proved against the RTL that a program the chip accepts never misses a deadline on its core, under the assumptions on page~\pageref{sec:assumptions}. It can still send the wrong bits, and the proof can't see how slowly a wire rises.
 
-There's no silicon yet, so every board result is from the FPGA.
+There's no silicon yet, so every board result is from the FPGA (\href{https://youtu.be/0gLVKmCeBdY}{\underline{7-minute video}}).
 
 \figchain
 
@@ -62,7 +62,7 @@ There's no silicon yet, so every board result is from the FPGA.
 \begin{itemize}
 \item On 30 December 13 of the 14 protocols passed on the board with the final RTL. LIN sent its header.
 \item Eight of the 14 had timing limits that constrained the test. For two more I chose minimums from nominal values.
-\item All 72 firmwares in the library pass the timing check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on the final RTL.
+\item All 72 firmwares in the library pass the timing check, though 12 have no deadline to check. The repository holds 42 runs on an Icepi Zero FPGA, and 14 repeats on the final RTL.
 \item The \href{https://marcosash.github.io/protocol-emulator/results/}{\underline{results page}} lists 53 claims, 36 proved for all time.
 \item The design passed Tiny Tapeout precheck for IHP SG13CMOS5L in $8\times4$ tiles at 48\,MHz.
 \end{itemize}
@@ -83,7 +83,7 @@ read:\\
 \ttfamily\phantom{re}jmp x-{}-, read \hfill \rmfamily eight times\phantom{x}}}
 \end{center}
 
-The whole responder is 50 words with 6 deadline waits. The kernel accepts it at that baud rate with 1,245 cycles to spare, and the chip's own check accepts its 47-word certificate. I can also ask how much faster the same words could go. At a half bit of five cycles they just fit. At four, two of the waits can run late and the chip won't start.
+The whole responder is 50 words with 6 deadline waits. Each program comes with a certificate, a table of timing bounds. The kernel, a small checker on the host, accepts the responder at that baud rate with 1,245 cycles to spare, and the chip's own check accepts its 47-word certificate. I can also ask how much faster the same words could go. At a half bit of five cycles they just fit. At four, two of the waits can run late and the chip won't start.
 
 With PIO I'd add those cycles up myself, and if I got it wrong an edge would go out late with nothing to tell me. XMOS's XTA could check timing at compile time, and FlexPRET has timed waits in its instruction set. Here the chip repeats the check before it starts the program, and I've proved on the RTL that what it accepts isn't late. The site has a longer \href{https://marcosash.github.io/protocol-emulator/comparison.html}{\underline{comparison with PIO and PRU}}.
 
@@ -97,17 +97,40 @@ I tried 14 protocols without changing the chip. The November trial ran all of th
 
 I used a public randomness beacon (drand round 33346612) to pick six of sigrok's decoders. Before any run I pinned each spec by URL and hash. An agent wrote the firmware blind from the spec. Two readers extracted the timing limits separately and I settled the disagreements by hand (\href{https://github.com/MarcosAsh/protocol-emulator/blob/main/demo/spec_rulings.tsv}{\underline{388 fields across all 14}}). Each run took 24 to 50 minutes. Microwire, XY2-100, a digital caliper, LFAST, RC-6 and TDM audio all passed certification and ran successfully on the board.
 
-Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. All eight passed the deadline check. Five passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same firmware, once the test gave sigrok a clean start. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
+Eight more were held out. On 2026-10-02 I committed the hash of a salted list of eight protocols that were not in the library, and I opened it a month later. They are SWD, LIN, DMX512, DALI, NEC infrared, Wiegand, S/PDIF and USB Power Delivery. The eight runs took 430 agent minutes and 56 dollars in all. SWD and NEC joined the library after the seal, so I hid both from those two runs. I didn't count a first NEC run that had read \texttt{test/nec.ml}. All eight passed the deadline check. Five passed on the board the first time. DMX512 and S/PDIF passed on a rerun with the same firmware, once the test gave sigrok a clean start. For LIN I captured the break, sync and identifier. Nothing on the bench could answer, so I counted it as a partial result.
 
-The \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{LIN reply}} in Figure~\ref{fig:lin} came on 15 December from the same FPGA build. I kept it separate from the 14 results in Figure~\ref{fig:flex}.
+The \href{https://marcosash.github.io/protocol-emulator/flexibility.html\#a-lin-reply-on-the-same-fpga}{\underline{LIN reply}} in Figure~\ref{fig:lin} came on 15 December from the same FPGA build. I kept it separate from the 14 results in Figure~\ref{fig:flex}, where a pass on the board means sigrok read back what I sent.
 
 That build is older than nine RTL fixes. I ran the 14 again with the same firmware on 24 December, after the first four, and on 30 December, after all nine. Both times 13 passed and LIN sent its header as before. The \href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board_rerun}{\underline{recordings}} are in the repository.
 
-I originally counted nine protocols with timing bounds, with the caliper in and NEC infrared out, though I treated nominal times as minimums in both. Eight protocols have limits from the sources and two rely on my assumptions. The other four have no useful bound at 48 MHz.
+Eight of the 14 have timing limits from their sources. The caliper and NEC infrared only have nominal times, which I treated as minimums. The other four have no useful bound at 48 MHz.
 
 \figflex
 
 I checked the \href{https://github.com/MarcosAsh/protocol-emulator/blob/c3fabe6436a4dcd7df8d6cdde45be398f655f01f/python/clock_cliffs.py}{\underline{clock limits}} for 41 bench configurations. DMX512 and both asymmetric I2C configurations sit on a limit at 48 MHz. Of the other 38, S/PDIF comes closest. Its upper limit is 48,052,433 Hz, or 1,092 ppm above nominal. For comparison, Tiny Tapeout \href{https://blog.janestreet.com/protocol-emulator-asic-competition/\#faq}{\underline{measured}} +92 ppm on one demo board. The \href{https://github.com/cheyao/icepi-zero/blob/c40cd7db8f5d5fe89fabb62617a3a542e867a83c/hardware/v1.4/production/bom.csv}{\underline{Icepi Zero v1.4}} oscillator is \href{https://www.lcsc.com/product-detail/C390526.html}{\underline{rated}} at $\pm$50 ppm.
+
+\section*{What it has talked to}
+
+Besides UART (Figure~\ref{fig:timing}), I ran these on the FPGA against real hardware (\href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board}{\underline{recordings}}).
+
+\begin{center}\small\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{0.27\linewidth}L@{}}
+\toprule
+\textbf{Protocol} & \textbf{On the other end} \\
+\midrule
+SPI & a W25Q64 flash, erased, programmed and read back \\
+I2C & a 24LC256 EEPROM, written and read back \\
+1-Wire & a DS18B20 thermometer, which read 20.4\,\textdegree C \\
+CAN at 500\,kbit/s & a Pico on its own transceiver, four frames each way \\
+SWD & an RP2040's debug port \\
+WS2812 & eight SK6812 LEDs on a NeoPixel stick \\
+USB & a Linux PC: key presses at low speed, just enumeration at full speed \\
+10BASE-T, receive & frames from a Pico at 10\,Mbit/s on a 3.3\,V logic pin, chip at 40\,MHz \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+PS/2, JTAG, CEC, DShot600, SENT, MIDI, Modbus RTU, AVR programming and a TLC5620 DAC are in the library too, but I have no recording with a real part yet.
 
 \clearpage
 \figdie
@@ -118,13 +141,13 @@ Each core keeps time on a 24-bit clock. It stores the next deadline in \texttt{t
 
 At 48\,MHz I have 5,000 cycles per bit to send 9,600 bits a second. I sent the same message twice at that rate, first with the host mostly idle, then with it flooding the SPI port.
 
-The logic analyser takes one sample every 24 core cycles. That's the resolution of the traces on the next page. To tell whether a single cycle matters, I need the proof.
+The logic analyser takes one sample every 24 core cycles. That's the resolution of the traces on the next page. Engine~1 timed the same edges to the cycle, and every one was exact. To cover every program, I need the proof.
 
 \figtiming
 
 \section*{Where the twelve cycles go}
 
-The capture above is at 9600 baud. The much faster \sourcefile{test/uart_tx.asm}{test/uart\_tx.asm} gives me just 16 cycles per bit at 48\,MHz. The program sets \texttt{x} to 7 and sends eight data bits, one at a time.
+The capture above is at 9600 baud. The much faster \sourcefile{test/uart_tx.asm}{test/uart\_tx.asm} gives me just 16 cycles per bit at 48\,MHz. The program sets \texttt{x} to 7 and sends eight data bits, one at a time. The \texttt{[12]} below is the delay from page~1. It isn't in the file.
 
 \begin{center}
 \begin{tabularx}{0.94\linewidth}{@{}r l L@{}}
@@ -152,7 +175,7 @@ Each engine has a 16-bit data path, a 9-bit program counter over its own 512-wor
 
 The engines also share a data memory, which they read on alternate cycles. All three memories are IHP 512\,$\times$\,16 SRAM macros. I used the ExtendPowerStripes step from Tiny Tapeout's SRAM example. The only change I made to the macro's LEF was to open its Metal4 obstruction under each power stripe. The power pins are where IHP put them.
 
-Two receivers beside the engines write checked frames straight to data memory. One receives full speed USB packets. The other receives 10BASE-T frames and needs an external line receiver and a 40 or 50 MHz clock.
+Two receivers beside the engines write checked frames straight to data memory. One receives full speed USB packets. The other receives 10BASE-T frames and needs an external line receiver and a 40 or 50 MHz clock. USB needs 48\,MHz, so one clock can't do both.
 
 I ran both sides of a bus at once on wires that don't reach a pad, each core running its own certified program. Engine~0 was the controller and engine~1 the target for SPI modes 0 to 3 and the 100 and 400\,kHz I2C modes (99.2 and 375\,kHz at 48\,MHz). For UART I sent four bytes from engine~0 to engine~1 at each of six rates from 9600 to 230400 baud. CI runs all 12 cases on the RTL and all 12 passed on the FPGA on 19 November.
 
@@ -235,7 +258,7 @@ Induction with the engine configuration fixed (\texttt{fail\_safe}). \\[4pt]
 Counted edges on a pair of pins meet the spacing in their certificate. &
 Eleven induction jobs (\texttt{phase\_spacing}). This excludes Manchester and other line codes. \\[4pt]
 Engine 0's pins and host reads agree across two runs with different engine 1 activity. &
-Induction under the \href{https://marcosash.github.io/protocol-emulator/verification.html}{\underline{isolation assumptions}} on routing, pin use, starts and memory access. \\[4pt]
+Induction under the \href{https://marcosash.github.io/protocol-emulator/verification.html\#isolation-and-faults}{\underline{isolation assumptions}} on routing, pin use, starts and memory access. \\[4pt]
 Each library certificate holds. &
 Induction for 78 firmwares, including all 72 in the library. \\[4pt]
 The hardened netlist and FPGA netlists match the RTL. &
@@ -245,7 +268,7 @@ Induction for a USB packet of up to 8 data bytes at 8 samples per bit, and Ether
 \midrule
 \textbf{What I tested} & \textbf{What passed} \\
 \midrule
-RTL simulations and recorded traces & 81 passes (53 tests and 28 replays). \\[4pt]
+RTL simulations and recorded traces & 83 passes (55 tests and 28 replays). \\[4pt]
 Gate-level simulations of the layout in Figure~\ref{fig:die} & 76 passes, plus 183 with routed delays across slow, typical and fast corners. \\[4pt]
 Deliberate changes to the design & The tests detected 126 of 128 valid mutants. The other two were equivalent. \\[4pt]
 42 original runs on the Icepi Zero & 34 passes, a partial LIN run, 6 learning runs and a failure in the Pico's PIO example. \\
@@ -253,7 +276,7 @@ Deliberate changes to the design & The tests detected 126 of 128 valid mutants. 
 \end{tabularx}
 \end{center}
 
-The RTL suite includes 18 bench rehearsals that simulate milliseconds. Only the gate-level suite replays the 15 sigrok traces.
+The RTL suite includes 20 bench rehearsals that simulate milliseconds. Only the gate-level suite replays the 15 sigrok traces.
 
 The deadline proof has two parts. SymbiYosys proves by induction that the RTL moves between certificate rows as the kernel's step function predicts. It also proves that a core that reaches a deadline wait in time never faults on that wait. On the OCaml side, a SAT query covers every instruction word and every row. It checks that an accepted table is closed under the step. I count an UNSAT only if cake\_lpr, a verified checker, accepts the solver's proof.
 
@@ -272,7 +295,7 @@ The chip monitors the first two assumptions. If either fails, the engine faults 
 
 To see whether a proof can pass for the wrong reason, I drop premises from the lemmas in \texttt{formal/}. Each weakened version must fail. For board runs, \texttt{demo/witness.py} checks the hashes and replays the capture or checks the logs. It then alters the evidence and has to catch the change.
 
-I ran the chip's own check on 3,735 delay variants of 8 firmwares. All 3,711 it accepted ran on time. It refused exactly the 24 the kernel refused. In another run an engine held a line low against a pull-up until it faulted. The analyser saw the line rise and stay high.
+I ran the chip's own check on 3,735 delay variants of 8 firmwares. All 3,711 it accepted ran on time. Engine~1 timed 92,000 of their edges, and every one landed on the cycle my model predicted. The chip refused exactly the 24 the kernel refused. In another run an engine held a line low against a pull-up until it faulted. The logic analyser saw the line rise and stay high.
 
 \figcliff
 
@@ -336,6 +359,7 @@ Some checks shared an author with the code they checked. One agent wrote both th
 \item I rely on Yosys, SymbiYosys and the solvers, the translation from Hardcaml gates to clauses, IHP's SRAM model, the PDK's cell models, the flow's timing analysis, and the steps from the checked netlist to the GDS.
 \item I have tests for what the bits mean, but no proof. For all but five transmitters, I rely on sigrok's decoders and my own models to check that the pins carry the right host words.
 \item The chip is stricter than the kernel. Its certificate rows carry no spacing and no slope, so it refuses firmware that needs either, even where the host's kernel accepts it.
+\item In 12 of the 34 board passes the bits decoded, but the capture was too coarse to settle some of the timing limits, 25 in all.
 \item The LIN responder has answered a Pico running on its own clock, but only over a logic pin. I haven't tested a LIN transceiver.
 \item Four protocols lack useful timing bounds at 48 MHz. Three bench configurations sit exactly on a clock limit.
 \end{itemize}
@@ -346,12 +370,13 @@ After the link simulation passed without sending a frame, I started asking what 
 
 \clearpage
 \section*{Links}
-\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=4pt}
+\setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=4pt}
 
 \newcommand{\link}[2]{\item #1\\{\small\url{#2}}}
 \textbf{The project}
 \begin{itemize}
 \link{Source, tests and proofs}{https://github.com/MarcosAsh/protocol-emulator}
+\link{Demo video, 7 minutes}{https://youtu.be/0gLVKmCeBdY}
 \link{Results page, read from the CI job logs}{https://marcosash.github.io/protocol-emulator/results/}
 \link{Playground, the kernel in your browser}{https://marcosash.github.io/protocol-emulator/playground/}
 \link{The die, to look round}{https://marcosash.github.io/protocol-emulator/die/}
