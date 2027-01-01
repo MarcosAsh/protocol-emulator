@@ -96,7 +96,7 @@ The host sent 38 SPI frames during the top trace and flooded the port with 200 d
 For each byte the program counts deadlines in periods of 5,000 cycles from the start bit.
 The plot compares all 88 edges after the start bits with their deadlines.
 Dots mark the first run and rings the second. Every edge falls within the shaded band,
-one analyser sample (0.5\,\textmu{}s) either side of the deadline.}
+one logic analyser sample (0.5\,\textmu{}s) either side of the deadline.}
 \label{fig:timing}
 \end{figure}}
 
@@ -188,7 +188,7 @@ Each box is a proof that runs in CI. Its weakened copies must fail.}
   \fill[hollow] (7.3,-2.6) rectangle (7.9,-2.1); \node[lab, anchor=west] at (8,-2.35) {no useful bound};
   \fill[ok!35] (12,-2.6) rectangle (12.6,-2.1); \node[lab, anchor=west] at (12.7,-2.35) {in part};
 \end{tikzpicture}
-\caption{All 14 were certified. On the board 11 passed the first time. DMX512 and S/PDIF passed on a rerun, and LIN sent only its header.}
+\caption{All 14 were certified, so none can miss a deadline (TDM audio has none). On the board 11 passed the first time. DMX512 and S/PDIF passed on a rerun, and LIN sent only its header.}
 \label{fig:flex}
 \end{figure}}
 
@@ -217,7 +217,7 @@ Each box is a proof that runs in CI. Its weakened copies must fail.}
     \draw \linother;
   \end{scope}
 \end{tikzpicture}
-\caption{LIN on IO5 at 24\,MS/s, aligned on the break. Only the middle trace has a reply. The analyser and the master read the same four bytes. \href{https://marcosash.github.io/protocol-emulator/lin-reply.zip}{\underline{Download the captures and checker}}.}
+\caption{LIN on IO5 at 24\,MS/s, aligned on the break. Only the middle trace has a reply. The logic analyser and the master read the same four bytes. \href{https://marcosash.github.io/protocol-emulator/lin-reply.zip}{\underline{Download the captures and checker}}.}
 \label{fig:lin}
 \end{figure}}
 
@@ -225,7 +225,7 @@ Each box is a proof that runs in CI. Its weakened copies must fail.}
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{../die.png}
-\caption{The die by RTL module. The \href{https://github.com/MarcosAsh/protocol-emulator/actions/runs/52019619315}{\underline{GDS run}} reports 48,649 standard cells and 66.6\% overall utilisation. Worst slack was +1.584\,ns for setup (slow) and +0.067\,ns for hold (fast). No pin exceeded a transition or capacitance limit at any corner.}
+\caption{The die by RTL module, from the same RTL as the 30 December board runs. The \href{https://github.com/MarcosAsh/protocol-emulator/actions/runs/52019619315}{\underline{GDS run}} reports 48,649 standard cells and 66.6\% overall utilisation. Worst setup slack was +1.584\,ns (slow corner, 20\,ns clock) and worst hold slack +0.067\,ns (fast corner). No pin exceeded a transition or capacitance limit at any corner.}
 \label{fig:die}
 \end{figure}}
 
@@ -245,7 +245,7 @@ Each box is a proof that runs in CI. Its weakened copies must fail.}
   \fill[bad] (0.6, -3.2) rectangle (1.2, -2.7); \node[lab, anchor=west] at (1.3, -2.95) {refused by the chip and the kernel};
 \end{tikzpicture}
 \caption{I tried \clifftotal{} delay variants of 8 firmwares on the FPGA. At zero, the program
-has used its last cycle of slack. The 16-cycle example on page~1 is \texttt{uart\_tx16}.
+has used its last cycle of slack. The 16-cycle loop from page~1, \texttt{test/uart\_tx.asm}, is \texttt{uart\_tx16} here.
 The \cliffrest{} variants off the left of the plot all ran on time. In total the chip
 accepted \cliffran{} and refused \cliffrefused{}. None ran late.}
 \label{fig:cliff}
