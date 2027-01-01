@@ -53,7 +53,7 @@ An AI model could have seen all of those in training, so I had Codex invent \hre
 
 I've proved against the RTL that a program the chip accepts never misses a deadline on its core, under the assumptions on page~\pageref{sec:assumptions}. It can still send the wrong bits, and the proof can't see how slowly a wire rises.
 
-There's no silicon yet, so every board result is from the FPGA.
+There's no silicon yet, so every board result is from the FPGA (\href{https://youtu.be/0gLVKmCeBdY}{\underline{7-minute video}}).
 
 \figchain
 
@@ -108,6 +108,29 @@ Eight of the 14 have timing limits from their sources. The caliper and NEC infra
 \figflex
 
 I checked the \href{https://github.com/MarcosAsh/protocol-emulator/blob/c3fabe6436a4dcd7df8d6cdde45be398f655f01f/python/clock_cliffs.py}{\underline{clock limits}} for 41 bench configurations. DMX512 and both asymmetric I2C configurations sit on a limit at 48 MHz. Of the other 38, S/PDIF comes closest. Its upper limit is 48,052,433 Hz, or 1,092 ppm above nominal. For comparison, Tiny Tapeout \href{https://blog.janestreet.com/protocol-emulator-asic-competition/\#faq}{\underline{measured}} +92 ppm on one demo board. The \href{https://github.com/cheyao/icepi-zero/blob/c40cd7db8f5d5fe89fabb62617a3a542e867a83c/hardware/v1.4/production/bom.csv}{\underline{Icepi Zero v1.4}} oscillator is \href{https://www.lcsc.com/product-detail/C390526.html}{\underline{rated}} at $\pm$50 ppm.
+
+\section*{What it has talked to}
+
+Besides UART (Figure~\ref{fig:timing}), I ran these on the FPGA against real hardware (\href{https://github.com/MarcosAsh/protocol-emulator/tree/main/test/board}{\underline{recordings}}).
+
+\begin{center}\small\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{0.27\linewidth}L@{}}
+\toprule
+\textbf{Protocol} & \textbf{On the other end} \\
+\midrule
+SPI & a W25Q64 flash, erased, programmed and read back \\
+I2C & a 24LC256 EEPROM, written and read back \\
+1-Wire & a DS18B20 thermometer, which read 20.4\,\textdegree C \\
+CAN at 500\,kbit/s & a Pico on its own transceiver, four frames each way \\
+SWD & an RP2040's debug port \\
+WS2812 & eight SK6812 LEDs on a NeoPixel stick \\
+USB & a Linux PC: key presses at low speed, just enumeration at full speed \\
+10BASE-T, receive & frames from a Pico at 10\,Mbit/s on a 3.3\,V logic pin, chip at 40\,MHz \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+PS/2, JTAG, CEC, DShot600, SENT, MIDI, Modbus RTU, AVR programming and a TLC5620 DAC are in the library too, but I have no recording with a real part yet.
 
 \clearpage
 \figdie
@@ -347,12 +370,13 @@ After the link simulation passed without sending a frame, I started asking what 
 
 \clearpage
 \section*{Links}
-\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=4pt}
+\setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=4pt}
 
 \newcommand{\link}[2]{\item #1\\{\small\url{#2}}}
 \textbf{The project}
 \begin{itemize}
 \link{Source, tests and proofs}{https://github.com/MarcosAsh/protocol-emulator}
+\link{Demo video, 7 minutes}{https://youtu.be/0gLVKmCeBdY}
 \link{Results page, read from the CI job logs}{https://marcosash.github.io/protocol-emulator/results/}
 \link{Playground, the kernel in your browser}{https://marcosash.github.io/protocol-emulator/playground/}
 \link{The die, to look round}{https://marcosash.github.io/protocol-emulator/die/}
